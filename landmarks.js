@@ -21,7 +21,7 @@ function mill(frame){
    c.restore()
   }
  }))
- for(const s of [238,515,963]){
+ for(const s of [238,515,893,963]){
   const rack=post(frame,s,0)
   for(let d of [-1,1]){
    const column=group(rack,d*11.1,0,0)
@@ -48,6 +48,17 @@ function mill(frame){
   orb(needle,ink,0,0,1.89,.37,.37,.15)
   bake(needle)
   landmarks.push(t=>{needle.quaternion.copy(rest);needle.rotateZ(-.62-.91*sin(2.3*t+s)-.065*sin(t*24))})
+ }
+ // Steam mains run close by both rails of the plain descent, under the third gauge. Critics who compared courses
+ // blind read speed from big things beside the rail and from frames to drive through, and not from small lamps.
+ for(const d of [-1,1]){
+  const pts=[]
+  for(let s=863;s<=926;s+=7)pts.push(track(s,d*12.3,s<864||s>925?-3:1.6).p)
+  mesh(frame,new T.TubeGeometry(new T.CatmullRomCurve3(pts),pts.length*3,.85,8,false),copper)
+  for(let s=873;s<920;s+=6){
+   const flange=post(frame,s,d*12.3,1.6)
+   ring(flange,ink,0,0,0,.98,.24,12);ring(flange,rim,0,0,.3,1,.1,12)
+  }
  }
  // Vent steam rises outside the guard rails.
  const vents=[]
@@ -87,6 +98,23 @@ function marina(frame){
    const a=(1+j)*PI/8
    orb(arc,j===3?pink:aqua,cos(a)*11.48,sin(a)*11.48,.93,.295)
   }
+ }
+ // A regatta is moored along the home straight, sails close by both rails.
+ const cloth=(g,c,pts)=>{
+  const geo=new T.BufferGeometry().setFromPoints([...pts,...pts.slice().reverse()].map(a=>V(...a)))
+  geo.computeVertexNormals()
+  return mesh(g,geo,paint(c))
+ }
+ for(const [n,[s,d]] of [[962,-1],[977,1],[992,-1],[1007,1],[1022,-1],[1037,1]].entries()){
+  const boat=post(frame,s,d*13.4),sea=-track(s).p.y-4,sail=[0xff48ae,0x24ffee,vanilla][n%3]
+  pod(boat,ink,0,sea+.5,-2.4,3.4,2.4,11.5)
+  cyl(boat,sail,0,sea+1.75,-2.4,2.6,.5,3,10).scale.z=3.3
+  cyl(boat,ink,0,(16+sea)/2,0,.2,16-sea,.28,6)
+  cloth(boat,sail,[[0,3.1,-.5],[0,3.1,-7.6],[0,15.2,-.5]])
+  cloth(boat,vanilla,[[0,3.1,.5],[0,12.4,.5],[0,3.1,4.4]])
+  bar(boat,n%2?aqua:pink,V(0,15.2,-.5),V(0,3.1,-7.6),.11,.11,5)
+  bar(boat,ink,V(0,3,-8),V(0,3,.2),.14,.14,5)
+  pod(boat,n%2?pink:aqua,0,16.3,0,.6,.6,.6)
  }
  // The little bell-shaped divers collect bubbles in dangling straws.
  for(let [i,s] of [86,151,204,258,286,328,354,409,460,527,694,758,920,977].entries()){
@@ -138,6 +166,26 @@ function splashcap(frame){
  })),0,10.2,.05,13.8,6.2)
  pod(mast,light(gold),0,14.5,0,1.1,1.1,1.1)
  bake(mast);thinFog(mast,.35)
+ // Two straights had open water and far bottles beside them and read as slow. Bendy straws now stand in the water on
+ // both sides of the one after the landing and cross over the road, as frames to drive through.
+ for(const [n,s] of [786,806,826,846].entries()){
+  const arch=post(frame,s,0),sea=-track(s).p.y-4.5,color=[punch,0x16c9b4,gold,punch][n]
+  for(const d of [-1,1]){
+   const bend=new T.CatmullRomCurve3([[12.6,6.4],[12.5,8.4],[11.4,10.5],[9,12],[5,13],[-2.4,14.2]].map(([x,y])=>V(d*x,y,d*.8))).getSpacedPoints(13)
+   for(let j=0;j<13;j++)bar(arch,j%2?vanilla:color,bend[j],bend[j+1],.62,.62,10)
+   for(let y=sea,j=0;y<6.4;y+=1.6,j++){const h=Math.min(1.6,6.4-y);cyl(arch,j%2?color:vanilla,d*12.6,y+h/2,d*.8,.62,h,.62,10)}
+   for(let j=0;j<4;j++)ring(arch,vanilla,d*12.6,5.2+j*.42,d*.8,.66,.13,12).rotation.x=PI/2
+  }
+ }
+ // Paper parasols as tall as a house lean over the rails of the home straight.
+ for(const [n,[s,d]] of [[1042,-1],[1050,1],[1058,-1],[1066,1],[1074,-1],[1082,1],[1090,-1]].entries()){
+  const parasol=group(post(frame,s,d*13.6)),sea=-track(s).p.y-4.5,[a,b]=[[punch,vanilla],[0x16c9b4,gold],[gold,punch]][n%3]
+  parasol.rotation.z=d*.16
+  cyl(parasol,vanilla,0,(10.6+sea)/2,0,.26,10.6-sea,.26,6)
+  cyl(parasol,a,0,9.3,0,0,3,6.8,12)
+  cyl(parasol,b,0,9.37,0,0,3,7.3,6)
+  orb(parasol,ink,0,10.9,0,.4)
+ }
  landmarks.push(t=>{mast.rotation.set(.045*sin(t*.9),0,.06*sin(t*.7+1));mast.position.y=.35*sin(t*1.3)})
 }
 sceneryBuilders.bay=splashcap
@@ -561,6 +609,14 @@ sceneryBuilders.twist=twist
 // and leaps the face of the midnight clock.
 function newyear(frame){
  const cream=0xfff1d0,navy=0x1b1846,m=new T.Matrix4(),spot=new T.Object3D()
+ // Party hats as tall as a house stand close by both rails of the plain descent to the countdown.
+ for(const [n,s] of [700,712,724,736,748,760,772,784].entries()){
+  const d=n%2?1:-1,hat=post(frame,s,d*13.8),color=[0xff48ae,ice,gold,punch][n%4]
+  for(let j=0;j<4;j++)cyl(hat,j%2?cream:color,0,1.85+j*1.9,0,2.7*(3-j)/4,1.9,2.7*(4-j)/4,14)
+  cyl(hat,cream,0,.75,0,2.9,.5,2.9,14)
+  orb(hat,light(gold),0,9.25,0,.85)
+  cyl(hat,navy,0,-2.6,0,.4,6.2,.4,6)
+ }
  // Marquee bulbs: every other one is lit, and the pattern steps along.
  const bulbs=texture(128,128,(c,w,h)=>{
   c.fillStyle='#5a1038';c.fillRect(0,0,w,h)

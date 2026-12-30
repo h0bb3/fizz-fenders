@@ -1,13 +1,13 @@
 // Append tracks to keep existing time trial records stable. Metres, Y up.
 // Theme selects the sky and palette. Scenery selects a landmarks.js builder.
 const circuits=[
- {name:'Splashcap Bay',theme:0,scenery:'bay',stakes:true,firstTurn:1,tabSide:1,
+ {name:'Splashcap Bay',theme:0,scenery:'bay',quiet:[[790,862],[1036,1108]],firstTurn:1,tabSide:1,
   jump:.631,drinks:[37,192,365,539,793,946],points:[
  [0,5,0],[0,6,-54],[32,12,-114],[112,23,-134],[171,17,-94],[174,-12,-28],
  [212,-25,26],[279,-11,18],[335,24,57],[321,28,125],[232,12,168],[159,6,129],
  [111,8,105],[48,17,126],[2,11,82]
 ]},
- {name:'Boilworks',theme:1,scenery:'mill',firstTurn:1,tabSide:1,
+ {name:'Boilworks',theme:1,scenery:'mill',quiet:[[878,908]],firstTurn:1,tabSide:1,
   jump:.67,drinks:[37,226,392,587,858,1027],points:[
   [0,7,0],[-13,11,-68],[23,21,-128],[91,35,-109],[118,22,-47],[162,16,-19],
   [202,10,-71],[252,15,-109],[322,32,-87],[336,48,-18],[302,55,14],
