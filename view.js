@@ -421,7 +421,9 @@ function renderRace(){
    o.obj.visible=racing?(p===o||(!trial&&!o.finish&&(viewDir*delta>=-3.6||abs(o.x-p.x)>3.65)&&abs(delta)<175)):o.i===hero
    if(o.obj.visible){
     const opponent=racing&&p!==o,distance=abs(delta)
-    o.kart.detail(opponent&&distance>(views>=3?0:views===2?6:16),
+    // A quarter-screen driver is around 100px tall. Keep the ink shaders
+    // and suspension, but use the lighter geometry for all four cameras.
+    o.kart.detail(views>=3||opponent&&distance>(views===2?6:16),
      opponent&&(views>=3||distance>(views===2?11:24)))
    }
   }
