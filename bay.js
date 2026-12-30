@@ -272,6 +272,16 @@ function buildBay(){
     for(const x of [-3.1,3.1])box(sign,ink,x,-2.1,-.1,.3,2.1,.3)
    }
   }
+  // Short lamp stakes between the posts of a calm stretch pass at kart height, close by: speed is read from what is near.
+  if(circuits[zone].stakes&&a.p.y>1.5)for(const [j,part] of [1/3,2/3].entries()){
+   const at=s+part*lengthM/100
+   if(abs(track(at).k)>.0125||at>gapIn-1&&at<gapOut+1)continue
+   for(const d of [-1,1]){
+    const stake=post(deco,at,d*10.1)
+    cyl(stake,ink,0,.95,0,.1,1.5,.1,5)
+    cyl(stake,flags[(i+j+(d>0))%4],0,1.86,0,.27,.36,.2,6)
+   }
+  }
   // Pennants on drinking straws hang over the calm stretches, where little else tells how fast the road goes by.
   const fromLip=mod(s-jumpS+lengthM/2,lengthM)-lengthM/2
   if(i%2&&!warned&&a.p.y>1.5&&[-12,0,12].every(d=>abs(track(s+d).k)<.0125)&&(fromLip<-14||fromLip>glideSeconds()*66+10)&&

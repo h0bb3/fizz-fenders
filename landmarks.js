@@ -118,6 +118,29 @@ function marina(frame){
   })
  }
 }
+// Splashcap Bay. Its crest into the dive hides the sharp left below, so a marker buoy on the outside of that bend
+// shows the turn over the water before the road does.
+function splashcap(frame){
+ const apex=428,before=track(apex-30),ahead=before.f.clone().setY(0).normalize(),at=before.p.clone().addScaledVector(ahead,44)
+ const buoy=group(world,at.x,-4.2,at.z),mast=group(buoy)
+ buoy.rotation.y=Math.atan2(-ahead.x,-ahead.z)
+ // A crown cap floats mouth down and carries a drinking straw for a mast.
+ cyl(mast,punch,0,.4,0,4.6,2.4,5.4,18)
+ cyl(mast,vanilla,0,1.7,0,4.2,.5,4.6,18)
+ for(let i=0;i<18;i++){const a=i*TAU/18;pod(mast,punch,cos(a)*5.3,-.5,sin(a)*5.3,.9,.9,.9)}
+ for(let i=0;i<3;i++)cyl(mast,i%2?vanilla:punch,0,2.9+i*1.7,0,.5,1.7,.5,8)
+ box(mast,ink,0,10.2,-.12,14.4,6.7,.3)
+ const way=track(apex+25).p.clone().sub(track(apex-25).p),left=way.x*ahead.z-way.z*ahead.x>0
+ const sign=panel(mast,print(texture(512,256,(c,w,h)=>{
+  c.fillStyle='#221642';c.fillRect(0,0,w,h);c.fillStyle='#ffb917'
+  if(left){c.translate(w,0);c.scale(-1,1)}
+  for(let i=0;i<3;i++){c.beginPath();for(const [x,y] of [[0,18],[84,18],[176,128],[84,238],[0,238],[92,128]])c.lineTo(22+i*160+x,y);c.fill()}
+ })),0,10.2,.05,13.8,6.2)
+ pod(mast,light(gold),0,14.5,0,1.1,1.1,1.1)
+ bake(mast);thinFog(mast,.35)
+ landmarks.push(t=>{mast.rotation.set(.045*sin(t*.9),0,.06*sin(t*.7+1));mast.position.y=.35*sin(t*1.3)})
+}
+sceneryBuilders.bay=splashcap
 // Far set pieces keep a thin haze instead of the full fog, so a course's
 // landmark still reads from the other side of the bay.
 function thinFog(root,amount=.22){
@@ -326,6 +349,8 @@ function falls(frame){
  const out=V(pumpAt.x-11,top+8,pumpAt.z+9)
  bar(frame,chrome,out,feed,2.5,2.5,14)
  for(const t of [.1,.5,.9])orb(frame,gold,mix(out.x,feed.x,t),mix(out.y,feed.y,t),mix(out.z,feed.z,t),3.3)
+ // A strip of fizz halfway round the ring breaks the long right in two.
+ fizzStrips(frame)
  // Foam where the stream meets the road again.
  for(let i=0;i<13;i++)pod(frame,cream,...track(gapOut+1+sin(i*5)*1.6,-9+i*1.5,-.4).p.toArray(),2.1+.7*sin(i*3),1.1,2.3)
  // Two syrup lines run up the climb from their kegs, under chrome hoops.
@@ -417,20 +442,8 @@ function falls(frame){
  })
 }
 sceneryBuilders.falls=falls
-// Twist-Off, the Cap Chase ring. Two bottles have lost their caps and the biggest cap of all turns over the crossing.
-function twist(frame){
- const hub=V(165,0,15),lobes=[[V(225,0,-45),1],[V(105,0,75),-1]],cream=0xfff1d0,chrome=shiny(0xdfeef2)
- const [gapIn,gapOut]=roadGap()
- // A span of glass carries the leap, so everyone sees who passes below.
- const glass=strip(-9.75,-.5,9.75,-.5,new T.MeshBasicMaterial({color:0xaef6ff,transparent:true,opacity:.3,depthWrite:false}),1,gapIn-1,gapOut+2,20,true)
- glass.renderOrder=1
- for(let s=gapIn;s<gapOut+2;s+=5.3)bar(frame,chrome,track(s,-10.4,-.9).p,track(s,10.4,-.9).p,.36,.36,6)
- for(const x of [-10.4,10.4])for(let s=gapIn-1;s<gapOut+2;s+=6){
-  bar(frame,gold,track(s,x,-.5).p,track(min(s+6,gapOut+2),x,-.5).p,.55,.55,8)
-  const lamp=track(s+3,x,.5).p
-  pod(frame,light(s%12<6?ice:0xff39c7),lamp.x,lamp.y,lamp.z,.6)
- }
- // A strip of fizz on the lower road sends everyone under the glass at full pop.
+// A course's `boost` stretches, drawn as a strip of fizz: arrows that run ahead across the road and a lamp on each rail at both ends.
+function fizzStrips(frame){
  const arrows=texture(256,256,(c,w,h)=>{
   c.clearRect(0,0,w,h)
   for(const [y,color] of [[0,'#46ffe0'],[128,'#fff9d5']]){
@@ -445,6 +458,23 @@ function twist(frame){
   pad.renderOrder=1
   for(const x of [-10.3,10.3])for(const s of [from,to]){const lamp=track(s,x,1.5).p;pod(frame,light(ice),lamp.x,lamp.y,lamp.z,.7)}
  }
+ landmarks.push(t=>{arrows.offset.y=-t*1.6})
+}
+// Twist-Off, the Cap Chase ring. Two bottles have lost their caps and the biggest cap of all turns over the crossing.
+function twist(frame){
+ const hub=V(165,0,15),lobes=[[V(225,0,-45),1],[V(105,0,75),-1]],cream=0xfff1d0,chrome=shiny(0xdfeef2)
+ const [gapIn,gapOut]=roadGap()
+ // A span of glass carries the leap, so everyone sees who passes below.
+ const glass=strip(-9.75,-.5,9.75,-.5,new T.MeshBasicMaterial({color:0xaef6ff,transparent:true,opacity:.3,depthWrite:false}),1,gapIn-1,gapOut+2,20,true)
+ glass.renderOrder=1
+ for(let s=gapIn;s<gapOut+2;s+=5.3)bar(frame,chrome,track(s,-10.4,-.9).p,track(s,10.4,-.9).p,.36,.36,6)
+ for(const x of [-10.4,10.4])for(let s=gapIn-1;s<gapOut+2;s+=6){
+  bar(frame,gold,track(s,x,-.5).p,track(min(s+6,gapOut+2),x,-.5).p,.55,.55,8)
+  const lamp=track(s+3,x,.5).p
+  pod(frame,light(s%12<6?ice:0xff39c7),lamp.x,lamp.y,lamp.z,.6)
+ }
+ // A strip of fizz on the lower road sends everyone under the glass at full pop.
+ fizzStrips(frame)
  // The cap spins like a coin that will not settle.
  const above=track((gapIn+gapOut)/2).p.y+31
  const spin=group(world,hub.x,above,hub.z),cap=group(spin)
@@ -504,7 +534,6 @@ function twist(frame){
  const bubbles=bigBubbles(22),m=new T.Matrix4()
  landmarks.push(t=>{
   spin.rotation.y=t*.55;spin.position.y=above+1.4*sin(t*.9)
-  arrows.offset.y=-t*1.6
   for(let i=0;i<14;i++){
    const a=t*.8+i*TAU/14,r=21+2*sin(t*2+i),size=.55+.4*sin(t*3+i*2)**2
    m.makeScale(size,size,size).setPosition(hub.x+cos(a)*r,spin.position.y-2+3*sin(a*2+i),hub.z+sin(a)*r)
