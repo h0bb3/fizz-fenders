@@ -7,6 +7,7 @@
 // state (all optional): {mode:'race'|'idle'|'win'|'lose', speed 0..1, steer -1..1 (right +),
 //   drift -1|0|1, pressure 0..1, boost bool, pop 0..1 (the kick just after a release), hit 0..1
 //   (progress of a spin, 0 = none), air 0..1, under 0..1, back bool, bump 0..1}
+// Out of the kart: {act:'bow'|'lift'|'clap'|'wave'|'wait'|'sulk', look -1..1 (which way the winner is, + to the driver's left)}
 //
 // One draw call for the driver, one for its ink line. Every rigid part follows a matrix in `bones`.
 // Every limb is a cubic Bezier in `curves`. Both bend in the vertex shader, so never swap the
@@ -14,15 +15,15 @@
 const toon = (() => {
 // Body colours, by roster index. Kart paint, trim and number come from the roster.
 const CAST = [
-  { key:'pip',   skin:0xff8412, dark:0xe85a0c, leaf:0x4fae2f, leaf2:0x86cf3a, suit:[0xfff0cf,0x16918f], shoe:0x137c7c, cap:0xff3151, wheel:0xc92a3c, grey:.50 },
-  { key:'bram',  skin:0x8a58ea, dark:0x5a2bb8, leaf:0x2fc7a4, leaf2:0x7be8c8, suit:[0xffc93a,0x3b1c74], shoe:0x1fb7a0, cap:0x1af6e0, wheel:0x3b1c74, grey:.21 },
-  { key:'zing',  skin:0xa2e01c, dark:0x5fae12, leaf:0x1f8f3c, leaf2:0x7fd63f, suit:[0xfff0cf,0xff7a1a], shoe:0xe85f12, cap:0xffed39, wheel:0x157f68, grey:.74 },
-  { key:'lulu',  skin:0xf0284f, dark:0xb80f3c, leaf:0x2f9e45, leaf2:0x7bd04a, suit:[0xfff0cf,0x1d5fd1], shoe:0x1a4bb0, cap:0xff4c8e, wheel:0x1a4bb0, grey:.40 },
-  { key:'nubbs', skin:0xe0ab62, dark:0xb47832, leaf:0x5aa83a, leaf2:0x9fd35a, suit:[0xfff0cf,0xb3203c], shoe:0x7c2320, cap:0xe8402f, wheel:0x7c2320, grey:.66 },
-  { key:'mojo',  skin:0xc4102f, dark:0x8c0826, leaf:0x3da544, leaf2:0x8ad653, suit:[0xfff0cf,0x2a2346], shoe:0x2a2346, cap:0xd3123c, wheel:0xd3123c, grey:.17 },
+  { key:'pip',   skin:0xff8412, dark:0xe85a0c, leaf:0x4fae2f, leaf2:0x86cf3a, suit:[0xfff0cf,0x16918f], shoe:0x137c7c, cap:0xff3151, wheel:0xc92a3c },
+  { key:'bram',  skin:0x8a58ea, dark:0x5a2bb8, leaf:0x2fc7a4, leaf2:0x7be8c8, suit:[0xffc93a,0x3b1c74], shoe:0x1fb7a0, cap:0x1af6e0, wheel:0x3b1c74 },
+  { key:'zing',  skin:0xa2e01c, dark:0x5fae12, leaf:0x1f8f3c, leaf2:0x7fd63f, suit:[0xfff0cf,0xff7a1a], shoe:0xe85f12, cap:0xffed39, wheel:0x157f68 },
+  { key:'lulu',  skin:0xf0284f, dark:0xb80f3c, leaf:0x2f9e45, leaf2:0x7bd04a, suit:[0xfff0cf,0x1d5fd1], shoe:0x1a4bb0, cap:0xff4c8e, wheel:0x1a4bb0 },
+  { key:'nubbs', skin:0xe0ab62, dark:0xb47832, leaf:0x5aa83a, leaf2:0x9fd35a, suit:[0xfff0cf,0xb3203c], shoe:0x7c2320, cap:0xe8402f, wheel:0x7c2320 },
+  { key:'mojo',  skin:0xc4102f, dark:0x8c0826, leaf:0x3da544, leaf2:0x8ad653, suit:[0xfff0cf,0x2a2346], shoe:0x2a2346, cap:0xd3123c, wheel:0xd3123c },
 ]
 // A driver added to the roster without art of its own gets a plain round head in its roster colours.
-const castOf = id => CAST[id] ?? (t => ({ key:'plain', skin:t.skin, dark:t.shade, leaf:t.leaf, leaf2:t.leaf, suit:[0xfff0cf, t.shade], shoe:t.shade, cap:t.trim, wheel:t.trim, grey:.5 }))(roster[id])
+const castOf = id => CAST[id] ?? (t => ({ key:'plain', skin:t.skin, dark:t.shade, leaf:t.leaf, leaf2:t.leaf, suit:[0xfff0cf, t.shade], shoe:t.shade, cap:t.trim, wheel:t.trim }))(roster[id])
 
 // The rest of the arithmetic (clamp, mix, sin ...) is the game's own, from art.js.
 const { exp, floor, round, sign } = Math
@@ -442,10 +443,10 @@ function make(index) {
 
   // ---- the animation
   const rnd = index * 1.7
-  const g = { steer:0, speed:0, drift:0, press:0, boost:0, pop:0, hit:0, air:0, under:0, back:0, win:0, lose:0, bump:0, side:1, freeL:0, freeR:0 }
-  const spr = () => ({ x:0, v:0 }), lean = spr(), tilt = spr(), stretch = spr(), back = spr(), swX = spr(), swZ = spr(), swY = spr(), hatY = spr(), yaw = spr(), pull = spr()
+  const g = { steer:0, speed:0, drift:0, press:0, boost:0, pop:0, hit:0, air:0, under:0, back:0, win:0, lose:0, bump:0, side:1, peek:0, freeL:0, freeR:0 }
+  const spr = () => ({ x:0, v:0 }), lean = spr(), tilt = spr(), stretch = spr(), back = spr(), swX = spr(), swZ = spr(), swY = spr(), hatY = spr(), yaw = spr(), pull = spr(), bow = spr()
   const step = (q, to, k, d, dt) => { q.v += ((to - q.x) * k - q.v * d) * dt; q.x += q.v * dt }
-  let t = rnd, beat = rnd, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0
+  let t = rnd, beat = rnd, show = 0, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0
   const E = new T.Euler(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), P = V(), Sc = V(), tmp = new T.Matrix4()
   const bones = uniforms.bones.value, curves = uniforms.curves.value, bend = uniforms.bend.value
   const mat = (i, parent, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { const m = bones[i].compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), Sc.set(sx, sy, sz)); if (parent) m.premultiply(parent); return m }
@@ -463,14 +464,21 @@ function make(index) {
     const land = airBefore && !(st.air > .02); if (land) { stretch.v -= 8; hatY.v += 3.5; swY.v -= 4 } airBefore = st.air > .02
     if ((st.bump ?? 0) > .02 && g.bump < .3) { stretch.v -= 40 * dt; tilt.v += 60 * dt * sign(sin(t * 50)) }
     // Everything on top of the body follows late and overshoots. That is the whole trick.
+    // On the podium. A bow takes four seconds: wave, wind up, down, and back with a wobble.
+    const act = st.act, was = show; if (act) show += dt
+    const q = show % 4.4, down = act === 'bow' && q > 1.9 && q < 3.2, crossed = s => was % 4.4 < s && q >= s
+    step(bow, act === 'bow' ? down ? 1 : q > 1.6 && q <= 1.9 ? -.22 : 0 : 0, down ? 105 : 80, down ? 13 : 9, dt)
+    if (act === 'bow' && crossed(3.2)) { stretch.v += 4; hatY.v += 5 }
+    // The loser steals a look at the winner, then snorts.
+    const peek = act === 'sulk' && q > 2.5 && q < 3.4; g.peek = peek ? 1 : 0; if (act === 'sulk' && crossed(3.4)) { stretch.v += 5; hatY.v += 3 }
     const L = g.steer * .8 + g.drift * g.side * .5 
-    step(lean, L, 150, 15, dt); step(tilt, L * .55 - lean.v * .05, 120, 8.5, dt); step(yaw, (twins ? 0 : g.back * PI * .42 * (g.side || 1)) + (1 - g.back) * (-g.steer * .42 - g.drift * g.side * .30), 130, 17, dt)
+    step(lean, L, 150, 15, dt); step(tilt, L * .55 - lean.v * .05, 120, 8.5, dt); step(yaw, (twins ? 0 : g.back * PI * .22 * (g.side || 1)) + (1 - g.back) * (-g.steer * .42 - g.drift * g.side * .30) + (st.look ?? 0) * (act === 'sulk' ? peek ? .75 : -.35 : .35), 130, 17, dt)
     step(stretch, .30 * g.boost - .16 * g.lose + .05 * g.air, 190, 11, dt); step(pull, g.boost, 110, 12, dt); step(back, g.speed, 40, 9, dt)
     step(swX, -lean.v * .035 - L * .12 + .035 * sin(t * 17) * g.speed + .10 * sin(t * 2.2) * g.under, 95, 6, dt)
     step(swZ, .20 * g.speed + .42 * g.boost + .03 * sin(t * 23) * g.speed - .1 * g.lose, 95, 6.5, dt)
     step(swY, -.42 * g.lose + .10 * g.under - .10 * g.boost, 80, 7, dt); step(hatY, g.air * .06, 130, 9, dt)
-    t += dt; beat += dt * (g.under > .5 ? 1.1 : mode === 'win' ? 2.4 : mode === 'lose' ? .7 : 2.0); spin += dt
-    const free = g.hit > .4 || g.win > .5 || g.lose > .5 ? 1 : 0, out = g.drift > .4 && !free
+    t += dt; beat += dt * (g.under > .5 ? 1.1 : mode === 'win' || act === 'lift' ? 2.4 : act === 'clap' ? 1.7 : mode === 'lose' ? .7 : 2.0); spin += dt
+    const free = act || g.hit > .4 || g.win > .5 || g.lose > .5 ? 1 : 0, out = g.drift > .4 && !free
     on('freeL', free || (out && g.side > 0) || (g.back > .5 && g.side > 0 && !free) || 0 ? 1 : 0, 17); on('freeR', free || (out && g.side < 0) || (g.back > .5 && g.side < 0) || (g.air > .5 && !out) ? 1 : 0, 17)
     first = false
   }
@@ -486,20 +494,21 @@ function make(index) {
   }
 
   function pose(st) {
+    const act = st.act, sulk = act === 'sulk', up0 = act ? sulk ? -.13 : .95 : 0, dip = clamp(bow.x, -.4, 1.15)
     const hop = cos(beat * TAU), idle = mix(1, .32, g.speed) * (1 - g.under * .5) * (1 - g.hit), dance = g.win
     const rattle = g.drift * (.35 + g.press), shake = sin(t * 46) * rattle
     // body
     let sq = 1 + stretch.x + hop * .055 * idle + dance * .10 * hop + shake * .02; sq = clamp(sq, .45, 1.75); const fat = 1 / sqrt(sq)
-    const lx = -.10 - .16 * g.speed * (1 - g.boost) + .42 * pull.x + .34 * g.lose * -1 + .05 * g.under
-    const torso = mat(B.torso, null, dance * .10 * sin(beat * PI), .22 + g.air * .14 + .06 * dance * abs(hop) + shake * .012, .06 + .16 * pull.x, lx, -lean.x * .22, -lean.x * .30 + dance * .16 * sin(beat * PI), fat, sq, fat)
+    const lx = -.10 - .16 * g.speed * (1 - g.boost) + .42 * pull.x - .34 * g.lose - 1.02 * dip - (sulk ? .16 : 0) + .05 * g.under
+    const torso = mat(B.torso, null, dance * .10 * sin(beat * PI), .22 + up0 + g.air * .14 + .06 * dance * abs(hop) + shake * .012, .06 + .16 * pull.x + .30 * dip, lx, -lean.x * .22, -lean.x * .30 + dance * .16 * sin(beat * PI), fat, sq, fat)
     // head(s)
     const heads = twins ? [[B.head, -.43, 0], [B.head2, .43, 1]] : [[B.head, 0, 0]]
     const Hm = []
     for (const [b, x, k] of heads) {
       const ph = hop * (k ? -1 : 1), neck = at(torso, x * .55 / 1.0, .58, 0), up = .17 + max(0, stretch.x) * .42 + g.win * .05 + .025 * ph * idle
       const hs = clamp(1 + stretch.x * .55 - .045 * ph * idle + .06 * g.boost, .5, 1.5), hf = (1 / sqrt(hs)) * (1 + .07 * g.under)
-      let ry = yaw.x + .10 * sin(t * .9 + k * 2) * (1 - g.speed), rx = .07 * ph * idle + .10 * g.boost - .06 * g.speed - g.lose * .52 + .12 * g.air
-      if (k) { ry = PI * .90 - yaw.x * .5 + .12 * sin(t * 1.3); rx = -.04 + .06 * ph * idle + g.lose * .4 }
+      let ry = yaw.x + .10 * sin(t * .9 + k * 2) * (1 - g.speed), rx = .07 * ph * idle + .10 * g.boost - .06 * g.speed - g.lose * .52 + .12 * g.air - .72 * dip - (sulk ? .10 : 0)
+      if (k) { ry = PI * .90 - yaw.x * .5 + .12 * sin(t * 1.3); rx = -.04 + .06 * ph * idle + g.lose * .4; if (act) { ry = -.22 + yaw.x + .06 * sin(t * 1.3); rx = .06 * ph * idle - .72 * clamp(dip * 1.3 - .3) } }
       if (g.hit > .02) ry += g.hit * sin(spin * 9 + k) * .5
       mat(b, null, neck.x + x * .52 - lean.x * .0, neck.y + up - (k ? .10 : 0) * 1, neck.z + .02 - g.lose * .16, rx, ry, (k ? -1 : 1) * 0 - tilt.x * .42 + dance * .20 * sin(beat * PI + k) + shake * .04, hf, hs, hf)
       Hm.push(bones[b]); limb(k ? K.neck2 : K.neck, at(torso, x * .5, .42, 0), at(bones[b], 0, .12, 0), V(0, 0, 1), .1)
@@ -518,12 +527,12 @@ function make(index) {
     const open = max(.07, 1 + wide - lid * .95), [az, el, rx, ry] = A.eye
     Hm.forEach((m, k) => { for (const [d, e, p, z] of k ? [[-1, B.eye2L, B.pup2L, B.diz2L], [1, B.eye2R, B.pup2R, B.diz2R]] : [[-1, B.eyeL, B.pupL, B.dizL], [1, B.eyeR, B.pupR, B.dizR]]) {
       const q = A.surf(...unit(d * az, el)); mat(e, m, q[0] * .985, q[1], q[2] * .985, -.10 * 0, -d * az * .75, d * -.05, 1, dizzy ? 1.06 : open)
-      const lk = k ? 0 : g.steer * .34 * (1 - g.back) + g.drift * g.side * .1, u = -.10 * g.lose - (k ? .08 : .02) + .10 * g.air
+      const lk = k ? 0 : g.steer * .34 * (1 - g.back) + g.drift * g.side * .1 - g.back * (twins ? 0 : g.side) * .46 - (st.look ?? 0) * (st.act === 'sulk' ? g.peek ? .5 : -.35 : .5), u = -.10 * g.lose - (k ? .08 : .02) + .10 * g.air
       mat(p, bones[e], 0, 0, 0, clamp(u, -.35, .35), -lk + d * .13, 0, dizzy ? 0 : rx, dizzy ? 0 : ry, dizzy ? 0 : .11)
       mat(z, bones[e], 0, 0, 0, 0, 0, -spin * 14 * d, dizzy ? rx : 0, dizzy ? ry : 0, dizzy ? .11 : 0) } })
     for (const [b, d] of [[B.browL, -1], [B.browR, 1]]) { const q = A.surf(...unit(d * az, el)), raise = ry + .055 + .10 * (g.boost + g.air + g.win * .6 + g.hit) - .045 * g.drift, tiltB = { plain:.10, pip:.10, bram:.26, zing:-.16, lulu:.06, nubbs:-.22, mojo:-.1 }[id]
-      mat(b, Hm[0], q[0], q[1] + raise * max(.8, open), q[2] * .96 - .03, 0, -d * az * .8, d * (tiltB + .42 * g.drift - .45 * g.lose - .2 * g.boost), 1) }
-    const face = dizzy ? M.wobble : g.win > .5 ? M.laugh : g.lose > .5 ? M.frown : g.pop > .1 || g.boost > .5 ? M.yell : g.under > .5 ? M.puff : g.drift > .5 ? M.grit : g.air > .5 ? M.laugh : M.smile
+      mat(b, Hm[0], q[0], q[1] + raise * max(.8, open), q[2] * .96 - .03, 0, -d * az * .8, d * (tiltB + .42 * g.drift - .45 * g.lose - .2 * g.boost + (sulk ? .40 : act === 'wait' ? .22 : 0)), 1) }
+    const face = dizzy ? M.wobble : sulk ? M.frown : act === 'wait' ? M.grit : act === 'clap' ? M.smile : act ? M.laugh : g.win > .5 ? M.laugh : g.lose > .5 ? M.frown : g.pop > .1 || g.boost > .5 ? M.yell : g.under > .5 ? M.puff : g.drift > .5 ? M.grit : g.air > .5 ? M.laugh : M.smile
     uniforms.mouth.value.set(face, 0)
 
     // wheel, gloves, arms
@@ -539,6 +548,20 @@ function make(index) {
       else if (g.hit > .3) free.set(d * (1.25 + .1 * sin(spin * 30)), 1.35 + .35 * sin(spin * 26 + d), -.1 + .3 * cos(spin * 20))
       else if (g.back > .5) free.set(d * .92, .92, .62)
       else if (g.air > .5) { const q = at(Hm[0], d * (twins ? -.35 : .62), A.hat + (id === 'zing' ? -.62 : -.28), .10); free.copy(q) }
+      let fingers, palm
+      if (act) {
+        const s = sin(ph * 2)
+        if (act === 'clap') { free.set(d * (.15 + .17 * (1 + cos(beat * TAU))), up0 + .92, -.66); fingers = V(-d * .12, .9, -.45); palm = V(d, 0, 0) }
+        else if (sulk) { const q = A.surf(...unit(d * .62, -.62)); free.copy(at(Hm[twins && d > 0 ? 1 : 0], q[0] * 1.12, q[1] - .10, q[2] * 1.12)); fingers = V(d * .55, 1, -.05); palm = V(d * .5, 0, -1) }
+        else if (act === 'wait' || act === 'wave' && d < 0) { free.copy(at(torso, d * .58, .10, -.10)); fingers = V(-d * .55, -.75, -.25) }
+        else if (act === 'wave') { free.set(1.12 + .26 * sin(t * 8), up0 + 1.72, -.18); fingers = V(.55 * sin(t * 8 - .5), 1, 0) }
+        else if (act === 'lift' && d > 0) { free.set(1.22, up0 + 1.42 + .10 * abs(hop), -.20); fingers = V(.5, .85, 0) }
+        else free.set(d * (1.02 + .10 * cos(ph * 2)), up0 + 1.62 + .30 * s, -.22)
+        if (act === 'bow') { // one hand on the heart, the other flung out behind
+          const b = clamp(dip); free.lerp(at(torso, d > 0 ? -.10 : -1.20, d > 0 ? .30 : .62, d > 0 ? -.56 : .25), b)
+          fingers = V(d * .45 + .35 * s, 1, -.1).lerp(d > 0 ? V(-1, .15, 0) : V(-.9, .5, .4), b)
+        }
+      }
       if (holding) free.set(d * (1.34 + .05 * shake), 1.98 + .20 * sin(t * 34) * (.4 + g.press), .34 + .10 * cos(t * 34))
       free.x += lean.x * .15
       const h = V().lerpVectors(on, free, clamp(w)); h.y += .35 * bell(w) * .5; h.x += jx
@@ -553,8 +576,8 @@ function make(index) {
           bones[grip].makeBasis(x, y, z).setPosition(h); cuff = at(bones[grip], 0, 0, .27) }
         mat(openB, null, 0, 0, 0, 0, 0, 0, 0)
       } else {
-        const y = g.lose > .4 ? V(d * .25, -1, .05).normalize() : g.back > .5 ? V(d * .25, .25, 1).normalize() : g.air > .5 && g.hit < .3 && g.win < .3 ? V(-d * .55, .75, -.2).normalize() : V(d * .45 + .35 * sin(ph * 2), 1, -.1).normalize()
-        const z = V(0, 0, 1).addScaledVector(y, -y.z).normalize(), x = y.clone().cross(z); bones[openB].makeBasis(x, y, z).setPosition(h); cuff = at(bones[openB], 0, -.19, 0)
+        const y = fingers ? fingers.normalize() : g.lose > .4 ? V(d * .25, -1, .05).normalize() : g.back > .5 ? V(d * .25, .25, 1).normalize() : g.air > .5 && g.hit < .3 && g.win < .3 ? V(-d * .55, .75, -.2).normalize() : V(d * .45 + .35 * sin(ph * 2), 1, -.1).normalize()
+        const z = palm ?? V(0, 0, 1); z.addScaledVector(y, -y.dot(z)).normalize(); const x = y.clone().cross(z); bones[openB].makeBasis(x, y, z).setPosition(h); cuff = at(bones[openB], 0, -.19, 0)
         mat(grip, null, 0, 0, 0, 0, 0, 0, 0)
       }
       if (d === -1) { if (holding) bones[B.can].copy(bones[grip]); else if (g.side > 0) bones[B.can].makeScale(0, 0, 0) } else { if (holding) bones[B.can].copy(bones[grip]); else if (g.side < 0) bones[B.can].makeScale(0, 0, 0) }
@@ -562,6 +585,7 @@ function make(index) {
       limb(curve, a, cuff, bulge, reach, .05 * sin(t * 5 + d) * g.under + .03 * shake)
     }
     if (canUp <= .3) bones[B.can].makeScale(0, 0, 0)
+    if (act) bones[B.wheel].makeScale(0, 0, 0)
 
     // legs over the side of the can, shoes keeping time
     for (const [d, foot, curve] of [[-1, B.footL, K.legL], [1, B.footR, K.legR]]) {
@@ -576,8 +600,15 @@ function make(index) {
       if ((w = g.hit) > .01) go(w, 1.55 + .1 * sin(spin * 31), .75 + .22 * sin(spin * 28 + d), -.30, 1.0, -.9, -.8)
       if ((w = g.win) > .01) { const k = max(0, sin(beat * PI + (d > 0 ? 0 : PI))); go(w, 1.18 + .25 * k, .0 + .95 * k, -.25 - .25 * k, 1.05 * k, -.25, -.2 * k) }
       if ((w = g.lose) > .01) go(w, 1.24, -.24, .05, -.35, -.75, 0)
+      if (act) {
+        const lift = act === 'lift' || act === 'bow' ? .20 * tap * (1 - clamp(dip * 2)) : act === 'wave' ? .08 * tap : 0
+        hip.y += up0; ry = -d * .32; rz = 0; f.set(d * (twins ? .50 : .38), .30 + lift, -.02); rx = -lift * 1.2
+        if (act === 'bow' && d < 0) { f.z += .42 * clamp(dip); rx -= .5 * clamp(dip); f.y += .06 * clamp(dip) }
+        if (act === 'wait' && d > 0) rx = .42 * max(0, sin(t * 11))
+        if (sulk) { f.set(d * .74, .36, -1.02); rx = 1.12 + .08 * sin(t * 1.7 + d); ry = -d * (.42 + .16 * sin(t * 2.3)) }
+      }
       mat(foot, null, f.x, f.y, f.z, rx, ry, rz, 1.06)
-      limb(curve, hip, at(bones[foot], 0, .06, .02), V(d * .45, 1, 0), 1.45, .06 * sin(t * 4 + d) * g.under + .05 * sin(t * 31) * pull.x)
+      limb(curve, hip, at(bones[foot], 0, .06, .02), act && !sulk ? V(d, .1, -.5) : V(d * .45, 1, 0), act ? sulk ? 1.28 : 1.01 : 1.45, .06 * sin(t * 4 + d) * g.under + .05 * sin(t * 31) * pull.x)
     }
 
     // the peel, or the hat ribbon
@@ -587,7 +618,7 @@ function make(index) {
     mat(B.stars, null, twins ? 0 : top.x, top.y + .10, top.z, .12, spin * 6.5, .10, sk)
   }
 
-  const api = { group, uniforms,
+  const api = { group, uniforms, face:bones[B.head], hand:bones[B.openR],
     update(st = {}, dt = 1 / 60) {
       uniforms.time.value += dt; held += dt
       const n = min(24, max(1, Math.ceil(held * 90))); for (let i = 0; i < n; i++) simulate(st, held / n)

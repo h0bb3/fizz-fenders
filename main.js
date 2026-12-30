@@ -83,7 +83,7 @@ function frame(timestamp) {
   const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
   camera.position.x += shakeX;
   camera.position.y += shakeY;
-  if (!reviewFinish(dt)) renderRace();
+  if (!reviewFinish(dt) && !celebrate(dt)) renderRace();
   camera.position.x -= shakeX;
   camera.position.y -= shakeY;
 }
