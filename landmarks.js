@@ -138,7 +138,7 @@ function thinFog(root,amount=.22){
 // the stream and winds down around the glass to its drain.
 function falls(frame){
  const cherry=0xff4274,cream=0xfff1d0,lime=0x62cf2a
- const glassAt=V(226,0,54),towerAt=V(254,0,-72)
+ const glassAt=V(42,0,96),towerAt=V(174,0,90),pumpAt=V(174,0,-100)
  const flow=(w,h,streaks)=>{
   const map=texture(w,h,c=>{
    c.fillStyle='#ff4274';c.fillRect(0,0,w,h)
@@ -214,12 +214,12 @@ function falls(frame){
  cyl(tower,gold,0,108.6,0,27.6,1.6,27.6,32)
  mesh(tower,new T.SphereGeometry(25,32,12,0,TAU,0,PI/2),paint(cream),0,109,0)
  cyl(tower,shiny(0xdfeef2),0,134,0,3.4,8,6,16)
- // Lit windows wind up the shaft beside the summit turn.
+ // Lit windows wind up the shaft on the side of the glide.
  for(let i=0;i<10;i++){
-  const a=-1.2+i*.52,y=58+i*2.6
+  const a=-3.3+i*.52,y=58+i*2.6
   box(tower,light(0xffd95a),cos(a)*20.6,y,sin(a)*20.6,3,5,1.2).rotation.y=-a+PI/2
  }
- // The swan neck carries the drink over the summit to the glass.
+ // The swan neck carries the drink over the road to the glass.
  const reach=glassAt.clone().sub(towerAt),span=reach.length(),aim=reach.normalize()
  const neck=[[24,103],[50,131],[.66*span,146],[.88*span,138],[span,120]].map(([d,y])=>[aim.x*d,y,aim.z*d])
  const tip=neck[4]
@@ -258,11 +258,27 @@ function falls(frame){
  stream.repeat.set(1,3)
  const ribbon=strip(-9.75,-.5,9.75,-.5,new T.MeshBasicMaterial({map:stream,transparent:true,opacity:.86,depthWrite:false}),1,gapIn-1,gapOut+2.5,36,true)
  ribbon.renderOrder=1
+ // The stream spills over both edges and falls to the bay. The road below dives through it.
+ const fall=flow(512,512,170),sheet=[],uv=[]
+ for(const side of [-1,1])for(let s=gapIn-1;s<gapOut+1;s+=3){
+  const a=track(s,side*9.6,-.6).p,b=track(min(s+3,gapOut+1),side*9.6,-.6).p
+  sheet.push(a.x,a.y,a.z,b.x,b.y,b.z,a.x,-4.6,a.z,b.x,b.y,b.z,b.x,-4.6,b.z,a.x,-4.6,a.z)
+  const u0=(s-gapIn)/26,u1=(s+3-gapIn)/26
+  uv.push(u0,a.y/26,u1,b.y/26,u0,0,u1,b.y/26,u1,0,u0,0)
+ }
+ const curtain=new T.BufferGeometry()
+ curtain.setAttribute('position',new T.Float32BufferAttribute(sheet,3));curtain.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ const veil=mesh(world,curtain,new T.MeshBasicMaterial({map:fall,transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}))
+ veil.renderOrder=1;thinFog(veil,.5)
+ for(const side of [-1,1])for(let s=gapIn;s<gapOut;s+=4.4){
+  const a=track(s,side*(9.6+2.2*sin(s*3)),0).p
+  pod(frame,cream,a.x,-3.9,a.z,3.2+1.3*sin(s*7),1.5,3.2+1.3*cos(s*5))
+ }
  const m=new T.Matrix4()
  landmarks.push(t=>{
   marquee.rotation.y=t*.16
   handle.rotation.z=.42*sin(t*.7);handle.rotation.x=.1*sin(t*1.1)
-  pour.offset.y=t*.9;stream.offset.y=t*1.5;jet.offset.y=-t*1.1
+  pour.offset.y=t*.9;stream.offset.y=t*1.5;fall.offset.y=t*.8;jet.offset.y=-t*1.1
   for(let i=0;i<26;i++){
    const f=mod(t*.8+i*.137,1),a=i*2.4,r=5+f*8.5,size=(1.5+1.1*sin(i*9))*(1-f*f)
    m.makeScale(size,size,size).setPosition(cos(a)*r,1+7*f*(1-f)*(1.5+sin(i*4)),sin(a)*r)
@@ -270,25 +286,34 @@ function falls(frame){
   }
   splash.instanceMatrix.needsUpdate=true
  })
- // The road leaves through the spout. A feed pipe joins it to the tower.
+ // The road leaves through the spout. The pump inside the summit turn feeds it.
  const chrome=shiny(0xdfeef2)
  const spout=post(frame,jumpS-5,0)
  mesh(spout,new T.CylinderGeometry(12.7,14.4,11,36,1,true),new T.MeshPhongMaterial({color:0xdfeef2,shininess:72,specular:0x888888,side:T.DoubleSide}),0,2.3,0).rotation.x=PI/2
  for(const [z,r,c] of [[-5.5,12.7,gold],[5.5,14.4,gold],[-1.5,13.4,punch]])ring(spout,c,0,2.3,z,r,.62,48)
- const feed=track(jumpS-5,14.2,4).p
- bar(frame,chrome,V(towerAt.x+17,62,towerAt.z+11),feed,2.5,2.5,14)
- for(const t of [.14,.52,.9])orb(frame,gold,mix(towerAt.x+17,feed.x,t),mix(62,feed.y,t),mix(towerAt.z+11,feed.z,t),3.3)
+ const feed=track(jumpS-5,-14.2,4).p,top=track(jumpS-150,0).p.y
+ const pump=group(frame,pumpAt.x,0,pumpAt.z)
+ cyl(pump,0x2b2a63,0,top/2-4,0,13,top+4,15,24)
+ cyl(pump,punch,0,top-1,0,13.6,2.4,13.6,24)
+ cyl(pump,cream,0,top+6,0,11,12,12.4,24)
+ cyl(pump,gold,0,top+12.6,0,11.8,1.4,11.8,24)
+ mesh(pump,new T.SphereGeometry(11,24,8,0,TAU,0,PI/2),chrome,0,top+13,0)
+ for(let i=0;i<6;i++)box(pump,light(0xffd95a),cos(i*TAU/6+.4)*11.9,top+6,sin(i*TAU/6+.4)*11.9,2.4,4,1).rotation.y=-(i*TAU/6+.4)+PI/2
+ const out=V(pumpAt.x-11,top+8,pumpAt.z+9)
+ bar(frame,chrome,out,feed,2.5,2.5,14)
+ for(const t of [.1,.5,.9])orb(frame,gold,mix(out.x,feed.x,t),mix(out.y,feed.y,t),mix(out.z,feed.z,t),3.3)
  // Foam where the stream meets the road again.
  for(let i=0;i<13;i++)pod(frame,cream,...track(gapOut+1+sin(i*5)*1.6,-9+i*1.5,.1).p.toArray(),2.1+.7*sin(i*3),1.1,2.3)
  // Two syrup lines run up the climb from their kegs, under chrome hoops.
- const lineIn=138,lineOut=316,lane=13.1,lines=[]
+ const lineIn=136,lineOut=236,lane=13.1,lines=[]
  for(const [d,color,label] of [[1,gold,'LEMON'],[-1,punch,'CHERRY']]){
   const pts=[]
   for(let s=lineIn;s<=lineOut;s+=7)pts.push(track(s,d*lane,1.5).p.toArray())
   const keg=track(lineIn-12,d*25).p
   pts.unshift([keg.x,keg.y+11,keg.z],[mix(keg.x,pts[0][0],.45),keg.y+10,mix(keg.z,pts[0][2],.45)])
   const end=track(lineOut+6,d*lane,1.5).p
-  pts.push(d>0?[mix(end.x,towerAt.x,.3),end.y-3,mix(end.z,towerAt.z,.3)]:[end.x,end.y-12,end.z-3])
+  // Both lines end in the pump.
+  pts.push([mix(end.x,pumpAt.x,.5),end.y+(d>0?13:6),mix(end.z,pumpAt.z,.5)+d*3],[pumpAt.x+d*4,end.y+10,pumpAt.z-8])
   mesh(frame,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>V(...a))),pts.length*3,1.5,8,false),shiny(color))
   for(let s=lineIn+9;s<lineOut;s+=18)ring(post(frame,s,d*lane,1.5),ink,0,0,0,1.72,.36,14)
   const barrel=group(frame,keg.x,0,keg.z)
@@ -328,7 +353,7 @@ function falls(frame){
    }`
  }),42)
  world.add(bubbles);bubbles.frustumCulled=false;bubbles.renderOrder=2
- const columns=[25,70,118,165,212,300].map(a=>V(glassAt.x+cos(a*PI/180)*99,0,glassAt.z+sin(a*PI/180)*99))
+ const columns=[66,137,205,268,318,352].map(a=>V(glassAt.x+cos(a*PI/180)*102,0,glassAt.z+sin(a*PI/180)*102))
  columns.push(V(glassAt.x-7,62,glassAt.z+9))
  // Three soda guns stand in the bay and top the glass up over the road.
  const jet=texture(128,512,(c,w,h)=>{
@@ -340,11 +365,12 @@ function falls(frame){
   }
  })
  jet.wrapS=jet.wrapT=T.RepeatWrapping;jet.repeat.set(1,5)
- for(const [deg,color] of [[112,0xa5e636],[182,0xffa21c],[248,0x4fd8ff]]){
-  const a=deg*PI/180,turn=mod(deg,360)/450,road=46-40*turn
+ // Each jet leaves a gun outside the ring, crosses low over the road as a gate and climbs into the glass.
+ for(const [deg,color] of [[30,0xa5e636],[102,0xffa21c],[172,0x4fd8ff],[238,0xc58bff]]){
+  const a=deg*PI/180,R=82-18*deg/270,road=41-30*deg/270
   const at=(r,y)=>V(glassAt.x+cos(a)*r,y,glassAt.z+sin(a)*r)
-  const path=[at(108,road-9),at(92,road+12),at(72,road+25),at(52,81),at(33,81),at(17,66)]
-  mesh(world,new T.TubeGeometry(new T.CatmullRomCurve3(path),36,1.6,8,false),new T.MeshBasicMaterial({map:jet,color}))
+  const path=[at(R+23,road-7),at(R+11,road+10),at(R-3,road+17),at((R+34)/2,(road+17+84)/2+7),at(35,84),at(18,66)]
+  mesh(world,new T.TubeGeometry(new T.CatmullRomCurve3(path),36,2,8,false),new T.MeshBasicMaterial({map:jet,color}))
   const aim=path[1].clone().sub(path[0]).normalize(),gun=path[0]
   cyl(frame,ink,gun.x,gun.y/2-5,gun.z,3,gun.y+6,4.4,14)
   cyl(frame,color,gun.x,gun.y-5.6,gun.z,3.5,1.6,3.5,14)
