@@ -291,10 +291,10 @@ Who does what, from 17:40 on 30 December:
 | 22:09 | The tilt controller is live, 39 minutes after its builder started. The phone is held like a wheel. Before it went out, the phone layer's maintainer (the other model family) had read three working snapshots and reproduced, among other things, this: a phone locked upright, turned 55° clockwise, steered full left instead of right with the gas on. Fixed before anybody held it. Measured with simulated phones: 6 to 10 ms from sensor to game directly, about 50 ms through the public relay. Not yet held by a hand. |
 | 22:12 | The game had a sound fault of its own as well. Recorded from a real audio output on a machine short of processor time, Chrome dropped out 27 times in six runs of 16 seconds, 10 to 23 ms each. The game asked for Chrome's smallest sound buffer; with 30 ms there were none in four runs. The price is about 60 ms of delay. The sound now also rests within 25 ms of a tab being hidden or closed. Which of the two faults the owner heard, nobody can say: the helper on his laptop never saw his own browser play. |
 | 22:35 | The phone's garage chooses by picture: the six drivers and the three karts as the game's own models, baked small. A driver somebody else has is dimmed with that seat's number. The first phone also picks mode, course and speed. |
+| 22:58 | The track builder's answers to the critics' sentences, one each: a strip of fizz halfway round Highpour's long ring ("the long right drags"), the drink racks moved onto the line through Midnight Pop's long left, and a buoy with an arrow that shows over the crest before the Bay's underwater left. |
 | 23:01 | The owner answers about the tilt controller, in two sentences: the right stick could be a complete joystick that also steers, as an alternative to tilting, and one should be able to choose which side the controls are on. Both go to the builder at once. |
-| 23:05 | Sounds in the phone, for the player who holds it: a drink picked up, a hit, a wall, a boost, the drift's spark, a lap. Eight sounds the owner had already approved, 48 kB, no music. Building them, the sound builder finds that games on a home network had been silent since the band went in: that server refused to hand out the sound files. |
-| 23:08 | The track builder's answers to the critics' sentences, one each: a strip of fizz halfway round Highpour's long ring ("the long right drags"), the drink racks moved onto the line through Midnight Pop's long left, and a buoy with an arrow that shows over the crest before the Bay's underwater left. |
-| 23:36 | Both of the owner's changes are live, 35 minutes after he wrote them. The phone's first card now asks "How do you steer?": tilt, or a stick that is a whole joystick, and under which thumb. In the same push a leak is closed that the reviewer had found an hour after the menu went out: a second tap within a sixth of a second of opening the menu went through it, and could throw a drink. |
+| 23:04 | Sounds in the phone, for the player who holds it: a drink picked up, a hit, a wall, a boost, the drift's spark, a lap. Eight sounds the owner had already approved, 48 kB, no music. Building them, the sound builder finds that games on a home network had been silent since the band went in: that server refused to hand out the sound files. |
+| 23:25 | Both of the owner's changes are live, 24 minutes after he wrote them. The phone's first card now asks "How do you steer?": tilt, or a stick that is a whole joystick, and under which thumb. In the same push a leak is closed that the reviewer had found in the menu: a second tap within a sixth of a second of opening the menu went through it, and could throw a drink. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -427,7 +427,7 @@ And the garage on the phone, half an hour later:
 
 ![Choosing driver and kart on the phone](media/build/phone-garage.png)
 
-The owner held it and asked for two more things: a stick that also steers, and a choice of side. The first card an hour and a half after the first tilt:
+The owner held it and asked for two more things: a stick that also steers, and a choice of side. The first card after that:
 
 ![The phone's first card](media/build/phone-start-card.png)
 
