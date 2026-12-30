@@ -41,7 +41,8 @@ set -- "$@" "$(is 'h("snap:0")===1')" '=hitMe(3);player.threat.left=.05;1' Arrow
 drive "$@"
 }
 four() {
-drive Digit4:.2 "$ready" "$meter" Enter:.1 ArrowUp+KeyW+KeyI+Numpad8:6.4 \
+drive Digit4:.2 "$ready" "$meter" KeyB:.15 KeyN:.15 KeyH:.15 \
+ "$(is '[1,2,3].every(i=>h("select:"+i)===1)&&new Set(c.seat.slice(1).map(s=>s.pan.pan.value.toFixed(1))).size===3')" Enter:.1 ArrowUp+KeyW+KeyI+Numpad8:6.4 \
  "$(is '[0,1,2,3].every(i=>c.seat[i].loop.engine.g.gain.value>.03)&&new Set(c.seat.map(s=>s.pan.pan.value.toFixed(1))).size===4')" \
  '=for(let i=0;i<4;i++)cue("tell",cars[i],1);1' "$(is '[0,1,2,3].every(i=>h("tell1-"+i+":"+i)>=1)')" "$levels" \
  '=cars[2].s=diveIn-10;1' ArrowUp+KeyW+KeyI+Numpad8:.8 "$(is 'c.seat[2].water.frequency.value<4000&&c.seat[0].water.frequency.value>9000&&c.wash.frequency.value>5000&&c.wash.frequency.value<12000')" \

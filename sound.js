@@ -12,7 +12,7 @@ const pad=.15,loops={menu:[19.198021],rag:[21.887021],race:[36.923083,32],last:[
 const tunes={menu:-7,rag:-6,race:-5,last:-5,win:-5,lose:-6},beds=['engine','drift','air','under']
 // Level in dB. room is heard by everybody, tuned follows the tune, gap stops a rattle, duck dips the music.
 const shots={
- tick:{db:-6,room:1},go:{db:-5,room:1},lap:{db:-5,room:1},select:{db:-11,room:1},needle:{db:-9,room:1},sulk:{db:-10,room:1},
+ tick:{db:-6,room:1},go:{db:-5,room:1},lap:{db:-5,room:1},select:{db:-11},needle:{db:-9,room:1},sulk:{db:-10,room:1},
  pop:{db:-4},link:{db:-7,tuned:1},surf:{db:-9,gap:.4},strip:{db:-7},pickup:{db:-7},tab:{db:-5,tuned:1},
  wall:{db:-8,gap:.35},bump:{db:-9,gap:.25},land:{db:-8},splash:{db:-5},surface:{db:-8},up:{db:-14,tuned:1},down:{db:-15,tuned:1},
  use1:{db:-5},use2:{db:-6},use3:{db:-6},use4:{db:-6},use5:{db:-6},use6:{db:-6},use7:{db:-6},
@@ -24,11 +24,13 @@ const warnings=[1,2,3,4,5,6].map(i=>'warn'+i),warningTime=2.1,warningLevel=-7
 // Each seat stands between the speakers about where its picture is, and its motor has a pitch of its own.
 const places=[[0],[-.7,.7],[-.45,.45,-.95],[-.45,.45,-.95,.95]],pitch=[1,1.12,.9,1.25]
 const level=d=>10**(d/20)
+// Across runs to the left as the audience sees it.
+const garagePlace=i=>clamp(-(($('join').hidden?lineupGrid:lineupRow)[seats].at[i][0])/4.5,-.9,.9)
 const all=['tick','go','race','select','engine','drift','tell1-0','pop','tell2-0','pickup',...Object.keys(tunes),...beds,...warnings,...Object.keys(shots)]
 let volume=clamp(+saved.get('volume',.8)||0),format='ogg',loading=null,failed=''
 let ctx,out,trim,wash,duck,still,effects,room,seat=[]
 let tune=null,wanted='',stingEnd=0,sulkAt=0,raced=false,counting=false,held=0,freeze='',rank=[0,0,0]
-const buffers={},last={},heard={},voices=new Map()
+const buffers={},last={},worn={},heard={},voices=new Map()
 
 const decode=bytes=>new Promise((yes,no)=>ctx.decodeAudioData(bytes,yes,no)?.catch(no))
 async function fetchSound(name){
@@ -74,8 +76,13 @@ function count(key){heard[key]=(heard[key]||0)+1}
 const crowd=()=>[0,2,3.5,4.5][seats-1]
 function shot(name,p,{db=0,at=0,rate=1}={}){
  const spec=shots[name];if(!spec||!buffers[name])return
- const i=spec.room||!p?-1:p.i,key=name+':'+i,now=ctx.currentTime
- if(now-(last[key]??-9)<(spec.gap||.04)||voices.size>=28)return
+ const i=spec.room||!p?-1:p.i,key=name+':'+i,now=ctx.currentTime,since=now-(last[key]??-9)
+ if(since<(spec.gap||.04)||voices.size>=28)return
+ if(spec.gap){
+  // A pack rubs shoulders all the time. No two knocks are alike, and a row of them gets quieter.
+  worn[key]=max(0,(worn[key]||0)-since/1.2)+1
+  db-=min(7,2*(worn[key]-1));rate*=.92+.16*Math.random()
+ }
  last[key]=now;count(key)
  if(spec.tuned&&tune?.name==='last')rate*=2**(2/12)  // the band plays the last lap a tone up
  const v=source(name,i<0?room:seat[i].bus,spec.db+db-(i<0?0:crowd()*.6),{rate,at})
@@ -196,7 +203,13 @@ function watchPlace(p,dt){
 onCue=(name,p,x)=>{
  if(!ctx)return
  if(name==='start'){hushVoices();counting=false;held=countdown;return}
- if(name==='tick'||name==='go'||name==='select'){shot(name);return}
+ if(name==='tick'||name==='go'){shot(name);return}
+ if(name==='select'){
+  // With several players each pick is heard from where that kart stands in the garage.
+  if(p&&seats>1){seat[p.i].pan.pan.setValueAtTime(garagePlace(p.i),ctx.currentTime);shot(name,p,{rate:pitch[p.i]})}
+  else shot(name)
+  return
+ }
  if(name==='use'){
   // Everybody within reach hears a drink being opened. Your own is louder than a rival's.
   if(p.human)shot('use'+x,p)
