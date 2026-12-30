@@ -234,8 +234,8 @@ Who does what, from 17:40 on 30 December:
 | 17:52 | The phone link, in a local copy: one big screen and four touch pages play a whole cup race, both over WebRTC and over the fallback relay, with a player lost and regained on the way. |
 | 17:57 | The game is live at its own address. A whole race is driven against the live page, with the visit counter blocked. The check first fails on the producer's machine: the test harness asks the browser for a graphics backend that machine does not have, and a game without graphics shows nothing at all. |
 | 17:59 | Two more builders, both Claude: one for a fourth course, the cup's finale, and a ring made for Cap Chase; one for music and sound, who starts with a listening page of two or three directions for the owner. Five builders now work side by side on one main branch, each behind a seam. |
-| 18:07 | The phone link is in the game and live: QR code on the big screen, a lobby run from the phones, gamepads beside them. Its server waits for three things only the owner can do. |
-| 18:13 | The character artist is done with the study after 25 minutes: [three ways to draw the drivers](style/index.html), six drivers in each, every one playable. Two drivers are new: Nubbs, a ginger root and retired music-hall dancer in a straw boater, and Mo & Jo, twin cherries on one stem, of whom Mo steers and Jo faces backwards, "so the camera behind the kart always sees a face". The owner gets the page and the question. |
+| 18:02 | The character artist is done with the study after 25 minutes: [three ways to draw the drivers](style/index.html), six drivers in each, every one playable. Two drivers are new: Nubbs, a ginger root and retired music-hall dancer in a straw boater, and Mo & Jo, twin cherries on one stem, of whom Mo steers and Jo faces backwards, "so the camera behind the kart always sees a face". The owner gets the page and the question. |
+| 18:04 | The phone link is in the game and live: QR code on the big screen, a lobby run from the phones, gamepads beside them. Its server waits for three things only the owner can do. |
 
 ## Critique rounds
 
