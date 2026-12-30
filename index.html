@@ -38,7 +38,7 @@
  <button id="fizzClass" title="Change speed and rival skill"></button>
  <button id="go"><kbd>ENTER</kbd> RACE <em>❯❯</em></button>
  </div>
- <div id="chaseInfo" hidden>Bump, surf gold or use Cap Quake.<br>Most seconds with the cap wins.</div>
+ <div id="chaseInfo" hidden>Bump, surf gold or use Cap Quake.<br>Keep the cap longest to win.</div>
  <div id="cupInfo" hidden></div>
  <button id="prix"></button><button id="chase"></button><button id="trial"></button><button id="party"></button>
  <div id="garage"></div>
@@ -65,18 +65,30 @@
  <p id="rematch"><kbd>ENTER</kbd> Race again &nbsp; &nbsp; <kbd>Q</kbd> Garage</p>
 </div></div>
 <div id="help" class="screen panel"><div>
-<section>
+<section id="drinkTips">
  <h2>DRINKS</h2>
  <div id="drinkList"></div>
 </section>
+<section id="trialTips" hidden>
+ <h2>TIME TRIAL</h2>
+ <p><b>One lap, no drinks.</b> Finish solo in under 3 minutes to set a ghost. Race it again on the same course and class, even in a different kart.</p>
+ <p><b>Find time</b> The cyan dot tracks your ghost. At each split a minus means you’re ahead, a plus means you’re behind.</p>
+ <p><b>Try a new line</b> Touch a rail? Steer away at once. Aim across the landing for the next bend.</p>
+ <p><b>Drive</b> ↑ Gas · ↓ Brake · ← → Steer · Space Drift<br>On a gamepad use A for gas, LT to brake and X to drift.</p>
+ <p><b>R</b> Restart &nbsp; <b>Esc</b> Pause &nbsp; <b>Q</b> Garage from pause</p>
+</section>
 <section>
  <h2>PIT TIPS</h2>
+ <p id="raceTips"><b>Race</b> Two laps. Follow a rival’s fizz trail to steal speed. Brush a rail? Steer away at once.</p>
+ <p id="cupTips" hidden><b>Fizz Cup</b> One lap per course. Finish with the most points. Surf a rival’s fizz for speed.</p>
+ <p id="chaseTips" hidden><b>Cap Chase</b> Hold the cap longest in 45 s. Bump the carrier, surf gold for 0.21 s or land Cap Quake. In first? Pull 50 m clear of the carrier.</p>
  <p><b>Shake it</b> Hold drift and tap steer into the bend. Release in pink for a pop, gold for a longer one.</p>
  <p><b>Link it</b> Keep drifting and switch direction at the arrow. Aim for the gold tab in the air.</p>
- <p><b>Surf it</b> Follow a rival’s fizz trail to steal speed.</p>
- <p id="chaseTips" hidden><b>Grab the cap</b> Bump, surf gold for 0.21 s, hit with Cap Quake or lead by 50 m.</p>
- <p><b>Block it</b> Release a charged drift just before the warning runs out. Drinks auto-aim at the marked kart. Move closer to switch targets.</p>
- <p><b>Z</b> Speed &amp; rival skill &nbsp; <b>M</b> Sound<br><b>C / F / Y / Num 1</b> Rear view</p>
+ <p id="blockTips"><b>X</b> Fire at the marked kart. Move closer to switch targets. <b>Block</b> by releasing a charged drift just before the warning ends.</p>
+ <p><b>Garage</b> Tab changes track outside the Cup. Z changes speed and rival skill.</p>
+ <p id="joinTips"><b>Join</b> Scan the QR code or press A on a gamepad.</p>
+ <p id="soloTips"><b>Solo</b> Leave Time Trial to add players.</p>
+ <p><b>M</b> Sound &nbsp; <span id="volumeTips"><b>− / +</b> Volume</span><br><b>C / F / Y / Num 1</b> Rear view</p>
  <button id="closeTips">Any key to return</button>
 </section>
 </div></div>

@@ -12,7 +12,7 @@ GAME=fizz-fenders/ ROOT=.work/mount browser 'assert=state==="title"' Enter:.1 Ar
  Escape:.1 'assert=state==="paused"' :.1 Escape:.1 ArrowUp:70 \
  'assert=player.finish>0&&player.lap===2' Enter:.1 'assert=time===0&&countdown>0' \
  ArrowUp:2.5 ArrowDown:1 'assert=player.v===0' KeyR:.12 'assert=countdown>1.5'
-browser KeyT:.12 Enter:.1 ArrowUp:40 'assert=bottle.time<37&&state==="won"' \
+browser KeyT:.12 Slash:.1 'assert=state==="help"&&!$("trialTips").hidden&&$("drinkTips").hidden&&$("blockTips").hidden' :.1 Slash:.1 Enter:.1 ArrowUp:40 'assert=bottle.time<37&&state==="won"' \
  Enter:.1 :2.35 ArrowUp:3.85 'assert=ghost.visible&&ghostS>player.s'
 browser Digit4:.1 Enter:.14 ArrowUp+KeyW+KeyI+Numpad8:4.15 \
  'assert=views===4&&cars.every(c=>c.v>25)&&cars[2].item===2' \
@@ -55,7 +55,7 @@ browser KeyV:.15 Enter+ArrowUp+ArrowRight:.16 'assert=player.fat&&player.id===0'
  ArrowUp:3.88 'assert=$("charge").textContent.includes("SPACE")' ArrowUp+ArrowLeft+Space:.75 \
  'assert=$("charge").textContent.includes("RIGHT")' ArrowUp+ArrowRight+Space:1.55 \
  'assert=player.pressure>=.38' ArrowUp:.15 'assert=player.driftPops===1&&player.boost>0' \
- KeyR:.1 ArrowUp:4 'assert=!$("charge").textContent' Escape:.1 Slash:.12 'assert=state==="help"' \
+ KeyR:.1 ArrowUp:4 'assert=!$("charge").textContent' Escape:.1 Slash:.12 'assert=state==="help"&&!$("drinkTips").hidden&&$("drinkList").children.length===items.length-1&&!$("volumeTips").hidden' \
  ArrowUp:.15 'assert=state==="paused"'
 # The fourth live panel must fit a wide TV and stay with the right driver.
 browser Digit3:.1 KeyD:.1 Tab:.1 :.1 Tab:.1 Enter:.1 ArrowUp+KeyW+KeyI:4.15 size=1920x810 \

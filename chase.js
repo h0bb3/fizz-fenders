@@ -96,7 +96,6 @@ function chaseMenu(){
  $('chase').innerHTML='<kbd>G</kbd> '+(chase?'Back to race':'Cap Chase')
  $('chase').onclick=()=>screenInput('KeyG')
  $('chaseInfo').hidden=!chase
- $('chaseTips').hidden=!chase
  if(chase){
   $('go').innerHTML='<kbd>ENTER</kbd> PLAY <em>❯❯</em>'
  }

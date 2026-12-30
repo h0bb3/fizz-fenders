@@ -4,6 +4,14 @@ function show(next) {
   if(graphicsLost&&next==='playing')return
   if(next==='won'||next==='over'||next==='title')for(const p of cars)endHits(p,true)
   if (next === 'paused' && reelBusy()) skipReel();   // a pad or a phone can pause during a title card
+  if(next==='help'){
+    $('trialTips').hidden=$('soloTips').hidden=!trial
+    $('drinkTips').hidden=$('blockTips').hidden=$('joinTips').hidden=trial
+    $('raceTips').hidden=modeId!==0
+    $('cupTips').hidden=!cup
+    $('chaseTips').hidden=!chase
+    $('volumeTips').hidden=synth
+  }
   const previous=state
   state = next;
   phoneScreen(next,previous)
