@@ -110,7 +110,8 @@ function phoneAction({pad,action,phase}){
   else if(leader && action==='class' && typeof raceClass==='function')screenInput('KeyZ')
   else if(leader && action==='start' && readyToRace())startRound()
  }else if(leader){
-  if(action==='pause' && phase==='playing')show('paused')
+  if(action==='skip' && phase==='playing' && reelBusy())skipReel()
+  else if(action==='pause' && phase==='playing' && !reelBusy())show('paused')
   else if(action==='garage' && ['paused','results'].includes(phase)){show('title');reset()}
   else if(action==='next'){
    if(phase==='results')startRound()
@@ -150,7 +151,7 @@ function publishPhones(){
    mode:modes[modeId].name,cup,speed:typeof raceClass==='function'?raceClass().name:null
   })
   if(phase==='playing')Object.assign(race,{
-   pressure,item,drink:items[item]?.name,color:items[item]?.color,
+   card:reelBusy(),pressure,item,drink:items[item]?.name,color:items[item]?.color,
    range:items[item]?.range>0 ? cars.filter(o=>inRange(p,o,item)&&!o.guard).length :
     item===1||range>0?range:null,
    cue:['','Hold drift','Pop now!','Guard up','← Link','Link →'][cue]

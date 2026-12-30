@@ -24,6 +24,13 @@ try{
   const errors=[]
   for(const page of [tv,pad]){
     await blockAnalytics(page)
+    await page.addInitScript(()=>{
+      const schedule=window.setTimeout
+      window.setTimeout=(fn,ms,...args)=>schedule(fn,fn.name==='open'&&window.delayRetry ? 12000 : ms,...args)
+      window.WebSocket=class extends WebSocket {
+        constructor(...args){super(...args);window.signal=this}
+      }
+    })
     page.on('pageerror',err=>errors.push(err))
     page.setDefaultTimeout(12000)
   }
@@ -55,9 +62,31 @@ try{
   assert.equal(await tv.evaluate(()=>connectedPads.size),0)
   await join()
   await pad.locator('#ready').tap()
+  await tv.waitForFunction(()=>document.querySelector('#peers button').classList.contains('ready'))
+  const rect=await tv.locator('#peers button').first().boundingBox()
+  await tv.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2)
+  await tv.waitForTimeout(100)
+  assert.ok(await tv.evaluate(()=>state==='title'&&!reelBusy()))
   await pad.locator('#start').tap()
+  await pad.getByText('Skip',{exact:true}).tap()
+  await pad.getByText('Pause',{exact:true}).waitFor()
   await pad.locator('#auto').tap()
   await tv.waitForFunction(()=>player.throttle)
+  // The direct data channels stay up while signalling is unavailable.
+  await tv.evaluate(()=>{window.original=room.pads[0]})
+  for(const pages of [[pad],[pad,tv]]){
+    for(const page of pages)await page.evaluate(()=>{
+      window.delayRetry=true
+      window.oldSignal=signal
+      signal.close()
+    })
+    await tv.waitForTimeout(12500)
+    for(const page of pages)await page.waitForFunction(()=>signal!==oldSignal&&signal.readyState===1)
+    for(const page of pages)await page.evaluate(()=>window.delayRetry=false)
+    assert.ok(await tv.evaluate(()=>original===room.pads[0] && original.age<350 &&
+      player.throttle && !player.autopilot && !player.assisted))
+  }
+  console.log('Direct input survived 12 seconds without phone and then both signalling sockets')
   server.shutdown()
   await tv.waitForTimeout(1400)
   await start()

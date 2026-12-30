@@ -247,6 +247,8 @@ function gauges(g) {
   $('rear').hidden = !live && !(finished && g.film)
   $('rear').textContent = finished ? 'Finish cam' : 'Rear'
   $('pause').hidden = !live || !g.leader
+  $('pause').textContent = g.card ? 'Skip' : 'Pause'
+  $('pause').dataset.action = g.card ? 'skip' : 'pause'
   if (title) {
     for (const id of ['driver','kart','mode','track']) $(id).lastElementChild.textContent = g[id]
     $('speed').textContent = g.speed || ''

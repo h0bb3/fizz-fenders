@@ -10,6 +10,9 @@ export function connect({code, input, status, event, reset}) {
     if (!mode) return
     const frame = pack(seq, input)
     const now = performance.now()
+    // Coalesce high-refresh steering with the 60 Hz timer. Button edges
+    // and returning to centre still go out immediately.
+    if (previous && previous[2] === frame[2] && frame[1] && now-lastSent < 10) return
     const changed = !previous || frame[1] !== previous[1] || frame[2] !== previous[2]
     if (changed) repeatUntil = now+100
     if (!force && now > repeatUntil && !frame[1] && !(frame[2] & 1023) && now-lastSent < 90) return

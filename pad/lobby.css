@@ -1,6 +1,6 @@
 #openPhones,#join{position:absolute;right:2%;bottom:22%;text-align:center;background:var(--ink);border-radius:1em;font-size:min(1.33vw,2.2vh);padding:.8em 1em;color:var(--cream)}
 #openPhones{color:var(--lime);font-size:min(1.7vw,2.9vh);transform:skew(-6deg)}
-#join{border:.2em solid var(--cream);box-shadow:0 .32em #15102b88}
+#join{pointer-events:auto;border:.2em solid var(--cream);box-shadow:0 .32em #15102b88}
 #join:not([hidden]){display:flex;align-items:center;gap:1em}
 #qr{width:min(17vw,29vh);display:block;pointer-events:auto}
 #qr canvas{width:100%!important;image-rendering:pixelated}

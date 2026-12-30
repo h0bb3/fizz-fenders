@@ -66,7 +66,11 @@ export function createServer({
     if (!allowedHost(req)) { res.writeHead(421); return res.end() }
     // Static assets use many parallel requests on LAN. Public listeners
     // only serve health checks, charged separately from WebSocket joins.
-    if (!serveStatic && !sourceFor(req,true)) { res.writeHead(429); return res.end() }
+    if (!serveStatic) {
+      // The public endpoint serves only occasional health probes.
+      res.setHeader('Connection','close')
+      if (!sourceFor(req,true)) { res.writeHead(429); return res.end() }
+    }
     return serve(req, res, serveStatic)
   }
   const timeouts = {headersTimeout:10000,connectionsCheckingInterval:1000}
@@ -185,7 +189,11 @@ export function createServer({
       if (pad?.ws !== ws) return
       pad.ws = null
       reserve(room,pad,Date.now())
-      if (pad.direct && closeCode !== 4010) pad.keepUntil = Date.now() + 5000
+      if (pad.direct && closeCode !== 4010) {
+        // Only signalling disappeared. The host monitors the data channel
+        // independently and requests relay if it stops carrying input.
+        pad.keepUntil = room.party && room.locked ? pad.until : Date.now() + 5000
+      }
       else detach(room,pad)
       if (!room.pads.some(p => p?.ws)) room.emptySince = Date.now()
     })
@@ -303,7 +311,10 @@ export function createServer({
       }
       if (host && m.type === 'direct') { peer.direct = true; return }
       const {type,data} = m
-      if (type === 'relay') peer.direct = false
+      if (type === 'relay') {
+        peer.direct = false
+        if (!peer.ws) return detach(room,peer)
+      }
       if (!peer.ws) return
       if (!validPayload(type,data,host,raw.length)) {
         if (host && type === 'event') return
