@@ -38,7 +38,7 @@ Append a plain entry to `circuits` in `tracks.js`.
 Append to `modes` in `modes.js`. Export named logic from a dedicated script loaded before `race.js`. Wrap calls in arrows so phone catalog loading works without that script.
 
 ```js
-{name:'Display name',slug:'lower-case',key:'KeyJ',solo:false,
+{name:'Display name',slug:'lower-case',key:'Digit5',solo:false,
  reset:()=>newModeReset(),step:dt=>newModeStep(dt),
  compare:(a,b)=>b.points-a.points,hud:(p,field)=>newModeHUD(p,field)}
 ```
