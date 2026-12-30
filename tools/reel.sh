@@ -58,4 +58,4 @@ nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  '=player.straw=null;player.strawSide=player.laugh=victim.tethered=0;true' KeyC:.43 \
  'assert=filmActs[0].gloat&&filmActs[0].rope===1&&filmActs[1].yank===.65' \
  KeyC:4 'assert=filmActs[0].gloat&&filmTime===1.65' \
- Enter:.18 'assert=cars.every(p=>!p.laugh&&!p.tethered&&!p.usedDrink&&!p.hitDrink&&!p.strawSide&&!p.hicJolt&&!p.yanked)'
+ Enter:1.15 'assert=state==="playing"&&reel.act==="card"&&cars.every(p=>!p.laugh&&!p.tethered&&!p.usedDrink&&!p.hitDrink&&!p.strawSide&&!p.hicJolt&&!p.yanked)'

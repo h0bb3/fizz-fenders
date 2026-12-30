@@ -40,6 +40,12 @@ nice -n 19 env ROOT="$site" HZ=12 node tools/drive.mjs \
  'assert=testOverpass()' \
  Escape:.1 KeyQ:.1 Tab:.1 'assert=zone===0&&world.parent===scene' \
  KeyP:.1 'assert=$("course").textContent.includes(cupIds.length+" SPRINTS")&&!$("cupInfo").textContent.includes("Pit")' \
- '=heat=cupIds.length-2;show("won");true' Enter:.1 'assert=zone===circuits.length-1&&cupIds[heat]===zone' \
- ArrowUp:32 'assert=state!=="playing"&&$("rematch").textContent.includes("New cup")' \
+ '=function phoneSnapshot(){
+  let message;room={}
+  phones[0]={ready:true,pad:{age:0,connected:true,send:({race})=>{message=race;return true}}}
+  try{publishPhones();return message}finally{room=null;phones[0]=null}
+ };true' \
+ 'assert=phoneSnapshot().track==="All "+cupIds.length' \
+ '=heat=cupIds.length-2;show("won");true' 'assert=phoneSnapshot().next==="Next heat"' Enter:.1 'assert=zone===circuits.length-1&&cupIds[heat]===zone' \
+ ArrowUp:32 'assert=state!=="playing"&&$("rematch").textContent.includes("New cup")&&phoneSnapshot().next==="New cup"' \
  Enter:.1 'assert=heat===0&&zone===0&&totals.every(n=>n===0)'
