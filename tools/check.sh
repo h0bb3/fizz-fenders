@@ -64,3 +64,4 @@ browser Digit3:.1 KeyD:.1 Tab:.1 :.1 Tab:.1 Enter:.1 ArrowUp+KeyW+KeyI:4.15 size
 browser '=window.device={index:0,connected:true,mapping:"standard",buttons:[{pressed:true}],axes:[0]};Object.defineProperty(navigator,"getGamepads",{value:()=>[device]});true' \
  :.1 KeyT:.1 Enter:.1 :.2 '=device.connected=false;true' :37 \
  'assert=player.assisted&&state==="over"&&!bottle&&$("over-best").textContent.includes("No ghost")'
+NO_GL=1 browser 'assert=!renderer&&$("graphicsHelp").offsetHeight>0&&$("graphicsHelp").innerText.includes("WebGL 2")&&!$("title").offsetHeight'

@@ -29,23 +29,22 @@ function random() {
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true });
-} catch (error) {
-  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
-  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
-  document.querySelector('.screen .dim').textContent = error.message;
-  throw error;
+} catch {
+  renderer=null
+  document.body.classList.add('noWebGL')
+  document.getElementById('graphicsHelp').hidden=false
 }
 // A TV can report a 4K framebuffer. Keep the 3D layer within a little
 // over 1080p and leave all of the text at the display's native resolution.
 function renderScale(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2350000/(innerWidth*innerHeight))))
 }
-renderScale();
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = false;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.prepend(renderer.domElement);
+if(renderer){
+ renderScale()
+ renderer.setSize(innerWidth,innerHeight)
+ renderer.outputColorSpace=THREE.SRGBColorSpace
+ document.body.prepend(renderer.domElement)
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x75e3ff);
@@ -60,6 +59,7 @@ rim.position.set(6,4,-9);
 scene.add(rim);
 
 addEventListener('resize', () => {
+  if(!renderer)return
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderScale();
@@ -88,8 +88,8 @@ addEventListener('blur', () => _held.clear());
 
 const _clicks = new Set()
 const wasClicked = button => _clicks.has(button)
-renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _unlockSound(); });
-renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+renderer?.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _unlockSound(); });
+renderer?.domElement.addEventListener('contextmenu', event => event.preventDefault());
 document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
 
 // Synthesized effects unlock on the first input.

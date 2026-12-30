@@ -171,3 +171,10 @@ h2{font-size:5vw;color:var(--sun)}
 #reel{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none}
 #grain{position:fixed;inset:-90px;z-index:80;pointer-events:none;box-shadow:inset 0 0 220px 90px #14081a40}
 #reel[hidden],#grain[hidden]{display:none}
+
+.noWebGL > :not(#graphicsHelp){display:none!important}
+#graphicsHelp{position:fixed;inset:0;padding:10vmin;background:radial-gradient(ellipse at 30% 0,#29458b,transparent 70%),var(--ink);font-size:clamp(18px,4vmin,44px)}
+#graphicsHelp strong{font:normal 11vmin Lilita;color:var(--sun);text-shadow:0 .075em var(--pink);text-transform:uppercase}
+#graphicsHelp p{max-width:31em;line-height:1.28}
+/* Give Q a distinct tail at couch distance. */
+#rematch kbd:last-child,#paused .garageKey{font-family:Arial,sans-serif;font-weight:900}

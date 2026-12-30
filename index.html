@@ -14,6 +14,10 @@
 <script src="three.min.js"></script>
 </head>
 <body>
+<main id="graphicsHelp" hidden>
+ <strong>Fizz Fenders</strong>
+ <p>This browser couldn’t start WebGL 2. Turn on hardware acceleration and restart your browser, or try another browser or device.</p>
+</main>
 <div id="hud">
  <div id="leftHUD"><div id="place"></div><div id="lap"></div><span id="score"></span></div>
  <canvas id="wind"></canvas>
@@ -50,7 +54,7 @@
  </div>
 </div>
 <div id="paused" class="screen panel"><div>
-<h2>PAUSED</h2><p>ESC &nbsp; Resume &nbsp; • &nbsp; Q &nbsp; Garage</p><p>M &nbsp; Sound &nbsp; • &nbsp; R &nbsp; Restart &nbsp; • &nbsp; / &nbsp; Tips</p>
+<h2>PAUSED</h2><p>ESC &nbsp; Resume &nbsp; • &nbsp; <span class="garageKey">Q</span> &nbsp; Garage</p><p>M &nbsp; Sound &nbsp; • &nbsp; R &nbsp; Restart &nbsp; • &nbsp; / &nbsp; Tips</p>
 </div></div>
 <div id="over" class="screen panel"><div>
  <h2 id="over-title"></h2>

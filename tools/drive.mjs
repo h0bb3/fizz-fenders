@@ -11,6 +11,7 @@ const port=+process.env.PORT||8640,debugPort=+process.env.DEBUG_PORT||port+1,ang
 const web=live?null:spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1','-d',process.env.ROOT||'.'],{stdio:'ignore'})
 const browser=spawn(process.env.CHROMIUM||'chromium',[
  '--host-resolver-rules=MAP gc.zgo.at ~NOTFOUND,MAP goatcounter.com ~NOTFOUND,MAP *.goatcounter.com ~NOTFOUND',
+ ...(process.env.NO_GL?['--disable-webgl']:[]),
  '--headless=new','--enable-gpu','--use-gl=angle','--use-angle='+angle,'--ignore-gpu-blocklist','--disable-dev-shm-usage','--no-first-run','--disable-background-networking','--no-default-browser-check','--remote-debugging-port='+debugPort,'--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore',process.env.VERBOSE?'inherit':'ignore']})
 let socket,seq=0,pending=new Map()
 function close(){socket?.close();browser.kill();web?.kill()}

@@ -92,5 +92,8 @@ $('go').onclick=()=>{_unlockSound(); startRound(); $('go').blur()}
 async function boot(){await Promise.all([document.fonts.load("40px Lilita"),document.fonts.load("40px Barlow")]);build();
 if (typeof resized === 'function') resized();
 reset();
+// The first shield, wave and air gate use different material programs.
+// Compile them while the garage opens, before the clock starts.
+renderer.compile(scene,camera)
 connectPads();renderer.setAnimationLoop(frame);}
-boot()
+if(renderer)boot()
