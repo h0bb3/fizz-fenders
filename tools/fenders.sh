@@ -16,3 +16,16 @@ browser ArrowLeft:.13 Enter:.13 ArrowUp:4.08 \
  '=player.x=limit;player.vx=1.2;player.wall=player.grind=player.railTime=0;const cruising=player.v;hitWall(player);true' \
  'assert=player.v>cruising*.97' ArrowUp+ArrowRight:2.5 'assert=player.grind>.8&&player.v<32' \
  ArrowUp+ArrowLeft:.7 'assert=!player.grind&&player.v>32'
+# The first gold charge needs just two brief taps while drift stays down.
+browser Enter:.1 ArrowUp:4 'assert=$("charge").textContent.includes("HOLD SPACE · TAP")' \
+ ArrowUp+ArrowRight+Space:.47 ArrowUp+Space:.52 'assert=$("charge").textContent.includes("GOLD")' \
+ ArrowUp+ArrowRight+Space:.24 ArrowUp+Space:.41 \
+ 'assert=player.pressure===1&&player.kart.body.scale.x>1.05&&$("charge").textContent.includes("RELEASE")' \
+ ArrowUp:.35 'assert=player.boost>0&&player.driftPops===1'
+# Four cameras disagree about who's in front, but agree on scores.
+browser Digit4:.1 KeyG:.1 Enter:.13 ArrowUp+KeyW+KeyI+Numpad8:4.15 \
+ '=cars[0].s=90;cars[1].s=105;cars[0].x=-1;cars[1].x=2;takeCap(cars[1]);player.kept=8;true' \
+ ArrowUp+KeyW+KeyI+Numpad8:.16 \
+ 'assert=huds.every(h=>h("capTable").children.length===7&&h("capTable").children[1].style.order==="1"&&h("capTable").children[2].classList.contains("carrier")&&h("leftHUD").hidden)' \
+ 'assert=!huds[0]("rivals").children[1].hidden&&huds[0]("rivals").children[1].innerText==="P2"&&huds[1]("rivals").children[1].hidden' \
+ 'assert=huds[1]("ticker").textContent.includes("YOUR CAP")&&huds[0]("ticker").textContent.includes("STEAL")'
