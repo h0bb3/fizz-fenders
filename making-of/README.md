@@ -269,7 +269,11 @@ Who does what, from 17:40 on 30 December:
 | 20:27 | The drivers act the finish. On the run-in "everyone leans out over the bonnet with gritted teeth"; on the line the winner's arms and hat fly up, and "the loser of a close finish looks across at the winner, hands on cheeks and mouth open, then melts over the wheel". With several players each one's driver takes the defeat in turn, "so everybody on the sofa gets a reaction from their own". |
 | 20:31 | The track builder measures what the new walls do on all five courses and finds no trap, and one price that may be too high: a driver who holds the stick all the way round Highpour's ring is "pinned on the inside rail at about 85 km/h instead of 170", seven seconds a lap. It is what the third critic called being glued to the wall; the lead's next package is about exactly that. |
 | 20:35 | The reviewer reads the lead's change to the public phone server before anybody deploys it: "Clear to deploy … The diff touches no limit, origin rule or dependency." It reran three of its old attacks to be sure. |
+| 20:37 | The owner says yes to the glass heads. |
 | 20:44 | The owner writes to the track builder himself, past the producer: he wants a Happy New Year 2027 course. It is 30 December. "Midnight Pop" goes into work as the cup's finale: ten gates count the road down to the line, which runs through the zero of a lit 2027, and the leap crosses the face of a clock about to strike twelve. |
+| 20:50 | Midnight Pop is live, about half an hour after it was asked for: the sixth course and the cup's fifth heat. |
+| 20:51 | The owner says yes to one new sound, a camera shutter for whoever catches somebody with a Still Soda, and it goes in. Whoever is caught still hears nothing at all: "the output after it is exactly zero for as long as a player is caught". |
+| 21:00 | Fireworks, the stroke of twelve and a tick for the ten gates are on the listening page for the owner's ear. Until he says yes, the new year arrives in silence. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -288,6 +292,10 @@ Who does what, from 17:40 on 30 December:
 ![The glass heads as proposed: today on the left, the proposal on the right](media/build/glass-heads.jpg)
 
 ![The finish gets its moment: what a critic asked for first](media/build/finish-moment.jpg)
+
+![Midnight Pop: ten gates count the road down to the line and the year](media/build/midnight-pop-sign.jpg)
+
+![Midnight Pop: the leap across the clock](media/build/midnight-pop-clock.jpg)
 
 ![The finish acted, four frames of one photo finish: the strain, the line, the cheer, the loser](media/build/finish-acting.jpg)
 
