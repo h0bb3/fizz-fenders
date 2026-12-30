@@ -73,9 +73,13 @@ function roadCanvas(c,w,h){
   c.fillStyle='#fef2fa56';c.fillRect(81,0,2,h)
   c.fillRect(350,0,7,142);c.fillRect(350,h/2,7,142)
   c.fillStyle='#201c3d33';c.fillRect(114,0,3,h);c.fillRect(287,0,3,h)
-  c.fillStyle='#fff9e42a'
-  for(let j=0;j<4;j++){
-   c.beginPath();c.moveTo(98,j*256+60);c.lineTo(130,j*256+30);c.lineTo(130,j*256+55);c.lineTo(98,j*256+85);c.fill()
+  // A pair of strokes and a gap every 6.4 m. Paint them into the
+  // asphalt so the cadence stays tied to speed, even on a steep climb.
+  for(let j=0;j<3;j++){
+   c.save();c.translate(88,(j+.16)*h/3);c.transform(1,-.48,0,1,0,0)
+   c.fillStyle='#fff6dc88';c.fillRect(0,0,77,18)
+   c.fillStyle='#fff6dc4a';c.fillRect(0,31,53,11)
+   c.restore()
   }
   c.restore()
  }

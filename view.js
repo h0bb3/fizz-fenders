@@ -269,7 +269,8 @@ function moveCamera(cam,p,dt,title){
   if(cam.view?.enabled)cam.clearViewOffset()
   p.camX=ease(p.camX,p.x,dt*8)
   const over=p.boost||p.surf
-  p.fov=ease(p.fov,54+clamp(p.v/46)*9+(over?9:0),dt*6)
+  const rush=clamp((p.v-12)/36)
+  p.fov=ease(p.fov,54+15*rush+(over?8:0),dt*6)
   cam.fov=p.fov+(views===2?9:0)
   const u=a.u.clone().lerp(Y,.57).normalize()
   const back=lookingBack(p)
@@ -281,10 +282,11 @@ function moveCamera(cam,p,dt,title){
    cam.updateProjectionMatrix()
    return
   }
-  cam.position.copy(a.p).addScaledVector(a.r,clamp(p.camX+p.slide*.38,-7.76,7.76)-p.x).addScaledVector(a.f,-8.92).addScaledVector(u,5.92+height)
+  const arm=8.92-.68*rush
+  cam.position.copy(a.p).addScaledVector(a.r,clamp(p.camX+p.slide*.38,-7.76,7.76)-p.x).addScaledVector(a.f,-arm).addScaledVector(u,5.92+height)
   // A world-up chase arm can swing through the high-side signs. Compress
   // its sideways travel as it approaches the rail one kart-length behind.
-  const behind=track(p.s-8.92),side=cam.position.clone().sub(behind.p).dot(behind.r)
+  const behind=track(p.s-arm),side=cam.position.clone().sub(behind.p).dot(behind.r)
   if(abs(side)>5.45){
    const safe=5.45+2.25*Math.tanh((abs(side)-5.45)/2.25)
    cam.position.addScaledVector(behind.r,Math.sign(side)*safe-side)
@@ -328,7 +330,7 @@ function wind(p,$){
   canvas.width=w*scale;canvas.height=h*scale;c.scale(scale,scale)
  }
  c.clearRect(0,0,w,h)
- const intensity=p.stuck?0:clamp((p.v-35)/34)
+ const intensity=p.stuck?0:clamp((p.v-24)/40)
  const water=clamp((-p.obj.position.y-2)/6)
  if(water>0){
   c.save()
@@ -351,10 +353,10 @@ function wind(p,$){
  if(!intensity)return
  c.save();c.translate(w/2,h*.46);c.scale(w,h)
  for(let i=0;i<64;i++){
-  const z=mod(clock*2.35+i*.153,1),t=i*2.3999,r=(.36+.07*sin(i*85)+z*.34)
-  const dx=cos(t),dy=sin(t),size=.001+.0012*sin(i*12)
+  const z=mod(p.meters*.071+i*.153,1),t=i*2.3999,r=(.35+.065*sin(i*85)+z*.35)
+  const dx=cos(t),dy=sin(t),size=.0015+.0011*sin(i*12),streak=.053+.16*intensity
   c.fillStyle=i%3?'white':'#74fffc';c.globalAlpha=intensity*.81*sin(PI*z)
-  c.beginPath();c.moveTo(dx*r,dy*r);c.lineTo(dx*(r+.18)-size*dy,dy*(r+.18)+size*dx);c.lineTo(dx*(r+.18)+size*dy,dy*(r+.18)-size*dx);c.fill()
+  c.beginPath();c.moveTo(dx*r,dy*r);c.lineTo(dx*(r+streak)-size*dy,dy*(r+streak)+size*dx);c.lineTo(dx*(r+streak)+size*dy,dy*(r+streak)-size*dx);c.fill()
  }
  c.restore()
 }
