@@ -239,6 +239,11 @@ Who does what, from 17:40 on 30 December:
 | 18:10 | A reviewer from another model family (Claude Opus 5.6) starts reading the phone layer as it sits in the game: the server first, then what one player in the room can do to the others. |
 | 18:18 | The owner chooses: **A, ink and paint**. Nine minutes after the question reached his phone. |
 | 18:19 | The owner has done his three steps on the server (a certificate, one firewall rule, one setting), and the phones' meeting point answers from the internet. A phone anywhere can now scan the code on the live game and drive. Nobody has yet done it with a real phone. |
+| 18:19 | The reviewer's first finding, sent ahead of the report because it could not wait: two anonymous visitors could kill the phone server and every room on it, by sending thousands of one-byte fragments of a message they never finish. The size limit counted bytes per message and the rate limit counted finished messages; nothing counted the unfinished. Reproduced: "The kernel killed the process after 0.4 s and a bystander's room closed." Fixed and deployed the same minute the server went public. |
+| 18:26 | The producer pairs two simulated phones with the live game through the public server: direct connection, 1 ms. |
+| 18:28 | The fourth course is in the game: Highpour Falls, "a syrup-line climb, a glide over the stream", half an hour after its builder started. |
+| 18:29 | The sound builder's [listening page](listen/index.html) is live: sixteen moments of a race in three directions, side by side. Old records (a xylophone trio from 1920, a banjo from 1923), a pit band of its own tunes played on sampled instruments, and a soda band whose drum kit is cans and bottle caps. "Not checked: a real phone, Safari, and any human ear." The owner gets the page and the question. |
+| 18:33 | The review of the phone layer is in: 1 critical (fixed), 8 major, 13 minor. Among the majors: every visitor to the page takes one of 32 rooms without asking for phones; the winner's thumb, still on the gas, skips the results; one phone that is not ready blocks the start for everyone, silently. |
 
 ## Critique rounds
 
