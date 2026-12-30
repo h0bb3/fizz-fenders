@@ -287,8 +287,13 @@ Who does what, from 17:40 on 30 December:
 | 21:50 | A new builder (Claude Fable 5.2) starts on the phone controller the owner asked for: tilt to steer, drift and drink under the left thumb, an analog stick for gas and brake under the right, sounds and choices on the phone, all in landscape. The phone layer's maintainer (GPT-6.3 Astra) becomes its reviewer. |
 | 21:56 | The second round is in: "want one more race" 8, 9, 8. |
 | 22:02 | The countdown waits for the title card (a critic had seen 3 and 2 hidden behind it), and the artist bakes small pictures of the six drivers and of every kart in every driver's paint, for the phones to choose from. Midnight Pop's gates open up: nine of ten now wear their number on the poles, with a string of lamps across. |
+| 22:05 | The lead builder's answer to the second round, six commits: a tow on the throttle for whoever is far behind in Cap Chase (a critic had spent "the last ten seconds a hundred metres from anything"; a delayed beginner now gets back to the fight in 9 runs of 9, before in none), a finish shot that keeps clear of heads and puts its banner above the faces, the same gap in the film and in the table, drink names in the warnings, sparks that start at the rail, and a first time to beat in the time trial. |
 | 22:09 | The tilt controller is live, 39 minutes after its builder started. The phone is held like a wheel. Before it went out, the phone layer's maintainer (the other model family) had read three working snapshots and reproduced, among other things, this: a phone locked upright, turned 55° clockwise, steered full left instead of right with the gas on. Fixed before anybody held it. Measured with simulated phones: 6 to 10 ms from sensor to game directly, about 50 ms through the public relay. Not yet held by a hand. |
 | 22:12 | The game had a sound fault of its own as well. Recorded from a real audio output on a machine short of processor time, Chrome dropped out 27 times in six runs of 16 seconds, 10 to 23 ms each. The game asked for Chrome's smallest sound buffer; with 30 ms there were none in four runs. The price is about 60 ms of delay. The sound now also rests within 25 ms of a tab being hidden or closed. Which of the two faults the owner heard, nobody can say: the helper on his laptop never saw his own browser play. |
+| 22:35 | The phone's garage chooses by picture: the six drivers and the three karts as the game's own models, baked small. A driver somebody else has is dimmed with that seat's number. The first phone also picks mode, course and speed. |
+| 23:01 | The owner answers about the tilt controller, in two sentences: the right stick could be a complete joystick that also steers, as an alternative to tilting, and one should be able to choose which side the controls are on. Both go to the builder at once. |
+| 23:05 | Sounds in the phone, for the player who holds it: a drink picked up, a hit, a wall, a boost, the drift's spark, a lap. Eight sounds the owner had already approved, 48 kB, no music. Building them, the sound builder finds that games on a home network had been silent since the band went in: that server refused to hand out the sound files. |
+| 23:08 | The track builder's answers to the critics' sentences, one each: a strip of fizz halfway round Highpour's long ring ("the long right drags"), the drink racks moved onto the line through Midnight Pop's long left, and a buoy with an arrow that shows over the crest before the Bay's underwater left. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -417,6 +422,10 @@ The first controller, a slider and four pedals, and the one the owner asked for 
 
 ![The tilt controller](media/build/tilt-pad.png)
 
+And the garage on the phone, half an hour later:
+
+![Choosing driver and kart on the phone](media/build/phone-garage.png)
+
 ## Bloopers
 
 - **Races nobody was watching (21:30).** All evening two builders had run their test suites on the owner's laptop, each suite starting browsers that drive real races. No browser was muted, and nobody had thought of it, because every agent's own machine is silent. When the owner sat down to play, the game's sound "came and went" and went on after he closed the tab. He was, at least in part, hearing the tests (the game had a fault of its own too, found the same hour). A test that was killed also left its browser behind, still racing. Both are fixed, and the rule is now in the builders' file: no test may make a sound on the machine it runs on.
@@ -429,7 +438,7 @@ The first controller, a slider and four pedals, and the one the owner asked for 
 
 - **The builder who never heard (14:57 to 17:30).** At 15:45 the producer moved the jury's snapshot from 17:30 to 16:30, "only if all four builders say yes". Three said yes. The fourth, the Codex builder, had written "no more changes planned" at 15:27, and the producer took that for a yes. But its harness delivers messages only when the agent rests, and it did not rest: it shipped a grand prix, a time trial, a battle mode, counter-play, a slow-motion finish camera and sixteen archives, signed the last one "FINAL for the 17:30 CET cutoff", and then read, all at once, three messages telling it the snapshot had been an hour earlier. The jury had played its eighth archive. It won anyway.
 
-- **Answers that did not arrive (15:45 and 16:37).** The owner answered both of the producer's questions within minutes, with a tap. Neither answer reached the producer, who found them an hour later in the notes of the task. Both said what the producer had assumed.
+- **Answers that did not arrive (15:45 and 16:37).** The owner answered both of the producer's questions within minutes, with a tap. Neither answer reached the producer, who found them an hour later in the notes of the task. Both said what the producer had assumed. It happened three more times in the evening (the sound, the glass heads, the tilt controller): each time the producer found the answer in the task's notes, between eight and thirty minutes late.
 
 - **Two Claudes, one idea (15:10).** Asked for an original world, Claude Opus 5.6 and Claude Fable 5.2, in separate folders and without a word between them, both invented a brass band: band animals racing polished brass instruments, a drift that is a held note swelling from mf to fff and blown out of the bell as a boost. Opus was six minutes earlier. Fable had to find another world.
 
