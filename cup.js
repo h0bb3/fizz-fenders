@@ -60,7 +60,7 @@ function cupMenu(){
  $('course').onclick=cup?null:()=>screenInput('Tab')
  $('course').classList.toggle('selectable',!cup)
  if(!cup){
-  const suffix=trial?bottle?'TT '+formatScore(bottle.time):'NO DRINKS':chase?'CHASE':'2 LAPS'
+  const suffix=trial?bottle?'TT '+formatScore(bottle.time):'BEAT '+formatScore(trialTarget()):chase?'CHASE':'2 LAPS'
   $('course').innerHTML='<b></b> <kbd>TAB</kbd> '+circuits[zone].name.toUpperCase()+' <i>/</i> '+suffix+' <b></b>'
  }
  if(cup){

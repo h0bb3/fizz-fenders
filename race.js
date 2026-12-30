@@ -2,7 +2,10 @@ let tabS=jumpS+tabOffset()
 const tabRadius=3.35
 const tabLane=p=>circuits[zone].tabSide*(p.lap===1?3.5:-3.5)
 let laps=2,finishLine=laps*lengthM
-const limit=width-1.6
+// Axle offset + half a tyre and the raised chrome bead. Only Chunk
+// needs the extra clearance. The painted kerb is still drivable.
+const limit=width-1.42
+const railLimit=p=>p.fat?width-1.60:limit
 const cars=[],drinks=[],wakes=[]
 const crew=Array.from({length:fieldSize},(_,i)=>i)
 function swapDriver(i,direction){
@@ -218,7 +221,7 @@ function human(p,t,dt){
 function hitWall(p){
  const d=Math.sign(p.x)
  const normalSpeed=max(0,p.vx*d)
- p.x=d*(limit-.11)
+ p.x=d*(railLimit(p)-.02)
  // Separate the kart every time. Only one speed charge per impact,
  // including when a neighbouring kart nudges it back into the bumper.
  if(!p.wall){
@@ -226,7 +229,7 @@ function hitWall(p){
   p.v*=1-(.014+.237*severity)*p.vehicle.scrub
   p.pressure*=.96-.25*severity
   p.boost*=1-.4*severity;p.jet*=1-.4*severity
-  burst(p,gold,9);cue('wall',p,severity)
+  burst(p,gold,9,d*(width-.04));cue('wall',p,severity)
   if(p.human){shake=.055+.052*severity;noise(.18,.22,740)}
   p.wall=.36
  }
@@ -312,8 +315,9 @@ function tickCar(p,dt){
  }else p.vx*=1-dt*3
  p.slide=ease(p.slide,p.drift,dt*10)
  p.x+=dt*p.vx
- if(abs(p.x)>limit){
-  if(p.air>.06){p.x=Math.sign(p.x)*limit;p.vx*=.25}
+ const edge=railLimit(p)
+ if(abs(p.x)>edge){
+  if(p.air>.06){p.x=Math.sign(p.x)*edge;p.vx*=.25}
   else hitWall(p)
  }
  const old=p.s

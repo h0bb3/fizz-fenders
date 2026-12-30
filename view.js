@@ -156,9 +156,9 @@ function resetView(){
  $('pick').firstChild.onclick=()=>screenInput('ArrowRight')
  $('pick').lastChild.onclick=()=>screenInput('KeyV')
 }
-function burst(p,c,n){
+function burst(p,c,n,x=p.x){
  if(settlingGrid)return
- const a=track(p.s,p.x,.5+glideLift(p.air)*4.65)
+ const a=track(p.s,x,.5+glideLift(p.air)*4.65)
  for(let i=0;i<n;i++)pool.push({v:V(random()*13-6.5,random()*7,random()*10-5),p:a.p.clone(),t:.26+random()*.48,c:i%3?c:vanilla})
 }
 const dummy=new T.Object3D()
@@ -518,7 +518,7 @@ function hud(p,$){
  if(!trial)markup($('place'),rank+'<small>'+ordinal(rank).slice(1)+'</small>')
  $('heatName').hidden=!cup||time>1.3
  if(!$('heatName').hidden)setText($('heatName'),circuits[zone].name.toUpperCase())
- if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+cupIds.length:trial?'TIME TRIAL':'LAP '+p.lap+' / '+laps)
+ if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+cupIds.length:trial?bottle?'TIME TRIAL':'BEAT '+formatScore(trialTarget()):'LAP '+p.lap+' / '+laps)
  if(trial){
   markup($('place'),bottle?'<small>'+((p.s-ghostS)>=0?'+':'')+Math.round(p.s-ghostS)+' M</small>':'')
  }

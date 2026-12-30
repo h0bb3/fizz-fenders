@@ -116,6 +116,10 @@ In Race and Cup the first local crossing starts a ten-second cutoff. Once all lo
 
 Append `{name,tag,heavy,speed,accel,response,grip,turnRate,scrub,bump}` to `vehicles` in `vehicles.js`. The two strings label the menu. `heavy` selects the wide body and tyre tracks. Optional `dart:true` selects the tapered chassis. Speed is m/s, acceleration m/s², response and grip are steering and lateral easing rates, turnRate is lateral speed, scrub multiplies wall loss, and bump is lateral collision speed. Each seat's `carChoice` indexes this array. Tune those numbers before changing shared physics.
 
+The unassisted first Time Trial target uses lap length and class pace. Keep it reachable with novice steering while a gas-only lap misses it. The first personal ghost replaces that target even if the player fell short.
+
+Wheel clearance in `railLimit(p)` follows the axle and tyre of each chassis. Wall sparks start on the rail. Test the narrow karts as well as Chunk GT when changing wheel widths.
+
 For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{rig,body,live,still,pilot,wheels,jets,wings,dial,tab,lamps,detail}`. The per-kart `still` uniform tints the metal at both detail levels. Wheels contain `{wheel,fork,d,q}` for side and axle signs. Wings contain `{wing,d}`. Jets are groups. Keep the pressure dial, brake lights, driver attachment and `detail(far,compact=false)` mesh switch usable by `view.js`, `trial.js` and `finish.js`. Run the extension suite, compare `ONLY=flow,coast,judge MARGIN=1 nice -n 19 node tools/pace.mjs`, and test keyboard and phone selection, drift, impact recovery and ghost playback.
 
 ### Phones

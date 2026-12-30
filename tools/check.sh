@@ -12,7 +12,7 @@ GAME=fizz-fenders/ ROOT=.work/mount browser 'assert=state==="title"' Enter:.1 Ar
  Escape:.1 'assert=state==="paused"' :.1 Escape:.1 ArrowUp:70 \
  'assert=player.finish>0&&player.lap===2' Enter:.1 'assert=time===0&&countdown>0' \
  ArrowUp:2.5 ArrowDown:1 'assert=player.v===0' KeyR:.12 'assert=countdown>1.5'
-browser KeyT:.12 Slash:.1 'assert=state==="help"&&!$("trialTips").hidden&&$("drinkTips").hidden&&$("blockTips").hidden' :.1 Slash:.1 Enter:.1 ArrowUp:40 'assert=bottle.time<37&&state==="won"' \
+browser KeyT:.12 'assert=!bottle&&$("course").innerText.includes("BEAT "+formatScore(trialTarget()))' Slash:.1 'assert=state==="help"&&!$("trialTips").hidden&&$("drinkTips").hidden&&$("blockTips").hidden' :.1 Slash:.1 Enter:.1 ArrowUp:3 'assert=$("lap").innerText.includes("BEAT ")' ArrowUp:37 'assert=bottle.time<37&&state==="won"' \
  Enter:.1 :2.35 ArrowUp:3.85 'assert=ghost.visible&&ghostS>player.s'
 browser Digit4:.1 Enter:.14 ArrowUp+KeyW+KeyI+Numpad8:4.15 \
  'assert=views===4&&cars.every(c=>c.v>25)&&cars[2].item===2' \

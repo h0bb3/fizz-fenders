@@ -24,11 +24,11 @@ Pick Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo with **← →**. 
 | Race | Default | Win over two laps. |
 | Grand Prix · Fizz Cup | P | Score the most points in five one-lap heats. |
 | Cap Chase | G | Hold the cap longest in 45 seconds. |
-| Time Trial | T | Beat your ghost in one solo lap without drinks. |
+| Time Trial | T | Beat the course target, then your ghost. One solo lap without drinks. |
 
 The cup order is **Splashcap Bay → Boilworks → Moonjuice Marina → Highpour Falls → Midnight Pop**. The sixth course, **Twist-Off**, is the figure-eight ring for Cap Chase. Start there or cycle through all six.
 
-**Steal the cap** with a bump, 0.21 s surfing gold fizz or a Cap Quake hit. In first? Pull 50 m ahead of the carrier. After a grab, Quake unlocks at 0.85 s and other steals at 1.95 s. Keep moving to score.
+**Steal the cap** with a bump, 0.21 s surfing gold fizz or a Cap Quake hit. In first? Pull 50 m ahead of the carrier. After a grab, Quake unlocks at 0.85 s and other steals at 1.95 s. Keep moving to score. Far behind? Hold gas for a Fizz Tow back to the pack.
 
 ## Controls
 
@@ -67,7 +67,7 @@ Lap two changes the flavours. The back of the pack gets stronger attacks and the
 | Hic-Hop | Give a rival the hiccups. Catch them? Bump someone to pass them on. |
 | Rewind Root | Wind a rival backwards along their own tracks. |
 | Bendy Straw | Hook the kart ahead for a tow. With no target, swing off the rail. |
-| Still Soda | Freeze the pack in sepia. Tap Drink to escape early and keep your can. |
+| Still Soda | Freeze the pack in sepia. Tap Drink to break free. A tap up to 0.3 s after thawing still saves your can. |
 | Flip Top | Turn an incoming hit into a puff of foam that slows the attacker. |
 
 ## Options and records
