@@ -585,6 +585,30 @@ function newyear(frame){
   const board=panel(gate,numerals,0,10.9,.06,8,7.2),uv=board.geometry.attributes.uv
   for(let i=0;i<uv.count;i++)uv.setXY(i,(col+uv.getX(i))/5,1-(row+1-uv.getY(i))/2)
  }
+ // The same numbers lie painted on the road, since the nearest board hides the next from a driver's seat.
+ const road=print(texture(1280,512,(c,w,h)=>{
+  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
+  for(let n=1;n<=10;n++){
+   const x=(n-1)%5*256+128,y=Math.floor((n-1)/5)*256+138
+   c.font=(n===10?190:236)+'px Lilita, sans-serif'
+   c.lineWidth=20;c.strokeStyle='#1b1846';c.strokeText(n,x,y)
+   c.fillStyle=n<4?'#ff5a7c':n<7?'#ffd84a':'#8dfff0';c.fillText(n,x,y)
+  }
+ }),{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+ const spots=[],marks=[],order=[],rows=7
+ for(let n=1;n<=10;n++){
+  const from=lengthM-24-20*(n-1)+3,col=(n-1)%5,row=Math.floor((n-1)/5),first=spots.length/3
+  for(let i=0;i<=rows;i++)for(const u of [0,1]){
+   const spot=track(from+13*i/rows,(u-.5)*11,.07).p
+   spots.push(spot.x,spot.y,spot.z);marks.push((col+u)/5,1-(row+1-i/rows)/2)
+  }
+  for(let i=0;i<rows;i++){const k=first+i*2;order.push(k,k+1,k+2,k+1,k+3,k+2)}
+ }
+ const painted=new T.BufferGeometry()
+ painted.setAttribute('position',new T.Float32BufferAttribute(spots,3))
+ painted.setAttribute('uv',new T.Float32BufferAttribute(marks,2))
+ painted.setIndex(order)
+ mesh(world,painted,road).material.side=T.DoubleSide
  // The leap crosses the face of the midnight clock.
  const [gapIn,gapOut]=roadGap(),mid=track((gapIn+gapOut)/2).p,top=mid.y-7,R=33
  const tower=group(frame,mid.x,0,mid.z)
