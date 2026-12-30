@@ -115,7 +115,7 @@ function canLink(p,ahead){
 // Inputs are relative to the tangent of this lane. The kart follows the bend,
 // while tire force, cornering load and slip decide where it crosses the road.
 function human(p,t,dt){
- const gas=input(p,'up'),brake=input(p,'down')
+ const gas=+input(p,'up'),brake=+input(p,'down')
  const turn=+input(p,'right')-input(p,'left')
  const steer=Math.sign(turn)
  if(input(p,'fire'))fire(p)
@@ -128,8 +128,8 @@ function human(p,t,dt){
   p.scrape=p.wall=0;p.turn=turn
  }
  p.turn=ease(p.turn,turn,dt*p.vehicle.response)
- p.braking=brake
- p.throttle=gas
+ p.braking=!!brake
+ p.throttle=!!gas
  if(input(p,'drift')&&p.v>12&&!brake){
   if(!p.drift&&steer){
    p.drift=steer;p.hop=.22;p.loaded=false;p.chain=p.counter=0
@@ -176,9 +176,13 @@ function human(p,t,dt){
  const slip=p.drift||p.air||p.boost||p.surf?0:clamp((abs(t.k)-.003)*103)*clamp(1-p.turn*Math.sign(t.k)*1.8)
  let top=(drive+gravity)*(1-.32*slip)
  if(chase)top=chaseSpeed(p,top)
- if(brake){p.v=max(0,p.v-dt*47);p.boost=p.jet=p.surf=0}
+ // The pedal sets both pickup and cruising pace. A pop or a wake
+ // still carries a coasting driver, exactly as with digital controls.
+ const pedal=p.boost||p.surf?1:gas
+ if(pedal>0&&pedal<1)top*=Math.sqrt(pedal)
+ if(brake){p.v=max(0,p.v-dt*(12+35*brake));p.boost=p.jet=p.surf=0}
  else if(gas||p.boost||p.surf){
-  if(p.v<top)p.v=min(top,p.v+(p.scrape?0:dt)*(p.boost?34+p.vehicle.accel:p.surf?40:p.vehicle.accel*raceClass().pace+gravity))
+  if(p.v<top)p.v=min(top,p.v+(p.scrape?0:dt*pedal)*(p.boost?34+p.vehicle.accel:p.surf?40:p.vehicle.accel*raceClass().pace+gravity))
   else p.v=max(top,p.v-dt*(19+8*slip))
  }else p.v=max(0,p.v-dt*(12-gravity))
  // The tyres load up with speed. Leave the steering alone in a bend
@@ -186,7 +190,7 @@ function human(p,t,dt){
  // The jet stream steadies the rear axle while the driver aims.
  const force=p.drift?263:p.jet?206:348
  const push=clamp(t.k*force,-9,9)*clamp((p.v/44)**1.39,0,1.48)
- const turnRate=p.vehicle.turnRate*(brake?1.32:1.18)
+ const turnRate=p.vehicle.turnRate*(brake?mix(1.18,1.32,brake):1.18)
  const effort=p.drift?p.turn*4.68+p.drift*2.35:p.turn*turnRate
  const flying=clamp(min(p.air,glideSeconds()-p.air)*7)
  let lateral=mix(effort-push,p.turn*11-push*.24,flying)*clamp(p.v/15)

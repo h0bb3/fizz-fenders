@@ -22,6 +22,8 @@ function input(p,action){
   pad.fire=false
   return fire
  }
+ const axes=padAxes[p.i]
+ if(axes.active&&k>=0&&k<4)return axes[k]
  if(phones[p.i] && (k===2 || k===3) && (phone[p.i]&(1<<k)))return Math.abs(phones[p.i].pad.input.steer)
  const down=!phones[p.i]&&(seats===1?(action==='fire'?wasPressed(action):isHeld(action)):(action==='fire'?_stepPressed:_held).has(bindings[p.i][k]))
  if(action==='fire'){
@@ -86,8 +88,18 @@ function partyMenu(){
 
 // The transport owns keepalives. Even an idle pad is a connected player.
 const connectedPads=new Set()
-function setPad(seat,bits){
+// The four motion channels share the same order as bindings. Store a
+// snapshot, not a reference to a later, possibly stale, transport frame.
+const padAxes=Array.from({length:4},()=>({active:false}))
+function setPad(seat,bits,axes){
  if(!Number.isInteger(seat)||seat<0||seat>3)return
+ const a=padAxes[seat]
+ a.active=!!axes
+ if(axes){
+  const steer=clamp(+axes.steer||0,-1,1)
+  a[0]=clamp(+axes.gas||0);a[1]=clamp(+axes.brake||0)
+  a[2]=max(0,-steer);a[3]=max(0,steer)
+ }
  const wasConnected=connectedPads.has(seat)
  connectedPads.add(seat)
  if(bits&32 && !(phone[seat]&32))remoteFire[seat]=true
@@ -96,6 +108,7 @@ function setPad(seat,bits){
 }
 function dropPad(seat){
  if(!connectedPads.delete(seat))return
+ padAxes[seat].active=false
  phone[seat]=0
  remoteFire[seat]=false
  $('peers').children[seat].classList.remove('present','ready')
