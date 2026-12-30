@@ -25,13 +25,13 @@ HASH='#seed=5&weave=0' browser :.2 'assert=$("grain").hidden&&!renderer.domEleme
 # The podium: winner first, last one on the ground, no copy per result, and out of the way of the
 # finish film, the help and the next race. Then the cup final, where the champion holds the cup.
 line='{[2,1,3,4,5,0].forEach((i,k)=>{const p=cars[i];p.finish=62+k*.4;p.s=finishLine+1;p.v=0});finishTimer=1}true'
-browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :1.5 \
+browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :2.2 \
  'assert=state==="over"&&raised&&playing.map(a=>a.line.act).join()==="bow,clap,wave,wait,wait,sulk"&&playing[0].drawing===actors.get(cars[2].id)' \
  'assert=!stage.visible&&podiumFace()[0]>innerWidth/2' .work/podium KeyC:.6 'assert=!$("review").hidden' :.1 Slash:.1 'assert=state==="help"&&raised' \
- :.1 KeyC:.1 :.1 Enter:.1 :.1 Enter:.1 ArrowUp:2 'assert=state==="playing"&&!raised' "=$line" :1.5 'assert=raised&&podiums.size===1&&actors.size===6'
-browser KeyP:.1 Enter:.1 KeyM:.1 '=heat=cupIds.length-1;switchCircuit(cupIds[heat]);true' ArrowUp:2 "=$line" :1.5 \
+ :.1 KeyC:.1 :.1 Enter:.1 :.1 Enter:.1 ArrowUp:2 'assert=state==="playing"&&!raised' "=$line" :2.2 'assert=raised&&podiums.size===1&&actors.size===6'
+browser KeyP:.1 Enter:.1 KeyM:.1 '=heat=cupIds.length-1;switchCircuit(cupIds[heat]);true' ArrowUp:2 "=$line" :2.2 \
  'assert=playing[0].line.act==="lift"&&prize.visible&&prize.scale.x===.91' .work/champion
-HASH='#seed=5&podium=0' browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :1.5 'assert=state==="over"&&!raised&&cars[hero].obj.visible'
+HASH='#seed=5&podium=0' browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :2.2 'assert=state==="over"&&!raised&&cars[hero].obj.visible'
 # The drivers act the drinks, victim and culprit, by the same rules that hit them. Hold a hiccup,
 # a pull and a freeze long enough to be seen, and keep hold of the straw while it pulls. Whoever is
 # aimed at gets the nerves unless a shield is up. The thrower of a Still Soda gets corners round the

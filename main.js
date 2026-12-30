@@ -30,6 +30,7 @@ function endRound(won, { title, detail } = {}) {
   $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
   $('over-best').textContent = isBest ? 'New best!' : modeId===0&&seats===1&&best ? 'Best win · '+formatScore(best) : '';
   show(won ? 'won' : 'over');
+  announceLine()
 }
 
 

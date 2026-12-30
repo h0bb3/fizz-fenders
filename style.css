@@ -255,3 +255,16 @@ h2{font-size:5vw;color:var(--sun)}
 .split .roll figcaption{font-size:.78vw}
 [data-field="incoming"]:not([hidden])~.snaps .roll{top:17%}
 @keyframes snap{0%{scale:1.7;opacity:0}16%,86%{scale:1;opacity:1;translate:0 0}100%{opacity:0;translate:0 60%}}
+
+/* The first local finisher gets the big screen, with one ticket per seat. */
+#over.calling{visibility:hidden}
+#finishCall{position:fixed;inset:0;pointer-events:none;z-index:3;font-size:var(--s);background:linear-gradient(#130e3966,transparent 30%,transparent 73%,#130e3988)}
+#finishCall header{position:absolute;top:6%;width:100%;text-align:center;transform:rotate(-4deg) skew(-9deg) scale(var(--stamp))}
+#finishCall h2{color:var(--sun);font-size:9em;text-shadow:0 .044em #ff5727,0 .092em var(--ink)}
+#finishCall h2:before,#finishCall h2:after{content:'';display:inline-block;width:1em;height:.32em;background:repeating-conic-gradient(var(--cream) 0% 25%,var(--ink) 0% 50%) 0/ .32em .32em;border:.024em solid var(--ink);margin:0 .14em .11em}
+#finishCall strong{display:inline-block;margin-top:.58em;padding:.2em .75em;background:var(--pink);border:.13em solid var(--ink);border-radius:.32em;font:1.75em Lilita;letter-spacing:.04em}
+#finishCall footer{position:absolute;bottom:7%;width:100%;display:flex;justify-content:center;gap:1em}
+#finishCall footer div{display:flex;gap:.44em;align-items:center;font:2em Lilita;transform:skew(-6deg);border-radius:.47em;padding:.1em .58em .16em .1em;background:var(--ink);box-shadow:0 .16em var(--pink)}
+#finishCall footer img{width:1.94em;height:1.94em}
+#finishCall b{font:1.5em Lilita;color:var(--sun)}
+#finishCall i{color:var(--lime);font: .85em Barlow;font-variant-numeric:tabular-nums}

@@ -77,6 +77,7 @@ function trialStep(dt){
   const split=Number.isFinite(before)?(abs(stamp-before)<.1?timeGap(stamp-before):(stamp>before?'+':'')+(stamp-before).toFixed(2)+' s'):formatScore(stamp)
   alertHUD(p,'S'+splitTimes.length+'  '+split,1.04)
  }
+ collectLine()
  if(p.s<lengthM)return
  score=time=crossedAt(from,p.s,lengthM,dt)
  cue('finish',p,1)

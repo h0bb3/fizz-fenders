@@ -18,7 +18,7 @@ const scenario=new Function('strategy','seed','heavy','trace',[
  String.raw`
 const FIXED_SEED=true,launchParam=()=>seed
 const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
-const noop=()=>{},cup=false,cupReset=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
+const noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 classId=Number(process.env.CLASS??1)
 chase=!!process.env.CHASE;modeId=chase?2:0
 if(process.env.ZONE){

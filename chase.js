@@ -57,6 +57,7 @@ function chaseStep(dt){
    if(claim)takeCap(claim)
   }
  }
+ collectLine()
  standingCues(time+1e-8>=chaseLength)
  if(time+1e-8<chaseLength)return
  const winner=sortedCars()[0],results=standings()

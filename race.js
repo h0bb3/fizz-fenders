@@ -49,6 +49,7 @@ function recordRunIn(){
  }
 }
 function reset(){
+ clearLineFilm()
  tape.frames.length=tape.next=tape.stamp=0
  cupReset()
  fieldSeed=FIXED_SEED?Number(launchParam('seed'))>>>0:(random()*4294967296)>>>0
@@ -374,6 +375,7 @@ function raceStep(dt){
  }
  rivalDrink(dt)
  for(const p of cars)p.strawSide=strawHand(p)
+ if(!chase)collectLine()
  recordRunIn()
  for(const p of cars)if(p.finish&&p.v)p.v=p.vx=p.drift=p.slide=p.pressure=p.boost=p.surf=p.jet=0
  if(chase)return chaseStep(dt)
