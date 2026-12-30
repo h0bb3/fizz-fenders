@@ -11,7 +11,7 @@ Make a game of its own. Only genre mechanics may carry over from Mario Kart or a
 - On the shared laptop run heavy commands under `nice -n 19`. Use ports 8640–8649. Run the suites sequentially. Limit browsers to two, close what you start and keep temporary work under ignored `.work/`.
 - Files are ordered classic scripts in `index.html`. Export a top-level function or const in this shared lexical scope. Load new code before its first use. The host sends catalog labels to phones. Keep catalog initialization free of rendering, DOM access and game state. Track, roster, vehicle, mode and item IDs are zero-based array indices. Append entries to preserve saved and transmitted IDs.
 - `engine.js` creates the renderer, shared keyboard state, seeded RNG, storage and Web Audio. `main.js` owns screens, `startRound()`, `endRound()` and `frame(timestamp)`. The frame delta is clamped to 100 ms. Physics runs in 1/120 s steps. Never time a rule by rendered frames. `#seed=5` repeats the field and isolates race records. Use `raceRandom()` for race decisions and `random()` for scenery and particles.
-- `race.js` owns four car states. `p.i` is the seat, `p.id` the driver and `p.model` the kart. Distance `p.s` accumulates in metres across laps, `p.x` is signed lateral offset and `p.v` is m/s. Keep gameplay in the fixed step. `view.js` draws a shared scene with one to four cameras, cached portraits and a HUD per seat. `spray.js` handles surface effects. `finish.js` replays the last crossing using the pose ring buffer. Add replay-visible fields to `poseKeys` in `race.js`.
+- `race.js` owns six car states. `fieldSize` in `classes.js` is independent of the four seats, cameras and controller slots. Use `controlled(p)` for a human currently at the wheel, `p.human` to retain their seat even during CPU takeover. `raceClass()` supplies pace, skill and attack windup. Class 1 keeps the original records. `p.i` is the seat, `p.id` the driver and `p.model` the kart. Distance `p.s` accumulates in metres across laps, `p.x` is signed lateral offset and `p.v` is m/s. Keep gameplay in the fixed step. `view.js` draws a shared scene with one to four cameras, cached portraits and a HUD per seat. `spray.js` handles surface effects. `finish.js` replays the last crossing using the pose ring buffer. Add replay-visible fields to `poseKeys` in `race.js`.
 - Target 60 fps at 1440×900, including four views. Bake stationary meshes, reuse buffers and update scenery once per frame. Keep the dry and wet cube captures and moving clear-coat highlights in `garage.js`. Profile before and after touching hot paths.
 
 ## Seams
@@ -38,7 +38,7 @@ Append a plain entry to `circuits` in `tracks.js`.
 Append to `modes` in `modes.js`. Export named logic from a dedicated script loaded before `race.js`. Wrap calls in arrows so phone catalog loading works without that script.
 
 ```js
-{name:'Display name',slug:'lower-case',key:'KeyZ',solo:false,
+{name:'Display name',slug:'lower-case',key:'KeyJ',solo:false,
  reset:()=>newModeReset(),step:dt=>newModeStep(dt),
  compare:(a,b)=>b.points-a.points,hud:(p,field)=>newModeHUD(p,field)}
 ```
@@ -49,19 +49,26 @@ Append to `modes` in `modes.js`. Export named logic from a dedicated script load
 
 ### Drink
 
-Append `{name:'Drink name',color:0xRRGGBB,use:useDrink}` to `items` in `items.js` using an actual numeric colour. Zero is empty. Export `function useDrink(p)` in that file. `fire(p)` calls it once and clears the slot. Supply its ID in `drinkRacks`, where each row is `[lateralOffsets,itemIds]` of equal lengths. The track sets longitudinal distances. `collectDrink(p)` handles pickups and `rivalDrink(dt)` handles rival attack decisions. Include a tell, counterplay, CPU use and time trial behaviour.
+Append a record to `items` in `items.js`. Keep zero empty. For example, a single-target drink can use this shape.
 
-Initialize effect state in `race.js` reset and decay timers in `tickCar`. Add can artwork in `view.js` build, feedback in `drawCar` and `hud`, and the matching pocket style in `style.css`. Check controller labels and cues in `padGauges()` and `pad/pad.js`. Extend `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
+```js
+{name:'Drink name',short:'Name',color:0x32b4ff,use:useDrink,range:55,
+ call:'WARNING',tone:510,tip:'Short instruction for the garage.'}
+```
+
+Export `function useDrink(p)` there. `fire(p)` calls it once and clears the slot. Add its ID to `drinkRacks`, where each row holds equal length arrays `[lateralOffsets,firstLapIDs,secondLapIDs]`. Tracks set longitudinal distances. `flavor(p,d)` is shared between the visible can and actual pickup. It handles position, lap and trial substitutions. Add the printed symbol to `seal(id)` in `fountain.js`. The pocket and help use the same art. Add a matching `.drinkN` background in `style.css`.
+
+Set up timers in `resetDrinks(p)` and decay them in `drinkStep(p,dt)`. Use `drinkTarget(p,id)`, `warn(p,o,id)` and `strike(o)` for telegraphed hits. Include a counter and a fallback with no target. Respect immunity, the shortened effect near the finish and `p.highest` during rewind. `collectDrink` handles pickup and `rivalDrink` handles CPU timing. In `fountain.js`, build props in `buildFountain()`, pose them in `drawDrink()`, select visible props per camera in `showDrinks()` and expose instructions in `drinkHUD()`. Check controller labels and cues in `padGauges()` and `pad/pad.js`. Extend `tools/drinks.sh` and `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
 
 ### Driver
 
-Append `{name,number,skin,shade,paint,trim,leaf}` to `roster` in `roster.js`. Use strings for the name and two-digit race number, numeric RGB colours for the rest. The kart uses paint, trim and number. `driverLook` at the top of `drivers.js` is the one switch for the whole cast: `ink` is the rubber-hose cartoons in `toon.js`, `classic` the first cast. `#look=classic` shows it without an edit and `#kartline=0` takes the pen line off the karts. The cartoons add their own body colours, shape and mouths under the same index in `CAST` in `toon.js`. A roster entry without art there gets a plain round head in its roster colours. `drivers.js` is the seam.
+Append `{name,number,skin,shade,paint,trim,leaf}` to `roster` in `roster.js`. Use strings for the name and two-digit race number, numeric RGB colours for the rest. The kart uses paint, trim and number. Use textContent or escapeHTML for names. `driverLook` at the top of `drivers.js` is the one switch for the whole cast: `ink` is the rubber-hose cartoons in `toon.js`, `classic` the first cast. `#look=classic` shows it without an edit and `#kartline=0` takes the pen line off the karts. The cartoons add their own body colours, shape and mouths under the same index in `CAST` in `toon.js`. A roster entry without art there gets a plain round head in its roster colours. `drivers.js` is the seam.
 
 - `buildDriver(parent,id,vehicle)` attaches a fresh driver to the suspended body, in metres with +Y up and −Z forward. Return `{head,grip,wave,...}`. All three are descendants of the rig. `head.clone()` must return a portrait around its own origin for `teamPhoto()`. The cartoons answer with a bust of their own that fits itself to the frame. Other returned parts are private to the artist. Current body anchor is (0, 0.96, 0.08) and head centre is 1.34 above it. Use the primitives in `art.js`. Call `finish(group)` separately for rigid parts because it merges child geometry.
 - `poseDriver(pilot,p,dt,title,waving,poseTime,kick)` animates those handles in place. `p` includes turn, slide, air, land, spin and bump. `poseTime` is in seconds and follows the finish replay, where dt can be zero. Keep simulation values intact. Scope the artist's edits to the driver and roster.
 - `hauntDriver(pilot)` prepares a driver for the ghost and returns the meshes that keep their own material. `poseGhost(pilot,dt,row)` acts out a row of the recording. `trial.js` builds each ghost kart fresh with `buildKart`, once per driver and kart.
 
-A cartoon is one draw call, plus one for its ink line. Its limbs and joints are bent in the vertex shader from that driver's own uniforms. Hence never swap the material or clone a driver to pose it apart, and make another one with `toon.make(id)` instead. The geometry is shared, and `distanceMesh` holds its coarser cut for `detail(far)`. The acting runs on springs, so it needs elapsed time. In the finish film `p` is a copy of the car, `dt` is zero and `poseTime` is the film's clock. `poseToon` steps by the change in that clock and settles afresh when it jumps. Judge changes small and from behind first, since that is how drivers are mostly seen. Keep Lulu's 99 on its square paper bib: a round patch reads as somebody else's character.
+The live group stays separate from the compact rival chassis in `distance.js`. A cartoon is one draw call, plus one for its ink line. Its limbs and joints are bent in the vertex shader from that driver's own uniforms. Hence never swap the material or clone a driver to pose it apart, and make another one with `toon.make(id)` instead. The geometry is shared, and `distanceMesh` holds its coarser cut for `detail(far)`. The acting runs on springs, so it needs elapsed time. In the finish film `p` is a copy of the car, `dt` is zero and `poseTime` is the film's clock. `poseToon` steps by the change in that clock and settles afresh when it jumps. Judge changes small and from behind first, since that is how drivers are mostly seen. Keep Lulu's 99 on its square paper bib: a round patch reads as somebody else's character.
 
 Run `tools/extensions.sh`. Cycle every face and kart, check the rear silhouette and front portrait, drive a jump, inspect a victory wave and hold C over a close finish. Check a ghost and all four cameras. Compare the four-view profile.
 
@@ -73,9 +80,9 @@ Run `tools/extensions.sh`. Cycle every face and kart, check the rear silhouette 
 
 ### Vehicle
 
-Append `{name,tag,heavy,speed,accel,response,grip,turnRate,scrub,bump}` to `vehicles` in `vehicles.js`. The two strings label the menu. `heavy` selects the wide body and tyre tracks. Speed is m/s, acceleration m/s², response and grip are steering and lateral easing rates, turnRate is lateral speed, scrub multiplies wall loss, and bump is lateral collision speed. Each seat's `carChoice` indexes this array. Tune those numbers before changing shared physics.
+Append `{name,tag,heavy,speed,accel,response,grip,turnRate,scrub,bump}` to `vehicles` in `vehicles.js`. The two strings label the menu. `heavy` selects the wide body and tyre tracks. Optional `dart:true` selects the tapered chassis. Speed is m/s, acceleration m/s², response and grip are steering and lateral easing rates, turnRate is lateral speed, scrub multiplies wall loss, and bump is lateral collision speed. Each seat's `carChoice` indexes this array. Tune those numbers before changing shared physics.
 
-For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{rig,body,pilot,wheels,jets,wings,dial,tab,lamps,detail}`. Wheels contain `{wheel,fork,d,q}` for side and axle signs. Wings contain `{wing,d}`. Jets are groups. Keep the pressure dial, brake lights, driver attachment and `detail(far)` mesh switch usable by `view.js`, `trial.js` and `finish.js`. Run the extension suite, compare `ONLY=flow,coast,judge MARGIN=1 nice -n 19 node tools/pace.mjs`, and test keyboard and phone selection, drift, impact recovery and ghost playback.
+For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{rig,body,pilot,wheels,jets,wings,dial,tab,lamps,detail}`. Wheels contain `{wheel,fork,d,q}` for side and axle signs. Wings contain `{wing,d}`. Jets are groups. Keep the pressure dial, brake lights, driver attachment and `detail(far,compact=false)` mesh switch usable by `view.js`, `trial.js` and `finish.js`. Run the extension suite, compare `ONLY=flow,coast,judge MARGIN=1 nice -n 19 node tools/pace.mjs`, and test keyboard and phone selection, drift, impact recovery and ghost playback.
 
 ### Phones
 
@@ -102,16 +109,16 @@ A transport slot is distinct from a seat. In the garage, reserve keyboard positi
 
 Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GPU-enabled Chromium. Set `CHROMIUM` to an executable if necessary. Only the phone suites need dependencies. Run `npm ci --prefix link` once. The harness binds loopback ports 8640 and 8641, uses one temporary profile and closes its processes. Confirm the printed `UNMASKED_RENDERER_WEBGL` names a hardware GPU. Software rendering cannot establish frame rate.
 
-Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
+Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). `SOFA_PORT`Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
 
 ```sh
-for suite in check extensions visits duel sofa cadence reel; do
+for suite in check extensions visits drinks duel sofa cadence reel; do
   nice -n 19 bash "tools/$suite.sh" || exit 1
 done
 nice -n 19 bash tools/profile.sh
 ```
 
-The suites cover nested hosting, real held keys, all modes, a temporary catalog expansion, counter failures, battle interactions, photo finish, four touch tabs and identical physics at 12, 24 and 60 Hz. The profile uses wall time for one and four views. The default driver freezes time between instructions. It switches off the iris, title cards and film weave, which would hold up timed keys. `REEL=1` leaves them on, as in `tools/reel.sh`. An empty key releases all controls. A second press of the same key requires a release between presses.
+The suites cover nested hosting, real held keys, all modes, a temporary catalog expansion, counter failures, seven drinks, class records, unavailable WebGL, battle interactions, photo finish, four touch tabs and identical physics at 12, 24 and 60 Hz. The profile uses wall time for one and four views. `VIEWS=4` limits it to four. Read the frame interval distribution and slow frames alongside draw counts, memory and JS duration. Cube captures run when building or selecting a track. The garage warms shaders in a single-pixel draw. Keyboard timing suites disable the iris, cards and weave. `REEL=1` keeps them on as in `tools/reel.sh`. The default driver freezes time between instructions. An empty key releases all controls. A second press of the same key requires a release between presses.
 
 ```sh
 nice -n 19 env HZ=12 node tools/drive.mjs .work/title Enter:.1 ArrowUp:4 \

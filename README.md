@@ -2,21 +2,39 @@
 
 [Play Fizz Fenders](https://h0bb3.github.io/fizz-fenders/)
 
-Four fruit mascots, a soda fountain running at full pressure and one big screen. Drift to shake up a boost. The rival who slips past you leaves a trail of fizz you can surf straight back into the lead.
+Six soda mascots, a soda fountain running at full pressure and one big screen. Drift to shake up a boost. The rival who slips past you leaves a trail of fizz you can surf straight back into the lead.
 
-Race Pip, Bram, Zing or Lulu in the nimble Pop Rocket or the heavier, faster Chunk GT. Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the seabed and back into the air. The cup ends at Highpour Falls, where the road climbs the syrup lines of a fountain tower, leaves through its spout over a stream of cherry soda and winds down around a giant glass to the drain.
+Race Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo. The Pop Rocket balances cornering and speed. The heavier Chunk GT shrugs off bumps and reaches the highest top speed. The light Seltzer Dart launches fastest and turns on a dime.
+
+Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the seabed and back into the air. The cup ends at Highpour Falls, where the road climbs the syrup lines of a fountain tower, leaves through its spout over a stream of cherry soda and winds down around a giant glass to the drain.
 
 ## First race
 
 Press **Enter**, hold **↑** and steer right into the first bend. Hold **Space** as you turn, then let go when the gauge turns cyan. Wait for gold for a bigger pop. In an S-bend, keep holding drift and reverse your steering at the link prompt. Aim for the gold pull tab in the air.
 
-Press **X** to drink a pickup. Pink **Cap Quake** spins nearby karts. The faces on your display show who is in range. Release a charged drift just before the wave hits to block it. Blue **Straw Jets** fires a pair of rocket straws. Watch for the sparkling trail behind a boosting kart and line up your wheels with it.
+Watch for the sparkling trail behind a boosting kart and line up your wheels with it. Brush the rail and you can recover quickly. Lean on it and the friction builds.
+
+## Drinks
+
+Pick up a can and press **X** to use it. Your pocket shows the target. Each view shows the cans that driver can collect. The second lap changes the flavours. The back of the pack gets stronger attacks and the leader gets more defence.
+
+| Drink | What to do |
+| --- | --- |
+| Cap Quake | Spin one rival or save it to cancel a warning. A hit can steal the gold cap. |
+| Straw Jets | Boost and line up with your target for a second burst. If the road is clear, aim for the blue ring. |
+| Hic-Hop | Give another driver the hiccups. If you catch them, bump a rival to pass them on. |
+| Rewind Root | Wind the next kart backwards through the lane it just took. |
+| Bendy Straw | Hook the kart ahead for a tow. In front, swing off the rail. |
+| Still Soda | Freeze the pack in sepia. Tap Drink to escape early without using your can. |
+| Flip Top | Turn an incoming hit into a puff of foam that slows the attacker. |
+
+When the red warning sounds, charge a drift and release just before the bar runs out. A gold pop protects you longer. You can also dodge jets by changing lanes. Attacks with no valid target give a short shield and boost, so your pocket always clears.
 
 ## Garage
 
 A title card introduces the course before a race. Press any key to skip it.
 
-Use **Tab** to change course. Pick **1–4** players before starting. The computer fills the other positions. Each player can use their steering keys to choose a driver and their kart key to change vehicles.
+Use **Tab** to change course. **Z** cycles through Easy Pop, Full Fizz and Geyser. Each step raises top speed and rival skill. Winning times and ghosts are separate for each class. Pick **1–4** players before starting. The computer fills the remaining positions on the six-kart grid. Each player can use their steering keys to choose a driver and their kart key to change vehicles.
 
 | Mode | Key | Goal |
 | --- | --- | --- |
