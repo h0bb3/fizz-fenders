@@ -228,16 +228,21 @@ function cpu(p,t,dt){
  p.vx=ease(p.vx,targetV,dt*(5+skill))
  p.turn=ease(p.turn,clamp(targetV/11+t.k*19,-1,1),dt*8)
  if(p.next<=0&&p.v>28){
-  p.next=(cutter?3.9:4.35)+raceRandom()*2.2-clamp(gap*.033,0,1.42)-skill*.69
+  p.next=(cutter?4.12:4.54)+raceRandom()*2.2-clamp(gap*.024,0,1.25)-skill*.69
   popBoost(p,.73+raceRandom()*.4+clamp(gap*.009,0,.4))
  }
  p.drift=abs(t.k)>.011&&p.next<1.38?Math.sign(t.k):0
  p.pressure=p.drift?clamp(1-p.next*.7):0
  const recover=clamp(gap*(gap<0?.14:.24),-10,[11,13,12,10,9,10][p.i])
  // The long race has a faster second gear when running well behind.
- const catchUp=laps===2&&!chase?clamp((gap-32)*.17,0,5.6):0
- const cruise=[44,43.6,46.8,42,41.7,42.4][p.i]+recover+catchUp-abs(t.k)*(75-16*skill)+skill*3.4
- let top=(p.jet?74:p.boost?65:p.surf?max(cruise,59):cruise)*pace-t.f.y*9.5
+ const catchUp=laps===2&&!chase?clamp((gap-32)*.13,0,3.8):0
+ const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp-abs(t.k)*(75-16*skill)+skill*3.6
+ // Better drivers stay on the throttle through the end of a pop.
+ // A pack of six can surf each other almost continuously. Scale how
+ // efficiently CPUs ride that wake without taking any tow away from P1–4.
+ const push=skill<0?57:skill>0?65:62
+ const tow=skill<0?50:skill>0?59:55
+ let top=(p.jet?74:p.boost?push:p.surf?max(cruise,tow):cruise)*pace-t.f.y*9.5
  if(chase)top=chaseSpeed(p,top)
  p.v+=clamp(top-p.v,-dt*15,dt*pace*(p.boost?55:19+(p.i%4)*1.7+skill*1.8))
 }

@@ -64,6 +64,14 @@ function canArt(id){
 }
 function buildFountain(){
  for(let id=1;id<items.length;id++)canLabels[id]=canArt(id)
+ for(let i=1;i<items.length;i++){
+  const row=document.createElement('div'),image=new Image(),label=document.createElement('b')
+  image.alt='';image.src=drinkIcons[i]
+  label.textContent=items[i].name
+  row.append(image,label,items[i].tip||'')
+  $('drinkList').append(row)
+ }
+ $('closeTips').onclick=()=>show(_helpFrom)
  stockDrinks((s,x,item,rack,lane)=>{
   const base=post(scene,s,x),g=group(base)
   shadow(base,0,.064,0,2.4,1.8)

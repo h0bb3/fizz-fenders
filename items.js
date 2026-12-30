@@ -1,13 +1,13 @@
 // The index is the pocket ID on the TV and on the controllers. Zero is empty.
 const items=[
  null,
- {name:'Cap Quake',short:'Quake',color:0xff275a,use:capQuake,range:49,call:'QUAKE',tone:244},
- {name:'Straw Jets',short:'Jets',color:0x00c5f9,use:strawJets,range:55,call:'JET SPRAY',tone:765},
- {name:'Hic-Hop',short:'Hic!',color:0x95eb19,use:hicHop,range:71,call:'HICCUPS',tone:416},
- {name:'Rewind Root',short:'Root',color:0xba60ff,use:rewindRoot,range:88,call:'REWIND',tone:545},
- {name:'Bendy Straw',short:'Bendy',color:0xff8215,use:bendyStraw,range:92,call:'TETHER',tone:348},
- {name:'Still Soda',short:'Still',color:0xffce35,use:stillSoda,range:Infinity,call:'FREEZE',tone:871},
- {name:'Flip Top',short:'Shield',color:0x13d5b2,use:flipTop,range:0,call:'FLIP',tone:615}
+ {name:'Cap Quake',short:'Quake',color:0xff275a,use:capQuake,range:49,call:'QUAKE',tone:244,tip:'Pop one rival or cancel an incoming attack.'},
+ {name:'Straw Jets',short:'Jets',color:0x00c5f9,use:strawJets,range:55,call:'JET SPRAY',tone:765,tip:'Line up with your target or fly through the blue ring.'},
+ {name:'Hic-Hop',short:'Hic!',color:0x95eb19,use:hicHop,range:71,call:'HICCUPS',tone:416,tip:'Give a rival the hiccups. Bump someone to pass them on.'},
+ {name:'Rewind Root',short:'Root',color:0xba60ff,use:rewindRoot,range:88,call:'REWIND',tone:545,tip:'Pull the kart ahead back along its own tracks.'},
+ {name:'Bendy Straw',short:'Bendy',color:0xff8215,use:bendyStraw,range:92,call:'TETHER',tone:348,tip:'Reel in a rival. Out front, hook the rail for a swing.'},
+ {name:'Still Soda',short:'Still',color:0xffce35,use:stillSoda,range:Infinity,call:'FREEZE',tone:871,tip:'Freeze the pack. Tap Drink to break out early.'},
+ {name:'Flip Top',short:'Shield',color:0x13d5b2,use:flipTop,range:0,call:'FLIP',tone:615,tip:'Bounce the next hit back as a puff of foam.'}
 ]
 // Racks use the same lane offsets on every circuit. Lap two changes the menu.
 const drinkRacks=[

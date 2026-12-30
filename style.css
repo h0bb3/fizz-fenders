@@ -218,3 +218,16 @@ h2{font-size:5vw;color:var(--sun)}
 #over-detail{margin:1em auto .6em}
 #over-detail .stats{font-size:.77em}
 #rematch{margin-top:1em}
+
+#guide button{background:transparent;padding:0;color:var(--lime)}
+#guide button kbd{background:var(--lime);box-shadow:0 .14em #1dbca0}
+#help.show{background:#0d133787}
+#help>div{display:grid;grid-template-columns:1.22fr 1fr;gap:3.3em;font-size:min(1.48vw,2.4vh);width:60em;padding:1.65em 2.45em;text-align:left;transform:rotate(-1deg);border-bottom:.46em solid var(--pink);border-radius:1.45em}
+#help h2{font-size:2.45em;transform:skew(-7deg);margin:0 0 .45em;text-shadow:0 .075em #d43542;-webkit-text-stroke:0}
+#help p{line-height:1.24;margin:.94em 0}
+#help b{color:var(--lime)}
+#drinkList>div{display:grid;grid-template-columns:3em 1fr;align-content:center;min-height:4.15em;padding:.35em 0;line-height:1.12}
+#drinkList>div+div{border-top:1px dashed #fff3}
+#drinkList img{grid-row:span 2;width:2.48em;align-self:center}
+#drinkList b{color:var(--sun);font-size:1.08em}
+#closeTips{background:var(--pink);padding:.45em 1.15em;border-radius:.45em;transform:skew(-7deg);box-shadow:0 .15em #a50e4b}

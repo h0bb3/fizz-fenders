@@ -77,6 +77,10 @@ function partyMenu(){
   const kart=local?'<kbd>'+['V','B','N','H'][i]+'</kbd>':' · '
   return '<div>P'+(i+1)+' <kbd>'+steer+'</kbd> '+escapeHTML(roster[p.id].name)+kart+vehicles[carChoice[i]].name+'</div>'
  }).join('')
+ const tips=document.createElement('button')
+ tips.innerHTML='<kbd>/</kbd> Tips'
+ tips.onclick=()=>{_helpFrom=state;show('help')}
+ $('guide').append(tips)
  $('guide').classList.toggle('packed',seats>2)
 }
 
