@@ -78,9 +78,26 @@ async function race(transport){
     const url=await tv.locator('#qr').getAttribute('href')
     assert.ok(url.startsWith(root+'pad/#'))
     await shot(tv,'invite')
+    const openTips=async(garage=false)=>{
+      await tv.keyboard.press('/')
+      await wait(()=>state==='help')
+      await pads[0].getByText(garage?'Tips on TV':'On the big screen').waitFor()
+      assert.ok(await pads[0].locator('#next').isHidden())
+    }
     for(let i=0;i<4;i++){
       const p=await page(true)
       pads.push(p)
+      if(i===1){
+        await openTips(true)
+        await p.goto(url)
+        await wait(t=>seats===2 && room.pads[1]?.transport===t && connectedPads.has(1),transport)
+        await p.getByText('Tips on TV').waitFor()
+        await p.goto('about:blank')
+        await wait(()=>state==='help' && seats===1 && !phones[1] && connectedPads.size===1)
+        await tv.keyboard.press('/')
+        await wait(()=>state==='title' && !room.locked)
+        console.log(transport,'guest joined and left during garage tips')
+      }
       if(i===3){
         await p.goto(root+'pad/')
         await p.fill('#room',url.split('#')[1])
@@ -160,6 +177,10 @@ async function race(transport){
     await wait(()=>state==='paused')
     await pads[0].evaluate(()=>clearInterval(window.steering))
     await pads[0].mouse.up()
+    await openTips()
+    assert.ok(await tv.evaluate(()=>room.locked && !garageOpenForPads()))
+    await tv.keyboard.press('/')
+    await wait(()=>state==='paused')
     await tap(0,'next')
     await wait(()=>state==='playing')
     await Promise.all(pads.map((_,i)=>tap(i,'auto')))
@@ -216,6 +237,10 @@ async function race(transport){
     await wait(()=>!document.querySelector('#review').hidden)
     await pads[3].mouse.up()
     await wait(()=>document.querySelector('#review').hidden)
+    await openTips()
+    assert.ok(await tv.evaluate(()=>room.locked && !garageOpenForPads()))
+    await tv.keyboard.press('/')
+    await wait(()=>phaseName()==='results')
     await tap(0,'next')
     await wait(()=>heat===1&&state==='playing'&&!reelBusy())
     await pads[0].getByText('Pause',{exact:true}).waitFor()

@@ -84,6 +84,24 @@ function vacatePhone(i){
  modelID=carChoice[0]
  refreshSeats()
 }
+function vacantSlot(slot){
+ const i=phones.findIndex(entry=>entry?.slot===slot)
+ if(i<0 || room.pads[slot])return
+ // A vacancy can cross the race lock. Apply it on return, unless the
+ // slot has since rejoined with a fresh entry.
+ phones[i].vacant=true
+ if(garageOpenForPads())vacatePhone(i)
+}
+function reconcilePhones(now){
+ for(let i=phones.length-1;i>=0;i--){
+  const entry=phones[i]
+  if(!entry || entry.pad.connected || room.pads[entry.slot])continue
+  // The host can miss the one-shot vacancy while signalling is down.
+  // Count only garage time and never expire a phone still pairing.
+  entry.until??=now+8000
+  if(entry.vacant || now>=entry.until)vacatePhone(i)
+ }
+}
 function acceptPhone(pad){
  let i=phones.findIndex(entry=>entry?.slot===pad.slot)
  if(i<0){
@@ -125,6 +143,7 @@ function phoneAction({pad,action,phase}){
 function publishPhones(){
  if(!room)return
  const now=performance.now()
+ if(garageOpenForPads())reconcilePhones(now)
  const players=phones.filter(present),leader=leaderSeat()
  if(phaseName()==='title'){
   const waiting=phones.flatMap((entry,i)=>entry&&present(entry)&&!entry.ready?['P'+(i+1)]:[])
@@ -148,7 +167,7 @@ function publishPhones(){
   const race={phase,player:i+1,leader:i===leader,driver:roster[id].name,
    place:rank?rank+(['ST','ND','RD'][rank-1]||'TH'):'Trial',captain:leader+1}
   if(phase==='title')Object.assign(race,{
-   ready:entry.ready,readyCount,players:players.length,canStart:readyToRace(),
+   tips:state==='help',ready:entry.ready,readyCount,players:players.length,canStart:readyToRace(),
    kart:vehicles[model].name,track:cup?'All '+cupIds.length:circuits[zone].name,
    mode:modes[modeId].name,cup,speed:typeof raceClass==='function'?raceClass().name:null
   })
@@ -176,23 +195,19 @@ function publishPhones(){
 }
 function phoneScreen(next,previous){
  if(!room){
-  if(next==='title'&&phones.some(Boolean)){
+  if(garageOpenForPads()&&phones.some(Boolean)){
    phones.fill(null)
    refreshSeats()
   }
   return
  }
  if(next==='title'){
-  // A vacant message can race the room lock as the race begins.
-  // Leave seats still in their reconnect window alone.
-  for(let i=phones.length-1;i>=0;i--){
-   const entry=phones[i]
-   if(!entry)continue
-   if(!entry.pad.connected&&(entry.vacant||entry.pad.removed))vacatePhone(i)
-   else if(previous!=='help')entry.ready=false
-  }
+  if(previous!=='help')for(const entry of phones)if(entry)entry.ready=false
   room.lock(false)
- }else if(next==='playing')room.lock()
+ }else if(next==='playing'){
+  for(const entry of phones)if(entry)entry.until=null
+  room.lock()
+ }
  publishPhones()
 }
 async function connectPads(){
@@ -282,12 +297,7 @@ async function connectPads(){
     open.disabled=false
     open.textContent='Direct only · Close room'
    })
-   room.on('vacant',slot=>{
-    const i=phones.findIndex(entry=>entry?.slot===slot)
-    if(i<0 || phones[i].pad.connected)return
-    if(garageOpenForPads())vacatePhone(i)
-    else phones[i].vacant=true
-   })
+   room.on('vacant',vacantSlot)
    room.on('join',acceptPhone)
    room.on('action',phoneAction)
    room.on('change',pad=>{
@@ -298,9 +308,7 @@ async function connectPads(){
     const i=phones.findIndex(entry=>entry?.pad===pad)
     if(i<0)return
     releasePhone(i)
-    if(garageOpenForPads()&&pad.removed){
-     vacatePhone(i)
-    }
+    if(pad.removed)vacantSlot(pad.slot)
    })
    room.on('close',()=>{
     room=null

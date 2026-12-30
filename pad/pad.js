@@ -244,7 +244,7 @@ function gauges(g) {
   $('title').textContent = g.driver
   $('number').setAttribute('aria-label','You are P'+g.player+' · '+g.driver)
   $('speed').hidden = !title || !g.speed
-  $('place').textContent = title ? g.readyCount+'/'+g.players+' ready' : g.place
+  $('place').textContent = g.tips ? 'Tips on TV' : title ? g.readyCount+'/'+g.players+' ready' : g.place
   $('lobby').hidden = !title
   $('drive').hidden = !live
   $('nav').hidden = $('menu').hidden = true
@@ -253,7 +253,7 @@ function gauges(g) {
   $('ready').textContent = g.ready ? 'Ready ✓' : 'Ready'
   $('ready').setAttribute('aria-pressed',!!g.ready)
   $('start').hidden = !title || !g.leader
-  $('start').disabled = !g.canStart
+  $('start').disabled = g.tips || !g.canStart
   $('auto').hidden = !live
   $('rear').hidden = !live && !(finished && g.film)
   $('rear').textContent = finished ? 'Finish cam' : 'Rear'
@@ -264,14 +264,14 @@ function gauges(g) {
   if (title) {
     for (const id of ['driver','kart','mode','track']) $(id).lastElementChild.textContent = g[id]
     $('speed').textContent = g.speed || ''
-    $('speed').disabled = !g.leader
-    $('track').disabled = !g.leader || g.cup
-    $('mode').disabled = !g.leader
-    $('driver').disabled = $('kart').disabled = g.ready
+    $('speed').disabled = g.tips || !g.leader
+    $('track').disabled = g.tips || !g.leader || g.cup
+    $('mode').disabled = g.tips || !g.leader
+    $('driver').disabled = $('kart').disabled = g.tips || g.ready
   } else if (!live) {
     $('result').textContent = finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : 'On the big screen'
-    $('goHome').hidden = $('next').hidden = !g.leader
-    $('waiting').hidden = g.leader
+    $('goHome').hidden = $('next').hidden = !g.leader || g.phase === 'help'
+    $('waiting').hidden = g.leader || g.phase === 'help'
     $('waiting').textContent = 'Waiting for P'+g.captain
     $('next').textContent = finished ? g.next : 'Resume'
   } else {
