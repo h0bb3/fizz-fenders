@@ -65,6 +65,10 @@ A cartoon is one draw call, plus one for its ink line. Its limbs and joints are 
 
 Run `tools/extensions.sh`. Cycle every face and kart, check the rear silhouette and front portrait, drive a jump, inspect a victory wave and hold C over a close finish. Check a ghost and all four cameras. Compare the four-view profile.
 
+### Reel
+
+`reel.js` holds the trimmings between races: the iris that shuts on the driver, the title card and the film weave on the menus. `reelOn` switches each one, as do `#iris=0`, `#cards=0` and `#weave=0`. None of them runs during a race. `startRound()` asks `shutIris()` first and is called again once the iris has shut. The round is then reset, so the card can read `zone`, `seats` and `laps`, and the race stands still while `runReel(dt)` returns true. A press skips all of it, a pause also pauses, and a restart in the middle of a race never waits. A new course gets a card, a rematch only the iris. `billing` holds each driver's line by roster index. `cardLine()` describes the round, so give a new mode its line there.
+
 ### Vehicle
 
 Append `{name,tag,heavy,speed,accel,response,grip,turnRate,scrub,bump}` to `vehicles` in `vehicles.js`. The two strings label the menu. `heavy` selects the wide body and tyre tracks. Speed is m/s, acceleration m/s², response and grip are steering and lateral easing rates, turnRate is lateral speed, scrub multiplies wall loss, and bump is lateral collision speed. Each seat's `carChoice` indexes this array. Tune those numbers before changing shared physics.
@@ -97,13 +101,13 @@ Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GP
 Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
 
 ```sh
-for suite in check extensions visits duel sofa cadence; do
+for suite in check extensions visits duel sofa cadence reel; do
   nice -n 19 bash "tools/$suite.sh" || exit 1
 done
 nice -n 19 bash tools/profile.sh
 ```
 
-The suites cover nested hosting, real held keys, all modes, a temporary catalog expansion, counter failures, battle interactions, photo finish, four touch tabs and identical physics at 12, 24 and 60 Hz. The profile uses wall time for one and four views. The default driver freezes time between instructions. An empty key releases all controls. A second press of the same key requires a release between presses.
+The suites cover nested hosting, real held keys, all modes, a temporary catalog expansion, counter failures, battle interactions, photo finish, four touch tabs and identical physics at 12, 24 and 60 Hz. The profile uses wall time for one and four views. The default driver freezes time between instructions. It switches off the iris, title cards and film weave, which would hold up timed keys. `REEL=1` leaves them on, as in `tools/reel.sh`. An empty key releases all controls. A second press of the same key requires a release between presses.
 
 ```sh
 nice -n 19 env HZ=12 node tools/drive.mjs .work/title Enter:.1 ArrowUp:4 \

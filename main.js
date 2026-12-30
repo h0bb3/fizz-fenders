@@ -1,6 +1,7 @@
 $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
+  if (next === 'paused' && reelBusy()) skipReel();   // a pad or a phone can pause during a title card
   state = next;
   phoneScreen(next)
   for(const pad of gamepads)if(pad)pad.fire=false
@@ -9,11 +10,13 @@ function show(next) {
 
 function startRound() {
   if(state==='title'&&!readyToRace())return
+  if(shutIris(startRound))return
   reset();
   _accumulator = 0;
   _stepPressed.clear();               // the key that started the round is not its first move
   show('playing');
   recordStart(modes[modeId],connectedPads.size)
+  raiseCurtain()
   sound(440, 0.12, 'square', 880);
 }
 
@@ -39,7 +42,10 @@ function frame(timestamp) {
 
   readGamepads()
   if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
-  if (state === 'help') {
+  const waiting = runReel(dt);
+  if (waiting) {                       // an iris or a title card: any key only skips it
+    _stepPressed.clear();
+  } else if (state === 'help') {
     if (_pressed.size) show(_helpFrom);
   } else if (wasPressed('help') && state !== 'playing') {
     _helpFrom = state;
@@ -58,7 +64,7 @@ function frame(timestamp) {
   } else if(wasPressed('restart')) { startRound() } else if (wasPressed('pause')) {
     show('paused');
   }
-  if (state === 'playing') {
+  if (state === 'playing' && !waiting) {
     _accumulator += dt;
     for (let steps = 0; _accumulator + 1e-9 >= STEP && steps < 12 && state === 'playing'; steps++) {
       _inStep = true;

@@ -14,6 +14,8 @@ Press **X** to drink a pickup. Pink **Cap Quake** spins nearby karts. The faces 
 
 ## Garage
 
+A title card introduces the course before a race. Press any key to skip it.
+
 Use **Tab** to change course. Pick **1–4** players before starting. The computer fills the other positions. Each player can use their steering keys to choose a driver and their kart key to change vehicles.
 
 | Mode | Key | Goal |

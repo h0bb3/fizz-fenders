@@ -59,7 +59,9 @@ try{
  window.step=n=>{while(n-->0){tick+=1000/${hz};const a=raf;raf=[];for(let f of a)f(tick)}}
  `})
  const base=live?'https://h0bb3.github.io/fizz-fenders/':'http://127.0.0.1:'+port+'/'+(process.env.GAME||'')
- await call('Page.navigate',{url:base+(process.env.HASH||'#seed=5')})
+ // The iris, title cards and film weave would hold up timed keys. REEL=1 leaves them on.
+ const still=process.env.REEL?'':'&iris=0&cards=0&weave=0'
+ await call('Page.navigate',{url:base+(process.env.HASH||'#seed=5')+still})
  await wait(400)
  for(let i=0;i<80&&await js('document.readyState!=="complete"');i++)await wait(100)
  await js('document.fonts.ready.then(()=>true)')
