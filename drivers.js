@@ -58,11 +58,11 @@ function clearSight(k,p,dt){
   const behind=(s,x,up)=>{const v=track(s,x,up).p.project(lens);return v.z<1&&((v.x-low.x)/w)**2+((v.y-y)/h)**2<1}
   const bend=track(p.s+32).k
   if(abs(bend)>.004)for(const d of [16,22,28,35,43])for(const x of [2.5,6])hidden+=behind(p.s+d,Math.sign(bend)*x,.2)*.22
-  for(const d of drinks){
+  if(!trial)for(const d of drinks){
    const ahead=mod(d.s-p.s,lengthM)
    if(!d.reset&&ahead>6&&ahead<70&&behind(p.s+ahead,d.x,1))hidden+=.8
   }
-  for(const o of cars){
+  if(!trial)for(const o of cars){
    const ahead=o.s-p.s
    if(o!==p&&!o.finish&&ahead>5&&ahead<45&&behind(o.s,o.x,1))hidden+=.6
   }

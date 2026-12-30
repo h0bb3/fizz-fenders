@@ -77,7 +77,10 @@ browser :.2 'assert=!lined&&cars[0].kart.pilot.greet>0' Digit4:.2 :.5 "assert=li
  Digit4:.2 'assert=cars.map(p=>[p.s,p.x]).join()===grid' Enter:1.2 'assert=state==="playing"&&!lined'
 HASH='#seed=5&lineup=0' browser Digit4:.4 'assert=!lined&&cars.filter(p=>p.obj.visible).length===1'
 # A head in the way turns to glass in its own view, and stays solid unless it is asked for.
-veil='=player.s=drinks.find(d=>d.rack===1).s-24;player.x=drinks.filter(d=>d.rack===1)[1].x;player.v=40;player.item=1;for(const p of cars.slice(1))p.s=player.s-60;true'
+# Park Bram nine metres from a fresh can in the centre of the first straight.
+veil='=const d=drinks.find(d=>!d.rack&&!d.x);d.reset=0;player.s=d.s-9;player.x=player.camX=d.x;player.v=player.vx=player.turn=player.boost=player.surf=0;for(const p of cars.slice(1)){p.s=player.s-80;p.v=0};true'
 for on in 1 0; do
- HASH="#seed=5&iris=0&cards=0&veil=$on" browser ArrowRight:.1 :.1 Enter:.1 ArrowUp:3 "$veil" ArrowUp:.3 "assert=driverID===1&&(player.kart.pilot.glass>.3)===($on===1)&&(player.kart.pilot.toon.uniforms.veil.value>.3)===($on===1)"
+ HASH="#seed=5&iris=0&cards=0&veil=$on" browser ArrowRight:.1 :.1 Enter:.1 ArrowUp:2.4 "$veil" :.65 "assert=driverID===1&&d.base.visible&&(player.kart.pilot.glass>.3)===($on===1)&&(player.kart.pilot.toon.uniforms.veil.value>.3)===($on===1)"
 done
+# Same camera in a clean trial. Unused actors and cans must not trigger the effect.
+HASH="#seed=5&iris=0&cards=0&veil=1" browser ArrowRight:.1 KeyT:.1 Enter:.1 ArrowUp:2.4 "$veil" '=cars[1].s=d.s;cars[1].x=d.x;true' :.65 'assert=trial&&!d.base.visible&&player.kart.pilot.glass<.1'
