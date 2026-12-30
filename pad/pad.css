@@ -102,7 +102,39 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #sheet small {text-transform:uppercase; letter-spacing:.13em; color:#fff4c4; font-size:3.4vmin}
 #sheet button:disabled small {color:inherit}
 #done {grid-column:span 2; background:var(--accent); color:var(--bg)}
-#stick,#recentre,#gate,#turn {display:none}
+#stick,#recentre,#gate,#turn,#mine,#picks,#klass {display:none}
+
+/* The garage of the tilt pad: what you drive on the left, every driver and
+   kart to choose from in the middle, by the pictures baked from the game's
+   own models (pad/cast/), and the first phone's race settings on the right.
+   The pictures have a dark ink line, so they stand on light cards. */
+.pictured #lobby {grid-template:repeat(3,minmax(0,1fr))/29fr 41fr 30fr; gap:2.5vmin 3vmin}
+.pictured #driver,.pictured #kart,.pictured #speed {display:none}
+.pictured #mine {grid-area:1/1/4/2; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:0;
+ background:var(--ink); color:var(--bg); border-radius:var(--radius); padding:2vmin; box-shadow:inset 0 -1.4vmin #0002,0 1.1vmin #080823}
+#mine img {flex:1 1 0; min-height:0; max-width:100%; object-fit:contain; pointer-events:none}
+#ride {margin-top:-3vmin}
+#who {font-weight:400; font-size:7vmin; line-height:1}
+#what {font:3.6vmin Barlow,sans-serif; font-weight:700; letter-spacing:.06em; text-transform:uppercase; opacity:.75}
+.pictured #picks {grid-area:1/2/4/3; display:grid; grid-template-rows:auto 3fr auto 2fr; gap:1.2vmin; min-height:0}
+#picks small {text-transform:uppercase; letter-spacing:.13em; color:#fff4c4; font-size:3.4vmin}
+#cast,#karts {display:grid; gap:1.6vmin; min-height:0; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr)}
+#lobby .pick {position:relative; height:100%; min-height:44px; min-width:44px; padding:.6vmin; background:var(--ink); color:var(--bg); border-radius:3vmin; font-size:3.4vmin; overflow:hidden}
+.pick img {width:100%; height:100%; object-fit:contain; pointer-events:none}
+.pick span {display:none}
+.pick.blank img {display:none}
+.pick.blank span {display:block}
+.pick[aria-checked=true] {box-shadow:inset 0 0 0 1.1vmin var(--accent),0 0 0 .5vmin var(--accent)}
+/* Somebody else drives this one. Tapping swaps, unless they are ready. */
+.pick[data-seat]:after {content:attr(data-seat); position:absolute; right:0; bottom:0; padding:.3vmin 1.2vmin; border-radius:2vmin 0 0; background:var(--bg); color:var(--ink); font-size:3.4vmin}
+.pick[data-seat] img {opacity:.45}
+#lobby .pick:disabled {background:#b9b3a0!important; color:var(--bg)!important}
+.pictured #mode {grid-area:1/3}
+.pictured #track {grid-area:2/3}
+.pictured #klass {grid-area:3/3; display:flex; color:#ffdc63}
+@media (max-width:640px) {
+ .pictured #lobby {grid-template-columns:27fr 38fr 35fr}
+}
 
 /* The tilt pad: the phone is held sideways with both hands. Drink and Drift
    sit under the left thumb, the stick fills the right, and the middle, which

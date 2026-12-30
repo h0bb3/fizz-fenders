@@ -140,7 +140,7 @@ function menu(enabled) {
   send()
 }
 function tap(id,fn) {
-  const button = $(id)
+  const button = typeof id === 'string' ? $(id) : id
   let pressed,action
   button.onpointerdown = e => {
     if (button.disabled || e.button !== 0) return
@@ -301,6 +301,61 @@ function command(action) {
 for (const el of document.querySelectorAll('[data-action]'))
   tap(el.id,()=>{ if (!el.disabled) command(el.dataset.action) })
 
+// ---- The garage of the tilt pad: choose by picture ----
+// The host sends its catalogs as data (names of `cast` and `karts`, `tags`),
+// what this seat has (`id`, `model`) and who holds each driver (`held`: a
+// seat number, negative when that seat is ready and keeps it). The pictures
+// are baked from the game's models into cast/, by the same indices. A host
+// that sends no catalog gets the buttons that step through the choices.
+let catalog = ''
+function pickers(g) {
+  const key = JSON.stringify([g.cast,g.karts])
+  if (key === catalog) return
+  catalog = key
+  for (const [box,kind,names] of [[$('cast'),'driver',g.cast],[$('karts'),'kart',g.karts]])
+    box.replaceChildren(...names.slice(0,10).map((name,i) => {
+      const button = document.createElement('button'), picture = new Image(), label = document.createElement('span')
+      button.className = 'pick'
+      button.setAttribute('role','radio')
+      button.setAttribute('aria-label',String(name))
+      picture.alt = ''
+      picture.draggable = false
+      // A driver added to the game before its picture is baked shows its name.
+      picture.onerror = () => button.classList.add('blank')
+      picture.onload = () => button.classList.remove('blank')
+      label.textContent = String(name).slice(0,12)
+      button.append(picture,label)
+      tap(button, () => command(kind+i))
+      return button
+    }))
+}
+function garage(g) {
+  const pictured = !classic && Array.isArray(g.cast) && Array.isArray(g.karts) &&
+    Number.isInteger(g.id) && Number.isInteger(g.model)
+  document.body.classList.toggle('pictured',pictured)
+  if (!pictured) return
+  pickers(g)
+  const show = (picture,file) => { if (picture.dataset.file !== file) picture.src = 'cast/'+(picture.dataset.file = file)+'.webp' }
+  const fixed = g.tips || g.ready
+  for (const [i,button] of [...$('cast').children].entries()) {
+    const seat = Number(g.held?.[i]) || 0
+    show(button.firstChild,'driver-'+i)
+    button.setAttribute('aria-checked',i === g.id)
+    button.disabled = fixed || seat < 0
+    if (seat) button.dataset.seat = 'P'+Math.abs(seat)
+    else delete button.dataset.seat
+  }
+  for (const [i,button] of [...$('karts').children].entries()) {
+    show(button.firstChild,'kart-'+i+'-'+g.id)
+    button.setAttribute('aria-checked',i === g.model)
+    button.disabled = fixed
+  }
+  show($('face'),'driver-'+g.id)
+  show($('ride'),'kart-'+g.model+'-'+g.id)
+  $('who').textContent = g.driver
+  $('what').textContent = [g.kart,g.tags?.[g.model]].filter(Boolean).join(' · ')
+}
+
 // The top corner changes from Race to Skip to Pause under the same
 // thumb. Ignore a trailing tap, including one held across the transition.
 let cornerTimer,cornerAction
@@ -355,8 +410,10 @@ function gauges(g) {
   $('pause').dataset.action = g.card ? 'skip' : 'pause'
   if (title) {
     for (const id of ['driver','kart','mode','track']) $(id).lastElementChild.textContent = g[id]
-    $('speed').textContent = g.speed || ''
-    $('speed').disabled = g.tips || !g.leader
+    $('speed').textContent = $('klass').lastElementChild.textContent = g.speed || ''
+    $('speed').disabled = $('klass').disabled = g.tips || !g.leader
+    $('klass').hidden = !g.speed
+    garage(g)
     $('track').disabled = g.tips || !g.leader || g.cup
     $('mode').disabled = g.tips || !g.leader
     $('driver').disabled = $('kart').disabled = g.tips || g.ready

@@ -120,6 +120,19 @@ function acceptPhone(pad){
  if(garageOpenForPads())refreshSeats()
  readPhone(i)
 }
+// A phone that chooses by picture names the driver or kart it wants. A
+// driver comes from whoever has it, as with the keys, unless that phone is ready.
+function pickFromPhone(i,kind,id){
+ if(kind==='kart'){
+  if(id>=vehicles.length||id===carChoice[i])return
+  carChoice[i]=id
+  modelID=carChoice[0]
+ }else{
+  if(id>=roster.length||id===crew[i]||phones[crew.indexOf(id)]?.ready)return
+  swapDriver(i,mod(id-crew[i],roster.length))
+ }
+ reset();cue('select',cars[i])
+}
 function phoneAction({pad,action,phase}){
  const i=phones.findIndex(entry=>entry?.pad===pad)
  if(graphicsLost || i<0 || !fresh(pad) || phase!==phaseName())return
@@ -133,6 +146,7 @@ function phoneAction({pad,action,phase}){
  if(phase==='title'){
   if(action==='ready')entry.ready=!entry.ready
   else if(state==='help')return
+  else if(/^(driver|kart)\d$/.test(action)&&!entry.ready)pickFromPhone(i,action.slice(0,-1),+action.at(-1))
   else if(action==='driver'&&!entry.ready)chooseDriver(i,1)
   else if(action==='kart'&&!entry.ready)changeKart(i)
   else if(leader && action==='track' && !cup)screenInput('Tab')
@@ -177,6 +191,12 @@ function publishPhones(){
   const race={phase,player:i+1,leader:i===leader,axes:1,driver:roster[id].name,
    place:rank?rank+(['ST','ND','RD'][rank-1]||'TH'):'Trial',captain:leader+1}
   if(phase==='title')Object.assign(race,{
+   // The phone chooses by picture: its pictures share these indices.
+   id,model,cast:roster.map(driver=>driver.name),karts:vehicles.map(kart=>kart.name),tags:vehicles.map(kart=>kart.tag),
+   held:roster.map((_,driver)=>{
+    const seat=crew.indexOf(driver)
+    return seat<0||seat>=seats||seat===i?0:phones[seat]?.ready?-seat-1:seat+1
+   }),
    tips:state==='help',ready:entry.ready,readyCount,players:players.length,canStart:readyToRace(),
    kart:vehicles[model].name,track:cup?'All '+cupIds.length:circuits[zone].name,
    mode:modes[modeId].name,cup,speed:typeof raceClass==='function'?raceClass().name:null

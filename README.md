@@ -50,7 +50,7 @@ Press **1–4** in the garage to reserve keyboard seats before adding phones or 
 ## Four phones, one screen
 
 1. On the big screen, choose **Join with phones** if the QR code isn’t already up. Scan it on each phone or enter the six-character room code at the address shown.
-2. Pick **Driver** and **Kart**. The first phone chooses mode, course and speed. Tap **Ready** on each phone, then **Race!** on the first.
+2. Pick your driver and kart by their pictures. The first phone chooses mode, course and speed. Tap **Ready** on each phone, then **Race!** on the first.
 3. Hold the phone sideways with both hands and tap **Grab the wheel**. Tilt it to steer. The right thumb has a stick: up is gas, down is brake. The left thumb has **Drift** and **Drink**: hold Drift, tilt into the bend, and roll the thumb onto Drink to throw without letting go. Pop at **38%** or hold for **100%**. Without a motion sensor, or over plain HTTP, the stick steers too. **☰** has the tilt sensitivity, **Centre** takes your own neutral, and the first layout with a slider and pedals is under **☰ › Controls**.
 4. Keep the pages in the foreground. If a phone drops out, the computer takes over after two seconds. Reopen the same page in the same browser to reclaim the seat. Hold **Finish cam** after a race or heat to replay the finish.
 

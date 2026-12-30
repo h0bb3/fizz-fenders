@@ -42,9 +42,9 @@ async function drive(transport){
   // One phone, so one context: its pages share the token that gives a phone
   // its seat back in a locked race.
   const phone=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true})
-  async function page(viewport,{mobile=true,sensor=true,layout}={}){
-    const p=mobile?await phone.newPage():await browser.newPage({viewport})
-    if(mobile)await p.setViewportSize(viewport)
+  async function page(viewport,{mobile=true,sensor=true,layout,guest}={}){
+    const p=guest?await browser.newPage({viewport,isMobile:true,hasTouch:true}):mobile?await phone.newPage():await browser.newPage({viewport})
+    if(mobile&&!guest)await p.setViewportSize(viewport)
     pages.push(p)
     p.setDefaultTimeout(15000)
     p.on('pageerror',e=>{errors.push(e);console.error(e)})
@@ -136,7 +136,7 @@ async function drive(transport){
     await tilt(0,35,1)
     await pad.waitForFunction(()=>document.body.classList.contains('sideways')&&!document.body.classList.contains('counter'))
     assert.ok(await pad.locator('#turn').isHidden())
-    await pad.locator('#driver').waitFor()
+    await pad.locator('#cast .pick').first().waitFor()
     const turnedBox=await pad.evaluate(()=>{
       const r=document.querySelector('#stage').getBoundingClientRect()
       const number=document.querySelector('#number').getBoundingClientRect()
@@ -152,7 +152,92 @@ async function drive(transport){
     await pad.waitForFunction(()=>!document.body.classList.contains('counter'))
     console.log(transport,'portrait shows the turn card, a locked screen turns its own page both ways')
 
-    // ---- The garage, then a race ----
+    // ---- The garage: driver and kart are chosen by their pictures ----
+    const garage=()=>pad.evaluate(()=>({
+      face:document.querySelector('#face').dataset.file,ride:document.querySelector('#ride').dataset.file,
+      who:document.querySelector('#who').textContent,what:document.querySelector('#what').textContent,
+      loaded:[...document.querySelectorAll('#lobby img')].every(i=>i.complete&&i.naturalWidth>0),
+      drivers:[...document.querySelectorAll('#cast .pick')].map(b=>(b.getAttribute('aria-checked')==='true'?'*':'')+(b.dataset.seat||'')+(b.disabled?'x':'')),
+      karts:[...document.querySelectorAll('#karts .pick')].map(b=>b.firstChild.dataset.file+(b.getAttribute('aria-checked')==='true'?'*':''))
+    }))
+    const names=await tv.evaluate(()=>[roster.map(r=>r.name),vehicles.map(v=>v.name),vehicles.map(v=>v.tag)])
+    await pad.waitForFunction(()=>[...document.querySelectorAll('#lobby img')].every(i=>i.complete&&i.naturalWidth>0))
+    let seen=await garage()
+    assert.deepEqual([seen.face,seen.ride,seen.who,seen.what],['driver-0','kart-0-0',names[0][0],names[1][0]+' · '+names[2][0]])
+    assert.deepEqual(seen.drivers,['*','','','','',''])
+    assert.deepEqual(seen.karts,['kart-0-0*','kart-1-0','kart-2-0'])
+    assert.ok(await pad.locator('#driver').isHidden()&&await pad.locator('#kart').isHidden())
+    // Lulu, by her picture: the big screen gets her, and the karts come in her paint.
+    await pad.locator('#cast .pick').nth(3).tap()
+    await wait(()=>crew[0]===3)
+    await pad.waitForFunction(name=>document.querySelector('#who').textContent===name,names[0][3])
+    await pad.locator('#karts .pick').nth(1).tap()
+    await wait(()=>carChoice[0]===1&&cars[0].model===1)
+    await pad.waitForFunction(()=>document.querySelector('#ride').dataset.file==='kart-1-3'&&
+      [...document.querySelectorAll('#lobby img')].every(i=>i.complete&&i.naturalWidth>0))
+    seen=await garage()
+    assert.deepEqual([seen.face,seen.who,seen.what],['driver-3',names[0][3],names[1][1]+' · '+names[2][1]])
+    assert.deepEqual(seen.drivers,['','','','*','',''])
+    assert.deepEqual(seen.karts,['kart-0-3','kart-1-3*','kart-2-3'])
+    // The pictures are the game's own: same file as the one the artist baked.
+    const bytes=await pad.evaluate(async()=>(await (await fetch('cast/driver-3.webp')).arrayBuffer()).byteLength)
+    assert.ok(bytes>4000,'picture '+bytes)
+    const event=await tv.evaluate(()=>phones[0].last.length)
+    console.log(transport,'garage event is',event,'bytes of 1024')
+    assert.ok(event<700)
+    // A second phone: its driver wears its seat number on the first phone.
+    const guest=await page({width:740,height:360},{guest:true})
+    await guest.goto(url)
+    await wait(()=>connectedPads.has(1)&&seats===2)
+    await guest.locator('#go').tap()
+    await guest.locator('#cast .pick').nth(4).tap()
+    await wait(()=>crew[1]===4)
+    await pad.waitForFunction(()=>document.querySelectorAll('#cast .pick')[4].dataset.seat==='P2')
+    // Taking a driver from somebody who is not ready swaps the two.
+    await pad.locator('#cast .pick').nth(4).tap()
+    await wait(()=>crew[0]===4&&crew[1]===3)
+    await guest.waitForFunction(name=>document.querySelector('#who').textContent===name,names[0][3])
+    // Ready keeps the driver: the other phone can no longer take it.
+    await guest.locator('#ready').tap()
+    await pad.waitForFunction(()=>document.querySelectorAll('#cast .pick')[3].disabled)
+    assert.deepEqual((await garage()).drivers,['','','','P2x','*',''])
+    await tv.evaluate(()=>phoneAction({pad:phones[0].pad,action:'driver3',phase:'title'}))
+    assert.deepEqual(await tv.evaluate(()=>[crew[0],crew[1]]),[4,3])
+    await guest.waitForFunction(()=>[...document.querySelectorAll('#lobby .pick')].every(b=>b.disabled))
+    // The first phone has the race settings, the second sees them.
+    assert.ok(await guest.locator('#mode').isDisabled()&&await guest.locator('#klass').isDisabled())
+    await pad.setViewportSize({width:844,height:390})
+    await pad.evaluate(()=>{window.screenAngle=90})
+    await tilt(0)
+    await pad.waitForFunction(()=>!document.body.classList.contains('sideways'))
+    for(const [p,width,height] of [[pad,844,390],[pad,740,360],[pad,568,320],[guest,740,360]]){
+      await p.setViewportSize({width,height})
+      const clipped=await p.evaluate(()=>[...document.querySelectorAll('button,#mine,#number,#place')].filter(el=>{
+        const r=el.getBoundingClientRect()
+        if(!r.width)return false
+        return r.top<0||r.bottom>innerHeight||r.left<18||r.right>innerWidth-18||(el.matches('button')&&(r.width<44||r.height<44))
+      }).map(el=>el.id||el.getAttribute('aria-label')))
+      assert.deepEqual(clipped,[],'garage '+width+'×'+height)
+      await shot(p,'garage-'+(p===guest?'guest-':'')+width+'x'+height)
+    }
+    await pad.locator('#klass').tap()
+    await wait(()=>classId===2)
+    await pad.waitForFunction(()=>document.querySelector('#klass span').textContent==='Geyser')
+    await pad.waitForTimeout(100)
+    await pad.locator('#klass').tap()
+    await wait(()=>classId===0)
+    await pad.waitForTimeout(100)
+    await pad.locator('#klass').tap()
+    await wait(()=>classId===1)
+    await guest.close()
+    await wait(()=>seats===1&&!phones[1])
+    await pad.setViewportSize({width:390,height:844})
+    await pad.evaluate(()=>{window.screenAngle=0})
+    await tilt(0,35,1)
+    await pad.waitForFunction(()=>document.body.classList.contains('sideways'))
+    console.log(transport,'driver and kart are chosen by picture, a taken driver shows its seat, Ready keeps it')
+
+    // ---- A race ----
     await pad.locator('#ready').tap()
     await wait(()=>readyToRace())
     await pad.locator('#start').tap()

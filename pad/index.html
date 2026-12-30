@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Fizz Fenders</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="pad.css?2">
+<link rel="stylesheet" href="pad.css?3">
 </head>
 <body>
 <div id="stage">
@@ -24,10 +24,19 @@
   <button id="gear" title="Settings" aria-label="Settings">☰</button>
 </header>
 <main id="lobby" hidden>
+  <section id="mine">
+    <img id="face" alt="" draggable="false"><img id="ride" alt="" draggable="false">
+    <b id="who"></b><span id="what"></span>
+  </section>
+  <section id="picks">
+    <small>Driver</small><div id="cast" role="radiogroup" aria-label="Driver"></div>
+    <small>Kart</small><div id="karts" role="radiogroup" aria-label="Kart"></div>
+  </section>
   <button id="driver" data-action="driver"><small>Driver</small><span></span></button>
   <button id="kart" data-action="kart"><small>Kart</small><span></span></button>
   <button id="track" data-action="track"><small>Track</small><span></span></button>
   <button id="mode" data-action="mode"><small>Mode</small><span></span></button>
+  <button id="klass" data-action="class"><small>Speed</small><span></span></button>
 </main>
 <main id="drive">
   <section class="steer">
@@ -89,6 +98,6 @@
   <b></b>
   <form><input id="room" aria-label="Room code" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="6" pattern="[a-hjkmnp-zA-HJKMNP-Z2-9]{6}"><button>Join</button></form>
 </aside>
-<script type="module" src="pad.js?2"></script>
+<script type="module" src="pad.js?3"></script>
 </body>
 </html>
