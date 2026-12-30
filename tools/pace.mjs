@@ -63,7 +63,10 @@ for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
  if(rank===1)lead++
  steps++
 }
-const margin=player.finish&&rank===1?Math.min(...cars.slice(1).map(o=>finishLine-o.s)):55*(sortedCars()[0].finish-player.finish)
+const second=sortedCars()[1]
+// Once the trailing CPUs run through, compare crossing times at the
+// same nominal speed used for a loss. A timed-out field has no runner-up time.
+const margin=player.finish&&rank===1?(second.finish?55*(second.finish-player.finish):finishLine-second.s):55*(sortedCars()[0].finish-player.finish)
 return {finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
 `].join('\n'))
 

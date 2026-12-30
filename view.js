@@ -157,6 +157,7 @@ function resetView(){
  $('pick').lastChild.onclick=()=>screenInput('KeyV')
 }
 function burst(p,c,n){
+ if(settlingGrid)return
  const a=track(p.s,p.x,.5+glideLift(p.air)*4.65)
  for(let i=0;i<n;i++)pool.push({v:V(random()*13-6.5,random()*7,random()*10-5),p:a.p.clone(),t:.26+random()*.48,c:i%3?c:vanilla})
 }

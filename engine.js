@@ -96,7 +96,7 @@ document.addEventListener('mousedown', event => { if (event.target.closest('butt
 // One sound provider for all seats. The synth remains the default until
 // a provider installs onCue, defines soundFrame and turns synth off.
 let onCue=null,synth=true
-function cue(name,p=null,x=0){onCue?.(name,p,x)}
+function cue(name,p=null,x=0){if(!settlingGrid)onCue?.(name,p,x)}
 function musicState(p=player){
  const playing=state==='playing'||state==='paused'
  const lastLap=playing&&!chase&&!trial&&laps>1&&p.lap===laps
@@ -152,7 +152,7 @@ document.addEventListener('visibilitychange',()=>restSound(document.hidden))
 addEventListener('pagehide',()=>restSound(true))
 addEventListener('pageshow',()=>restSound(document.hidden))
 function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
-  if (!synth || _muted || _audio?.state !== 'running') return;
+  if (settlingGrid || !synth || _muted || _audio?.state !== 'running') return;
   const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t);
@@ -165,7 +165,7 @@ function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volum
 }
 // Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
 function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
-  if (!synth || _muted || _audio?.state !== 'running') return;
+  if (settlingGrid || !synth || _muted || _audio?.state !== 'running') return;
   const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;

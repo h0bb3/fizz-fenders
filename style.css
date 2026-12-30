@@ -259,11 +259,11 @@ h2{font-size:5vw;color:var(--sun)}
 /* The first local finisher gets the big screen, with one ticket per seat. */
 #over.calling{visibility:hidden}
 #finishCall{position:fixed;inset:0;pointer-events:none;z-index:3;font-size:var(--s);background:linear-gradient(#130e3966,transparent 30%,transparent 73%,#130e3988)}
-#finishCall header{position:absolute;top:6%;width:100%;text-align:center;transform:rotate(-4deg) skew(-9deg) scale(var(--stamp))}
-#finishCall h2{color:var(--sun);font-size:9em;text-shadow:0 .044em #ff5727,0 .092em var(--ink)}
+#finishCall header{position:absolute;top:3%;left:3%;text-align:center;transform:rotate(-4deg) skew(-9deg) scale(var(--stamp))}
+#finishCall h2{color:var(--sun);font-size:6.1em;text-shadow:0 .044em #ff5727,0 .092em var(--ink)}
 #finishCall h2:before,#finishCall h2:after{content:'';display:inline-block;width:1em;height:.32em;background:repeating-conic-gradient(var(--cream) 0% 25%,var(--ink) 0% 50%) 0/ .32em .32em;border:.024em solid var(--ink);margin:0 .14em .11em}
 #finishCall strong{display:inline-block;margin-top:.58em;padding:.2em .75em;background:var(--pink);border:.13em solid var(--ink);border-radius:.32em;font:1.75em Lilita;letter-spacing:.04em}
-#finishCall footer{position:absolute;bottom:7%;width:100%;display:flex;justify-content:center;gap:1em}
+#finishCall footer{position:absolute;bottom:4%;width:100%;display:flex;justify-content:center;gap:1em}
 #finishCall footer div{display:flex;gap:.44em;align-items:center;font:2em Lilita;transform:skew(-6deg);border-radius:.47em;padding:.1em .58em .16em .1em;background:var(--ink);box-shadow:0 .16em var(--pink)}
 #finishCall footer img{width:1.94em;height:1.94em}
 #finishCall b{font:1.5em Lilita;color:var(--sun)}
@@ -300,3 +300,11 @@ h2{font-size:5vw;color:var(--sun)}
 [data-field="ticker"]:not([hidden])~.snaps .roll{top:13%}
 [data-field="ticker"]:not([hidden])~[data-field="pop"].tally{top:34%}
 [data-field="range"] small{position:absolute;right:0;top:93%;padding:.32em .7em;background:var(--ink);border-radius:0 0 .45em .45em;color:var(--lime);font:.88em Lilita;white-space:nowrap}
+
+#photoResult:not([hidden]){display:inline-block;background:var(--pink);border-radius:.5em;color:white;padding:.29em .73em;margin-top:.32em;font:1.04em Lilita;letter-spacing:.03em}
+#over-detail .roundLabel{margin-bottom:.55em}
+.roundLabel b{display:block;color:var(--sun);margin:.23em 0;font:1.2em Lilita}
+.cupRanks{font-size:.77em;letter-spacing:.18em;color:var(--lime);padding-top:.55em;border-top:1px solid #fff4}
+#over:has(.cupRanks)>div{font-size:min(1.48vw,2.32vh);padding-block:2vh}
+#over:has(.cupRanks) #over-title{font-size:min(4.5vw,7.2vh)}
+#over:has(.cupRanks) #over-detail{margin-top:.65em}

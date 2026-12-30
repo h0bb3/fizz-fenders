@@ -27,3 +27,20 @@ browser KeyT:.1 Enter:.15 ArrowUp:3.6 '=player.s=lengthM-35;true' ArrowUp:1.41 \
  '=time=chaseLength-.75;true' ArrowUp+KeyW+KeyI+Numpad8:1.32 \
  'assert=chase&&!$("finishCall").hidden&&$("finishCall").innerText.includes("CAP CHASE")&&!tape.stamp' .work/finishChase \
  :2 'assert=raised'
+# The same two displayed clocks decide the film, the podium and the
+# manual replay. A driver who is still approaching gets to finish too.
+browser Digit2:.13 Enter:.13 ArrowUp+KeyW:4 \
+ '=function splitFinish(early,late){
+   time=late;player.finish=early;cars[1].finish=late
+   for(const p of cars){p.s=finishLine-(p.i<2?0:3*p.i);p.v=43;p.x=-6+2.4*p.i;p.vx=0}
+   finishTimer=10;recordRunIn()
+   collectLine();true
+  }splitFinish(41.52449,41.54551);true' :.16 \
+ 'assert=state==="won"&&cars.every(p=>p.finish)&&$("finishCall").innerText.includes("22 ms")' \
+ :2 'assert=$("photoResult").innerText.includes("22 ms")&&$("over-detail").innerText.includes("+22 ms")' \
+ KeyC:.16 'assert=$("filmResult").innerText.includes("+22 ms")' :.1 Enter:.13 ArrowUp+KeyW:3 \
+ '=splitFinish(41.5249,41.8151);cars.slice(2).forEach(p=>p.s-=50*p.i);true' :.17 \
+ 'assert=$("finishCall").innerText.includes("300 ms")&&$("over-detail").textContent.includes("+300 ms")' \
+ :2 Enter:.13 ArrowUp+KeyW:3 '=splitFinish(39.34101,39.34132);true' :.16 \
+ 'assert=$("finishCall").innerText.includes("0.31 ms")&&$("over-detail").textContent.includes("39.34101")&&$("over-detail").textContent.includes("39.34132")' .work/finishMicro \
+ :2 'assert=$("photoResult").innerText.includes("0.31 ms")' .work/boardMicro

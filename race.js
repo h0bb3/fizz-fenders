@@ -358,12 +358,24 @@ function tickCar(p,dt){
 function crossedAt(from,to,mark,dt){
  return time-dt*clamp((to-mark)/max(1e-8,to-from))
 }
+// A single clock for the finish board, seat tickets and both films.
+// Two cars closer than a millisecond get two extra hundredths of a ms.
+function finishDigits(order=sortedCars()){
+ let digits=2
+ for(let i=1;i<order.length;i++){
+  if(!order[i].finish)break
+  const gap=order[i].finish-order[i-1].finish
+  if(gap<.001)return 5
+  if(gap<.1)digits=3
+ }
+ return digits
+}
 function resultGap(later,earlier,digits){
  const scale=10**digits
  const shown=Math.round(later*scale)-Math.round(earlier*scale)
- // The clock cannot distinguish a sub-millisecond photo finish.
- if(!shown||later-earlier<.001)return timeGap(later-earlier)
- return shown<scale/10?'+'+Math.round(shown*1000/scale)+' ms':'+'+(shown/scale).toFixed(digits)
+ if(!shown)return timeGap(later-earlier)
+ // Every photo finish is in milliseconds. Use seconds for wider gaps.
+ return later-earlier<.36?'+'+(shown*1000/scale).toFixed(max(0,digits-3))+' ms':'+'+(shown/scale).toFixed(digits)+' s'
 }
 function timeGap(seconds){
  const t=abs(seconds),sign=seconds<0?'−':'+'
@@ -384,9 +396,12 @@ function update(dt){
   return
  }
  score=time+=dt
+ ageTrack(dt)
+ modes[modeId].step(dt)
+}
+function ageTrack(dt){
  for(let d of drinks)d.reset=max(0,d.reset-dt)
  for(let i=wakes.length-1;i>=0;i--)if((wakes[i].life-=dt)<=0)wakes.splice(i,1)
- modes[modeId].step(dt)
 }
 // Retire a seat after both film buffers have captured its crossing.
 function parkFinisher(p){
@@ -395,7 +410,7 @@ function parkFinisher(p){
  p.threat=p.straw=p.aim=null
  for(const key of ['v','vx','turn','drift','slide','pressure','boost','surf','jet','air','land','hop','kick','spin','guard','reflect','deflect','pulse','bubble','strawSide','strawTime','strawPop','drag','hic','hicJolt','rewind','stuck','scrape','wall','bump','braking','flinch','sip','laugh','tethered','yanked','shot','item','developUntil'])p[key]=0
 }
-function raceStep(dt){
+function driveField(dt){
  for(let p of cars)if(!p.finish){
   const from=p.s
   tickCar(p,dt)
@@ -415,6 +430,29 @@ function raceStep(dt){
   if(a.human){shake=.062;noise(.12,.22,750);sound(114,.16,'triangle',45)}
  }
  rivalDrink(dt)
+}
+// Complete the CPU sprint under the same rules as the visible race.
+// No estimated times, extra player inputs, effects or ticks of replay.
+// The first local finish starts the existing ten-second cutoff.
+let settlingGrid=false
+function finishField(dt){
+ if(cars.some(p=>p.human&&!p.finish)||cars.every(p=>p.finish))return
+ const clockAtCut=time
+ settlingGrid=true
+ try{
+  for(let n=0;n<Math.floor(finishTimer/dt)&&cars.some(p=>!p.finish);n++){
+   time+=dt
+   ageTrack(dt)
+   driveField(dt)
+   for(const p of cars)if(p.finish&&!p.parked)parkFinisher(p)
+  }
+ }finally{
+  time=clockAtCut
+  settlingGrid=false
+ }
+}
+function raceStep(dt){
+ driveField(dt)
  for(const p of cars)p.strawSide=strawHand(p)
  if(!chase)collectLine()
  recordRunIn()
@@ -422,6 +460,8 @@ function raceStep(dt){
  if(chase)return chaseStep(dt)
  standingCues()
  if(finishTimer>0&&((finishTimer-=dt)<=0||cars.slice(0,seats).every(p=>p.finish))){
+  finishField(dt)
+  standingCues()
   // Clear the finish arch for the celebration.
   for(let p of cars){p.drift=p.slide=p.turn=p.air=p.pulse=p.jet=p.boost=p.spin=p.surf=p.land=p.hop=p.kick=p.braking=p.pressure=0}
   cars[hero].x=0;wakes.length=pool.length=0;shake=0
@@ -443,12 +483,12 @@ function raceStep(dt){
 
 function standings(){
  const order=sortedCars(),first=order[0]
- const digits=order.some((p,i)=>i&&p.finish&&p.finish-order[i-1].finish<.1)?3:2
+ const digits=finishDigits(order)
  return '<div class="order">'+order.map((p,i)=>{
   let label=escapeHTML(roster[p.id].name)
   const viewer=p.human&&(seats===1?'YOU':'P'+(p.i+1))
   const gap=chase?p.takes+(p.takes===1?' grab':' grabs'):p.finish&&first.finish&&i?resultGap(p.finish,first.finish,digits):''
-  const value=chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish,digits):Math.ceil(finishLine-p.s)+' m left'
+  const value=chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish,digits):'DNF'
   return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+label+'</span>'+
    (viewer?'<small>'+viewer+'</small>':'')+'<em>'+gap+'</em><span>'+value+'</span></div>'
  }).join('')+'</div>'

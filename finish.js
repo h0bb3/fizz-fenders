@@ -5,6 +5,7 @@ const lineFilm={frames:[],next:0,end:0,focus:0,elapsed:0,duration:0}
 function clearLineFilm(){
  lineFilm.frames.length=lineFilm.next=lineFilm.end=lineFilm.duration=0
  $('finishCall').hidden=true
+ $('photoResult').hidden=true
  $('over').classList.remove('calling')
 }
 function collectLine(){
@@ -27,11 +28,18 @@ function announceLine(){
  const f=lineFilm
  if(!f.end)return
  const order=sortedCars(),focus=cars[f.focus]
- const gap=p=>chase?abs(p.kept-focus.kept):p.finish&&focus.finish?abs(p.finish-focus.finish):abs(p.s-focus.s)/max(1,p.v,focus.v)
+ const digits=finishDigits(order)
+ const gap=p=>chase?abs(p.kept-focus.kept):p.finish&&focus.finish?abs(p.finish-focus.finish):Infinity
  const beside=trial?null:order.filter(p=>p!==focus).sort((a,b)=>gap(a)-gap(b))[0]
  const close=beside&&gap(beside)<.36
- const margin=!close||chase?'':beside.finish?timeGap(gap(beside)).replace(/^\+/,'')+(gap(beside)>=.1?' s':''):
-  abs(beside.s-focus.s).toFixed(1)+' m'
+ const margin=!close||chase?'':resultGap(max(focus.finish,beside.finish),min(focus.finish,beside.finish),digits).replace(/^\+/,'')
+ const verdict=$('photoResult')
+ verdict.hidden=!margin
+ if(margin){
+  const pair=[focus,beside].sort((a,b)=>order.indexOf(a)-order.indexOf(b))
+  const name=p=>p.human&&seats>1?'P'+(p.i+1):roster[p.id].name.toUpperCase()
+  verdict.textContent=ordinal(order.indexOf(pair[0])+1)+' · '+name(pair[0])+' BEAT '+name(pair[1])+' · '+margin
+ }
  // A rival already over the line leaves the road on the very next
  // simulation tick. End at their crossing when the local kart lost narrowly.
  const earlier=close&&!chase&&beside.finish&&beside.finish<focus.finish
@@ -43,7 +51,7 @@ function announceLine(){
  shot.querySelector('strong').textContent=close&&!chase?'PHOTO FINISH'+(margin?'  ·  '+margin:''):label
  shot.querySelector('footer').innerHTML=cars.slice(0,seats).map(p=>{
   const rank=ordinal(1+order.indexOf(p))
-  const value=trial?formatScore(time,3):chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish,3):'DNF'
+  const value=trial?formatScore(time,3):chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish,digits):'DNF'
   return '<div>'+portraits[p.id]+'<span>'+(seats>1?'P'+(p.i+1):escapeHTML(roster[p.id].name))+'</span><b>'+(trial?'TIME':rank)+'</b><i>'+value+'</i></div>'
  }).join('')
  shot.hidden=false
@@ -93,9 +101,9 @@ function reviewFinish(dt){
   $('review').hidden=false
   $('over').classList.add('reviewing')
   const runner=cars.filter(p=>p!==winner).sort((a,b)=>(a.finish||Infinity)-(b.finish||Infinity)||b.s-a.s)[0]
-  const diff=runner.finish-tape.stamp
-  const gap=runner.finish&&diff<.8?' &nbsp; · &nbsp; '+escapeHTML(roster[runner.id].name.toUpperCase())+' '+timeGap(diff)+(diff>=.1?' s':''):''
-  $('filmResult').innerHTML=portraits[winner.id]+' '+escapeHTML(roster[winner.id].name.toUpperCase())+' &nbsp; '+formatScore(tape.stamp,3)+gap
+  const diff=runner.finish-tape.stamp,digits=finishDigits()
+  const gap=runner.finish&&diff<.8?' &nbsp; · &nbsp; '+escapeHTML(roster[runner.id].name.toUpperCase())+' '+resultGap(runner.finish,tape.stamp,digits):''
+  $('filmResult').innerHTML=portraits[winner.id]+' '+escapeHTML(roster[winner.id].name.toUpperCase())+' &nbsp; '+formatScore(tape.stamp,digits)+gap
  }
  const length=1.65
  filmTime=min(length,filmTime+dt*.4)
@@ -103,7 +111,7 @@ function reviewFinish(dt){
  const progress=filmTime/length
  const freeze=filmTime===length
  setText($('rate'),freeze?'AT THE LINE':'0.4×')
- setText($('atLine'),formatScore(stamp,3))
+ setText($('atLine'),formatScore(stamp,freeze?finishDigits():3))
  $('elapsed').style.width=progress*100+'%'
  renderFilm(tape,stamp,progress,tape.winner)
  return true
@@ -143,13 +151,32 @@ function renderFilm(strip,stamp,progress,lead){
   lo=min(lo,x);hi=max(hi,x)
  }
  const middle=(lo+hi)*.5
- const scale=max(1,(hi-lo+5.9)/(lens.aspect*5.96))
- const point=track(focus.s,middle)
- const side=clamp(-middle*.77-3.1+progress*4,-5.4,5.4)*(1-clamp((progress-.8)/.2)**2)
+ // A close loss can put the rival right where the lens would sit.
+ // Track the midpoint of the two finishes and take a side view when
+ // their noses line up, keeping both subjects outside the near cut.
+ const rival=strip===lineFilm&&strip.close&&!chase?poses[strip.rival]:null
+ const span=rival?clamp(rival.s-focus.s,-26,26):0
+ const scale=max(1,(hi-lo+5.9)/(lens.aspect*5.96))+abs(span)/16
+ const point=track(focus.s+span*.5,middle)
+ let side=clamp(-middle*.77-3.1+progress*4,-5.4,5.4)*(1-clamp((progress-.8)/.2)**2)
+ if(rival&&abs(span)>2){
+  const offset=clamp((abs(span)-2)/4)*clamp((4-abs(rival.x-focus.x))/2)
+  side=mix(side,(middle>0?-1:1)*min(8,abs(span)+2),offset)
+ }
  lens.position.copy(point.p).addScaledVector(point.f,8.6*scale).addScaledVector(point.u,min(6.2,(2.3+3.4*progress*progress)*scale)).addScaledVector(point.r,side)
  lens.up.copy(point.u)
- lens.lookAt(point.p.clone().addScaledVector(point.u,1.42))
- lens.fov=40;lens.updateProjectionMatrix()
+ lens.lookAt(point.p.clone().addScaledVector(point.u,2.01))
+ lens.fov=43;lens.updateProjectionMatrix()
+ // A kart that has already passed the subject can fill the lens at
+ // the start of the long replay. Cut only intervening bodies in this shot.
+ const sight=point.p.clone().sub(lens.position),distance=sight.length()
+ sight.normalize()
+ for(const p of poses){
+  if(p===focus||p===rival||!p.obj.visible)continue
+  const rel=p.obj.position.clone().sub(lens.position)
+  const depth=rel.dot(sight)
+  if(depth<4.6||depth<distance-2.5&&rel.addScaledVector(sight,-depth).lengthSq()<8)p.obj.visible=false
+ }
  sky.position.copy(lens.position);atmosphere(lens)
  renderer.setViewport(0,0,innerWidth,innerHeight)
  renderer.render(scene,lens)

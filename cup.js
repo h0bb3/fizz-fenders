@@ -86,8 +86,10 @@ function awardCup(){
    '<em>'+ordinal(pos+1).toLowerCase()+' &nbsp; +'+prizes[pos]+'</em><span>'+totals[p.i]+(totals[p.i]===1?' pt':' pts')+'</span></div>'
  }).join('')
  endRound(winner.human,{title:final?'CUP · '+winnerTitle(winner):'FIZZ CUP',detail:''})
- const result=seats===1?'YOU · '+ordinal(order.indexOf(player)+1)+' · '+formatScore(player.finish):
-  '1ST · '+escapeHTML(roster[order[0].id].name.toUpperCase())+' · '+formatScore(order[0].finish)
- $('over-detail').innerHTML='<div class="roundLabel">HEAT '+(heat+1)+' · '+circuits[zone].name.toUpperCase()+' · '+result+'</div><div class="order">'+rows+'</div>'
+ const digits=finishDigits(order),first=order[0]
+ const heatCall='HEAT '+(heat+1)+' · '+escapeHTML(circuits[zone].name.toUpperCase())
+ const result=seats===1?'YOU · '+ordinal(order.indexOf(player)+1)+' · '+(player.finish?formatScore(player.finish,digits):'DNF'):''
+ const heatWinner=escapeHTML(roster[first.id].name.toUpperCase())+' · '+formatScore(first.finish,digits)
+ $('over-detail').innerHTML='<div class="roundLabel">'+heatCall+'<b>HEAT WINNER &nbsp; '+heatWinner+'</b>'+result+'</div><div class="cupRanks">CUP STANDINGS</div><div class="order">'+rows+'</div>'
  $('over-best').textContent=final?'Cup champion · '+totals[winner.i]+' points':'Up next · '+circuits[cupIds[heat+1]].name
 }
