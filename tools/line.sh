@@ -40,7 +40,7 @@ browser Digit2:.13 Enter:.13 ArrowUp+KeyW:4 \
  :2 'assert=$("photoResult").innerText.includes("22 ms")&&$("over-detail").innerText.includes("+22 ms")' \
  KeyC:.16 'assert=$("filmResult").innerText.includes("+22 ms")' :.1 Enter:.13 ArrowUp+KeyW:3 \
  '=splitFinish(41.5249,41.8151);cars.slice(2).forEach(p=>p.s-=50*p.i);true' :.17 \
- 'assert=$("finishCall").innerText.includes("300 ms")&&$("over-detail").textContent.includes("+300 ms")' \
+ 'assert=$("finishCall").innerText.includes("290 ms")&&$("over-detail").textContent.includes("+290 ms")' \
  :2 Enter:.13 ArrowUp+KeyW:3 '=splitFinish(39.34101,39.34132);true' :.16 \
  'assert=$("finishCall").innerText.includes("0.31 ms")&&$("over-detail").textContent.includes("39.34101")&&$("over-detail").textContent.includes("39.34132")' .work/finishMicro \
  :2 'assert=$("photoResult").innerText.includes("0.31 ms")' .work/boardMicro

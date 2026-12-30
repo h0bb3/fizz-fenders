@@ -75,6 +75,10 @@ function trialReset(){
  }
  trialMenu();chaseMenu();cupMenu()
 }
+function trialGap(stamp,previous){
+ if(stamp===previous)return 'MATCH'
+ return stamp<previous?resultGap(previous,stamp).replace('+','−'):resultGap(stamp,previous)
+}
 function trialStep(dt){
  const p=player
  if(recording.length<=time*15&&recording.length<2700){
@@ -87,7 +91,7 @@ function trialStep(dt){
   const before=bottle?.splits?.[splitTimes.length]
   const stamp=crossedAt(from,p.s,lengthM*(splitTimes.length+1)/3,dt)
   splitTimes.push(stamp)
-  const split=Number.isFinite(before)?(abs(stamp-before)<.1?timeGap(stamp-before):(stamp>before?'+':'')+(stamp-before).toFixed(2)+' s'):formatScore(stamp)
+  const split=Number.isFinite(before)?trialGap(stamp,before):formatScore(stamp)
   alertHUD(p,'S'+splitTimes.length+'  '+split,1.04)
  }
  collectLine()
@@ -98,7 +102,7 @@ function trialStep(dt){
  const other=readBottle(zone)
  if(other&&(!bottle||other.time<bottle.time))bottles[zone]=bottle=other
  const goal=!bottle?trialTarget():null
- const improved=!p.assisted&&(!bottle||time<bottle.time),change=bottle?time-bottle.time:null
+ const improved=!p.assisted&&(!bottle||time<bottle.time),change=bottle?trialGap(time,bottle.time):null
  if(improved&&time<180){
   bottles[zone]=bottle={time,id:p.id,model:p.model,samples:recording,splits:splitTimes}
   if(!FIXED_SEED)saved.set(recordKey('bottle',zone),bottle)
@@ -106,7 +110,7 @@ function trialStep(dt){
  p.x=p.air=p.slide=p.pulse=p.jet=p.boost=p.turn=p.drift=p.surf=p.land=p.hop=p.kick=p.braking=p.pressure=0
  shake=wakes.length=pool.length=0
  sound(688,.56,'triangle',improved?1440:427)
- endRound(improved,{title:improved?'NEW TIME!':'TIME TRIAL',detail:formatScore(time,3)+(change===null?'':'   •   '+(change===0?'MATCH':abs(change)<.1?timeGap(change):(change>0?'+':'')+change.toFixed(2)+' s'))})
+ endRound(improved,{title:improved?'NEW TIME!':'TIME TRIAL',detail:formatScore(time,3)+(change===null?'':'   •   '+change)})
  $('over-best').textContent=p.assisted?'CPU assisted · No ghost saved':time>=180?'Capture limit 3 minutes':improved?(goal?(time<=goal?'Target beaten!':'Target '+formatScore(goal))+' · ':'')+'Ghost bottled!':'Best   '+formatScore(bottle.time)
 }
 function playback(showGhost){

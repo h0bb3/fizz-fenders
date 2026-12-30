@@ -108,7 +108,10 @@ function screenInput(code){
  carChoice[0]=modelID;reset();cue('select',cars[slot>0?slot:0]);sound(503,.12,'triangle',870);return true
 }
 function popBoost(p,amount){
- p.boost=max(amount,p.boost);p.v=max(p.v,min(p.v+10,66*raceClass().pace));p.pops++;p.kick=.33
+ const chassis=controlled(p)?p.vehicle:null
+ p.boost=max(amount,p.boost)
+ p.v=max(p.v,min(p.v+(chassis?.kick??10),((chassis?.peak??65)+1)*raceClass().pace))
+ p.pops++;p.kick=.33
  if(p.human){sound(153,.29,'sine',687);noise(.47,.15,1800);shake=.07}
 }
 function canLink(p,ahead){
@@ -174,8 +177,7 @@ function human(p,t,dt){
   }
   p.pressure=p.drift=p.counter=0
  }
- const gearing=(p.vehicle.speed-46.3)*.86
- const drive=(p.jet?74+gearing:p.boost?65+gearing:p.surf?57:p.vehicle.speed)*raceClass().pace
+ const drive=(p.jet?p.vehicle.peak+9:p.boost?p.vehicle.peak:p.surf?57:p.vehicle.speed)*raceClass().pace
  const gravity=clamp(-t.f.y*9.5,-4.5,5)
  // Unbalanced cornering load scrubs speed at the front tyres. A tap into
  // the turn, a drift, or leaving the bend frees them immediately.
@@ -191,10 +193,15 @@ function human(p,t,dt){
  if(brake){p.v=max(0,p.v-dt*(12+35*brake));p.boost=p.jet=p.surf=0}
  else if(gas||p.boost||p.surf){
   if(p.v<top){
-   const accel=p.boost?34+p.vehicle.accel:p.surf?40:p.vehicle.accel*raceClass().pace+gravity
+   const accel=p.boost?p.vehicle.thrust:p.surf?40:p.vehicle.accel*raceClass().pace+gravity
    p.v=min(top,p.v+(p.scrape?0:dt*pedal)*(accel+28*tow))
   }
-  else p.v=max(top,p.v-dt*(19+8*slip))
+  else{
+   // The Dart keeps its launch speed longer. Chunk needs a long
+   // straight to wind up, and sheds boost speed faster at the exit.
+   const decel=p.v>p.vehicle.speed*raceClass().pace?p.vehicle.falloff:19
+   p.v=max(top,p.v-dt*(decel+8*slip))
+  }
  }else p.v=max(0,p.v-dt*(12-gravity))
  // The tyres load up with speed. Leave the steering alone in a bend
  // and the kart runs wide. A loaded drift keeps its familiar line.
@@ -202,7 +209,7 @@ function human(p,t,dt){
  const force=p.drift?263:p.jet?206:348
  const push=clamp(t.k*force,-9,9)*clamp((p.v/44)**1.39,0,1.48)
  const turnRate=p.vehicle.turnRate*(brake?mix(1.18,1.32,brake):1.18)
- const effort=p.drift?p.turn*4.68+p.drift*2.35:p.turn*turnRate
+ const effort=p.drift?p.turn*p.vehicle.driftRate+p.drift*2.35:p.turn*turnRate
  const flying=clamp(min(p.air,glideSeconds()-p.air)*7)
  let lateral=mix(effort-push,p.turn*11-push*.24,flying)*clamp(p.v/15)
  // Keep room for a deeper tap on the inside. On a bank the load is
@@ -215,7 +222,7 @@ function human(p,t,dt){
  if(tow)lateral=mix(lateral,p.turn*7-p.x*.75,tow)
  if(away)lateral=steer*max(lateral*steer,abs(turn)*7.4)
  if(p.scrape)lateral=-p.side*max(-p.side*lateral,8.5)
- const response=away?21:p.drift?(p.counter?10:6.7):p.vehicle.grip
+ const response=away?21:p.drift?(p.counter?10:p.vehicle.driftGrip):p.vehicle.grip
  p.vx=ease(p.vx,lateral,dt*response)
 }
 function hitWall(p){
@@ -376,27 +383,23 @@ function crossedAt(from,to,mark,dt){
 // A single clock for the finish board, seat tickets and both films.
 // Two cars closer than a millisecond get two extra hundredths of a ms.
 function finishDigits(order=sortedCars()){
- let digits=2
  for(let i=1;i<order.length;i++){
   if(!order[i].finish)break
   const gap=order[i].finish-order[i-1].finish
   if(gap<.001)return 5
-  if(gap<.1)digits=3
  }
- return digits
+ return 3
 }
-function resultGap(later,earlier,digits){
+function resultGap(later,earlier,digits=3){
  const scale=10**digits
  const shown=Math.round(later*scale)-Math.round(earlier*scale)
- if(!shown)return timeGap(later-earlier)
+ if(!shown){
+  const gap=later-earlier
+  if(!gap)return 'EVEN'
+  return gap<.000005?'+<0.01 ms':'+'+(gap*1000).toFixed(2)+' ms'
+ }
  // Every photo finish is in milliseconds. Use seconds for wider gaps.
  return later-earlier<.36?'+'+(shown*1000/scale).toFixed(max(0,digits-3))+' ms':'+'+(shown/scale).toFixed(digits)+' s'
-}
-function timeGap(seconds){
- const t=abs(seconds),sign=seconds<0?'−':'+'
- if(!t)return 'EVEN'
- if(t<.001)return sign+(t<.000005?'<0.01':(t*1000).toFixed(2))+' ms'
- return sign+(t<.1?Math.round(t*1000)+' ms':t.toFixed(2))
 }
 function update(dt){
  for(let p of cars)p.noticeTime-=dt
@@ -503,7 +506,7 @@ function standings(){
   let label=escapeHTML(roster[p.id].name)
   const viewer=p.human&&(seats===1?'YOU':'P'+(p.i+1))
   const gap=chase?p.takes+(p.takes===1?' grab':' grabs'):p.finish&&first.finish&&i?resultGap(p.finish,first.finish,digits):''
-  const value=chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish,digits):'DNF'
+  const value=chase?p.kept.toFixed(3)+' s':p.finish?formatScore(p.finish,digits):'DNF'
   return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+label+'</span>'+
    (viewer?'<small>'+viewer+'</small>':'')+'<em>'+gap+'</em><span>'+value+'</span></div>'
  }).join('')+'</div>'

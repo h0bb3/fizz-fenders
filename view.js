@@ -152,6 +152,14 @@ function build(){
 function resetView(){
  $('board').replaceChildren()
  for(let p of cars){p.camX=p.x;p.fov=60}pool.length=marks.length=0
+ // Split-screen controls already live under each kart. Use this
+ // space to explain what the different chassis are good at.
+ const split=seats>1
+ $('pick').classList.toggle('traits',split)
+ if(split){
+  $('pick').innerHTML=vehicles.map(v=>'<span>'+escapeHTML(v.name)+'<b>'+escapeHTML(v.trait||v.tag)+'</b></span>').join('')
+  return
+ }
  $('pick').innerHTML='<div><kbd>←</kbd> <strong>'+escapeHTML(roster[driverID].name)+'</strong> <kbd>→</kbd></div><div><kbd>V</kbd> '+vehicles[modelID].name+'<small>'+vehicles[modelID].tag+'</small></div>'
  $('pick').firstChild.onclick=()=>screenInput('ArrowRight')
  $('pick').lastChild.onclick=()=>screenInput('KeyV')
@@ -483,8 +491,11 @@ const learned=[false,false,false,false]
 function driftGauge(p,el,cue){
  if(p.driftPops)learned[p.i]=true
  const first=!learned[p.i]&&p.s>=22&&p.s<158&&p.v>19&&!p.spin&&!lookingBack(p)
- if(!p.drift&&!first){markup(el,'');return}
- let message=cue
+ if(!p.drift&&!first){
+  if(el.firstChild){markup(el,'');el.classList.remove('linkLeft','linkRight')}
+  return
+ }
+ let message=cue,link=0
  const right=(p.drift||circuits[zone].firstTurn)>0
  const key=phones[p.i]?'DRIFT':gamepads[p.i]?'X':['SPACE','SHIFT','U','NUM 0'][p.i]
  const tap=phones[p.i]||gamepads[p.i]?(right?'→':'←'):['←→','AD','JL','46'][p.i][+right]
@@ -492,8 +503,9 @@ function driftGauge(p,el,cue){
  if(!p.drift)message=tip
  else if(!message){
   const bend=track(p.s+5).k
-  const link=canLink(p,.36)
-  if(link)message=p.drift===1?'← LINK OR RELEASE':'LINK OR RELEASE →'
+  // A held counter takes .23 s to switch, then checks .23 s ahead.
+  if(!lookingBack(p)&&canLink(p,.46))link=-p.drift
+  if(link)message=link<0?'STEER LEFT TO LINK':'STEER RIGHT TO LINK'
   else if(p.pressure===1)message='MAX FIZZ! RELEASE'
   else if(p.pressure>=.38)message=learned[p.i]?'RELEASE TO POP':'HOLD FOR GOLD'
   else if(!p.air&&p.drift*bend<-.004)message=bend<0?'SWING LEFT ←':'SWING RIGHT →'
@@ -501,6 +513,8 @@ function driftGauge(p,el,cue){
  }
  markup(el,'<label></label><div><i></i></div>')
  setText(el.firstChild,message)
+ el.classList.toggle('linkLeft',link<0)
+ el.classList.toggle('linkRight',link>0)
  const bar=el.lastChild.firstChild
  el.classList.toggle('teach',message===tip||message.startsWith('SWING'))
  bar.style.width=p.pressure*100+'%'
@@ -518,7 +532,7 @@ function hud(p,$){
  if(!trial)markup($('place'),rank+'<small>'+ordinal(rank).slice(1)+'</small>')
  $('heatName').hidden=!cup||time>1.3
  if(!$('heatName').hidden)setText($('heatName'),circuits[zone].name.toUpperCase())
- if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+cupIds.length:trial?bottle?'TIME TRIAL':'BEAT '+formatScore(trialTarget()):'LAP '+p.lap+' / '+laps)
+ if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+cupIds.length:trial?'LAP 1 / 1 · BEAT '+formatScore(bottle?.time??trialTarget()):'LAP '+p.lap+' / '+laps)
  if(trial){
   markup($('place'),bottle?'<small>'+((p.s-ghostS)>=0?'+':'')+Math.round(p.s-ghostS)+' M</small>':'')
  }
@@ -615,7 +629,7 @@ function liveBoard(){
    p.finish?'FINISHED':p.item?items[p.item].short.toUpperCase():p.boost?'BOOST':''
   setText(status,badge)
   if(status.dataset.badge!==badge)status.dataset.badge=badge
-  setText(row.lastChild,chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish):Math.ceil(finishLine-p.s)+' m left')
+  setText(row.lastChild,chase?p.kept.toFixed(3)+' s':p.finish?formatScore(p.finish):Math.ceil(finishLine-p.s)+' m left')
  }
 }
 function draw(dt){

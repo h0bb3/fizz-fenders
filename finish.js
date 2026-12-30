@@ -51,7 +51,7 @@ function announceLine(){
  shot.querySelector('strong').textContent=close&&!chase?'PHOTO FINISH'+(margin?'  ·  '+margin:''):label
  shot.querySelector('footer').innerHTML=cars.slice(0,seats).map(p=>{
   const rank=ordinal(1+order.indexOf(p))
-  const value=trial?formatScore(time,3):chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish,digits):'DNF'
+  const value=trial?formatScore(time,3):chase?p.kept.toFixed(3)+' s':p.finish?formatScore(p.finish,digits):'DNF'
   return '<div>'+portraits[p.id]+'<span>'+(seats>1?'P'+(p.i+1):escapeHTML(roster[p.id].name))+'</span><b>'+(trial?'TIME':rank)+'</b><i>'+value+'</i></div>'
  }).join('')
  shot.hidden=false

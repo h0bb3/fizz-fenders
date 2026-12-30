@@ -11,11 +11,11 @@ Shake your can in a drift, pop the tab for speed and surf the fizz of the friend
 3. Pick up a can. Match the symbol over a kart to your drink. Check the portrait and verb, then fire with **X**. Get closer to change targets.
 4. Red warning? Save your pop. Release a charged drift just before the warning runs out to block the attack.
 
-In an S-bend, keep holding drift and switch steering at the link arrow. In the air, steer for the gold pull tab.
+In an S-bend, keep holding drift and steer with the yellow arrow to link the turns. In the air, steer for the gold pull tab.
 
 ## Garage
 
-Pick Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo with **← →**. Press **V** to change karts. Pop Rocket is the all-rounder, Chunk GT is heavy and fastest on the straight, and Seltzer Dart launches and turns quickest.
+Pick Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo with **← →**. Press **V** to change karts. Pop Rocket balances launch and speed. Give Chunk GT room to build speed and start its wider slide early. Seltzer Dart turns sharply and gets most of its boost the moment you pop.
 
 **Z** changes speed and rival skill together. Try **Easy Pop**, **Full Fizz** (default) or **Geyser**. **Tab** changes course outside the cup. Press a mode key again to return to Race.
 
@@ -58,7 +58,7 @@ Keep the code private. The website pairs phones via Cloudflare and [Kart Link](l
 
 ## Seven drinks
 
-Lap two changes the flavours. The back of the pack gets stronger attacks and the leader gets more defence. In Cap Chase the targeting favours the carrier.
+Lap two changes the flavours. The back of the pack gets stronger attacks and the leader gets more defence. In Cap Chase the targeting favours the carrier. When **Block + Boost** appears, use your drink for a short boost and 1.45 seconds of protection or wait for a target.
 
 | Drink | What to do |
 | --- | --- |

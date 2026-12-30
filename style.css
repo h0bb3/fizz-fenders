@@ -308,3 +308,15 @@ h2{font-size:5vw;color:var(--sun)}
 #over:has(.cupRanks)>div{font-size:min(1.48vw,2.32vh);padding-block:2vh}
 #over:has(.cupRanks) #over-title{font-size:min(4.5vw,7.2vh)}
 #over:has(.cupRanks) #over-detail{margin-top:.65em}
+
+/* Only the tags on the grid carry controls in a shared garage. */
+#pick.traits span{flex:1;background:var(--ink);border-radius:.5em;box-shadow:0 .2em #09092569;padding:.46em .25em;font:1.28em Lilita;white-space:nowrap}
+#pick.traits b{display:block;color:var(--lime);font:.75em Barlow;letter-spacing:.035em;text-transform:uppercase}
+#garage kbd.choice{pointer-events:auto;cursor:pointer}
+#garage kbd.choice:hover{background:var(--sun)}
+/* Point at the side to steer, with a solid silhouette against the road. */
+[data-field="charge"]:is(.linkLeft,.linkRight){color:var(--ink);background:var(--sun);box-shadow:0 0 0 .18em var(--ink);filter:drop-shadow(.06em .16em .08em var(--ink))}
+[data-field="charge"]:is(.linkLeft,.linkRight) label::before{content:"";position:absolute;top:50%;width:3.05em;height:3.7em;background:var(--sun);clip-path:polygon(0 28%,40% 28%,40% 0,100% 50%,40% 100%,40% 72%,0 72%)}
+[data-field="charge"]:is(.linkLeft,.linkRight) div{outline:.12em solid var(--ink)}
+[data-field="charge"].linkLeft label::before{right:104%;transform:translateY(-50%) scaleX(-1)}
+[data-field="charge"].linkRight label::before{left:104%;transform:translateY(-50%)}

@@ -1,5 +1,5 @@
 const NAME='fizz-fenders';
-function formatScore(v,precision=2){
+function formatScore(v,precision=3){
  const unit=10**precision,n=Math.round(v*unit)
  return Math.floor(n/(60*unit))+':'+((n%(60*unit))/unit).toFixed(precision).padStart(3+precision,'0')
 }

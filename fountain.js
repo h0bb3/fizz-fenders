@@ -212,17 +212,18 @@ function drinkHUD(p,$){
  marks.drink=aiming?2:id
  const counter=id===1&&hit
  const steal=chase&&aim===holder&&canStealQuake(p)
+ const fallback='BLOCK + BOOST'
  const verb=aiming?abs(aiming.x-p.x)<2.35?'LOCKED!':aiming.x>p.x?'AIM RIGHT →':'← AIM LEFT':
   counter?'COUNTER NOW':id===6&&count?'FREEZE ×'+count:
   aim?.reflect?'FLIP TOP!':aim?.guard?'GUARDED':aim?[null,steal?'STEAL':'SPIN','LINE UP','INFECT','REWIND','HOOK'][id]||'TARGET':
-  ['','SHIELD','AIM FOR RING','SHIELD','SHIELD','HOOK RAIL','SHIELD','RETURN A HIT'][id]||''
+  ['',fallback,'AIM FOR RING',fallback,fallback,'HOOK RAIL',fallback,'RETURN A HIT'][id]||''
  const name=aim?(aim.human?'P'+(aim.i+1):roster[aim.id].name.toUpperCase()):''
  const hint=verb+(aim&&fizzGap(p,aim)<0?' ↓':'')
  const stamp=id+hint+name+(aim?.id??'')
  if(reach.stamp!==stamp){
   reach.stamp=stamp
   reach.innerHTML=escapeHTML(hint)+(aim?portraits[aim.id]+'<strong>'+escapeHTML(name)+'</strong>':'')+
-   (id===3&&aim?'<small>SPREADS ON BUMPS</small>':'')
+   (verb===fallback?'<small>NO TARGET · 1.45 s GUARD</small>':id===3&&aim?'<small>SPREADS ON BUMPS</small>':'')
  }
  const status=p.stuck?'still':p.rewind?'rewinding':p.hic?'hic':p.drag?'dragged':''
  if(overlay.dataset.effect!==status)overlay.dataset.effect=status
