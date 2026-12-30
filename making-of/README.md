@@ -258,6 +258,9 @@ Who does what, from 17:40 on 30 December:
 | 19:24 | The owner has listened: "I would say mix A and B", the old records and the pit band, and the music louder. The answer reaches the producer a quarter of an hour late again, found in the task's notes. |
 | 19:36 | All three critics are in: 7, 8, 8. The goal was 7. |
 | 19:40 | Cap Chase gets a home: Twist-Off, a figure of eight at night, 807 metres, three laps to a round. Where the two roads cross, the upper one leaps the lower over a span of glass, "so you see through it who passes below". A giant gold bottle cap spins above the crossing like a coin. Highpour's glide is now 2.1 seconds over the stream. |
+| 19:47 | The sound is in the game, 23 minutes after the owner chose: 63 sounds in 1.7 MB. The old records play in the garage, on the title card and on the podium; the band plays the races and changes gear for the last lap, "on a bar line after a snare roll, faster and a tone higher". Each of four karts has its own place between the speakers and its own instrument for the drift signal: xylophone, banjo, clarinet or bell. The sound builder's own caveat goes to the owner with the link: "Nobody has listened to the finished mix." |
+| 19:50 | The garage shows every seat's driver and kart, where it used to show player one and a line of text. Each pick says hello: "Nubbs tips his boater, Jo turns round from the back and waves." A driver dances while its phone is ready. |
+| 19:55 | The critics' tall heads: the artist builds a head that turns to tinted glass in its own player's view when it hides a can or a bend, and leaves it switched off. Looks are the owner's to decide, so he gets a before-and-after and a link. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -270,6 +273,10 @@ Who does what, from 17:40 on 30 December:
 ![The drinks, acted: Hic-Hop, Rewind Root, Bendy Straw (thrown and caught), Still Soda, and the podium for six](media/build/drinks-acted.jpg)
 
 ![Highpour Falls, second layout: the road dives through the stream it flew over](media/build/highpour-falls-ahead.jpg)
+
+![The garage with four seats, above the code for the phones](media/build/garage-four.jpg)
+
+![The glass heads as proposed: today on the left, the proposal on the right](media/build/glass-heads.jpg)
 
 ![Twist-Off, the ring made for Cap Chase](media/build/twist-off-overview.jpg)
 
