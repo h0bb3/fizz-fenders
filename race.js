@@ -60,7 +60,7 @@ function reset(){
   const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
   Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7][i]:-9,x:seats===1?[0,-4,1,5.2][i]:[-2.08,2.08,-6.27,6.27][i],
-   notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
+   notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
    contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
   if(p.kart)p.obj.remove(p.kart.rig)
@@ -75,6 +75,10 @@ function screenInput(code){
  if(code==='Tab'&&!cup){selected=(selected+1)%circuits.length;reset();sound(473,.12,'triangle',721);return true}
  const id=modes.findIndex(m=>m.key===code)
  if(id>0){selectMode(modeId===id?0:id);return true}
+ if(code==='KeyZ'){
+  classId=(classId+1)%fizzClasses.length
+  reset();sound(300+classId*110,.17,'triangle',570+classId*200);return true
+ }
  if(/^Digit[1-4]$/.test(code)){chooseSeats(+code[5]);return true}
  if(seats>1){
   const guest=bindings.findIndex((keys,i)=>i>0&&i<seats&&(code===keys[2]||code===keys[3]))
@@ -88,7 +92,7 @@ function screenInput(code){
  carChoice[0]=modelID;reset();sound(503,.12,'triangle',870);return true
 }
 function popBoost(p,amount){
- p.boost=max(amount,p.boost);p.v=max(p.v,min(p.v+10,66));p.pops++;p.kick=.33
+ p.boost=max(amount,p.boost);p.v=max(p.v,min(p.v+10,66*raceClass().pace));p.pops++;p.kick=.33
  if(p.human){sound(153,.29,'sine',687);noise(.47,.15,1800);shake=.07}
 }
 function canLink(p,ahead){
@@ -144,14 +148,14 @@ function human(p,t,dt){
   }
   p.pressure=p.drift=p.counter=0
  }
- const drive=p.jet?74:p.boost?65:p.surf?57:p.vehicle.speed
+ const drive=(p.jet?74:p.boost?65:p.surf?57:p.vehicle.speed)*raceClass().pace
  const gravity=clamp(-t.f.y*9.5,-4.5,5)
- let top=p.scrape?drive*.86:drive+gravity
+ let top=(drive+gravity)*(1-.32*p.grind)
  if(chase)top=chaseSpeed(p,top)
  if(brake){p.v=max(0,p.v-dt*47);p.boost=p.jet=p.surf=0}
  else if(gas||p.boost||p.surf){
-  if(p.v<top)p.v=min(top,p.v+dt*(p.boost?57:p.surf?40:p.vehicle.accel+gravity))
-  else p.v=max(top,p.v-dt*(p.scrape?45:19))
+  if(p.v<top)p.v=min(top,p.v+dt*(p.boost?57:p.surf?40:p.vehicle.accel*raceClass().pace+gravity))
+  else p.v=max(top,p.v-dt*(p.grind>.12?49:19))
  }else p.v=max(0,p.v-dt*(12-gravity))
  const grip=p.vehicle.grip
  const push=clamp(t.k*263,-7.7,7.7)*clamp((p.v/44)**1.39,0,1.48)
@@ -171,20 +175,24 @@ function human(p,t,dt){
  }
  const response=p.drift?(p.counter?10:6.7):grip
  p.vx=ease(p.vx,lateral,dt*response)
+ // Leaning on a rail builds friction. Steering back into clear road unloads it.
+ const riding=abs(p.x)>7.18&&p.x*(effort-push)>0&&!p.air&&p.v>7
+ p.grind=clamp(p.grind+dt*(riding?(p.turn*p.x>1?1.35:.31):-2.7))
+ if(p.grind>.38&&!p.scrape)p.pressure=max(0,p.pressure-1.6*dt)
 }
 function hitWall(p){
  const d=Math.sign(p.x)
  const normalSpeed=abs(p.vx)
  p.x=d*limit
- p.side=d;p.scrape=.30
+ p.side=d;p.scrape=.22
  if(!p.wall){
   // Fenders knock the kart clear. A glancing scrape costs less than going in square.
-  const severity=clamp(normalSpeed/6)
-  p.v*=1-(.087+.15*severity)*p.vehicle.scrub
-  p.vx=-d*(7+2*severity)
-  p.x-=d*.29
-  p.pressure*=.56
-  p.boost*=.54;p.jet*=.54
+  const severity=clamp((normalSpeed-1)/5)**1.55
+  p.v*=1-(.014+.14*severity+.07*p.grind)*p.vehicle.scrub
+  p.vx=-d*(5.15+3.45*severity)
+  p.x-=d*.19
+  p.pressure*=.94-.4*severity
+  p.boost*=.96-.42*severity;p.jet*=.96-.42*severity
   burst(p,gold,9)
   if(p.human){shake=.055+.052*severity;noise(.18,.22,740)}
  }else p.vx=0
@@ -196,7 +204,8 @@ function cpu(p,t,dt){
  p.next-=dt
  const gap=Math.max(...cars.slice(0,seats).map(o=>o.s))-p.s
  const hunter=p.i===1,cutter=p.i===2
- const anticipation=track(p.s+11)
+ const {pace,skill}=raceClass()
+ const anticipation=track(p.s+11*pace)
  const bend=t.k*.5+anticipation.k*.5
  let target=clamp((cutter?2.45:4.15)*sin(.015*p.s+p.i*2.7)+bend*(cutter?242:hunter?100:-70),-6.4,6.4)
  const toTab=tabS-mod(p.s,lengthM)
@@ -207,10 +216,10 @@ function cpu(p,t,dt){
  }
  if(chase)target=chaseLine(p,target)
  const targetV=clamp((target-p.x)*2.1,-8.4,8.4)
- p.vx=ease(p.vx,targetV,dt*5)
+ p.vx=ease(p.vx,targetV,dt*(5+skill))
  p.turn=ease(p.turn,clamp(targetV/11+t.k*19,-1,1),dt*8)
  if(p.next<=0&&p.v>28){
-  p.next=(cutter?3.9:4.35)+raceRandom()*2.2-clamp(gap*.033,0,1.42)
+  p.next=(cutter?3.9:4.35)+raceRandom()*2.2-clamp(gap*.033,0,1.42)-skill*.69
   popBoost(p,.73+raceRandom()*.4+clamp(gap*.009,0,.4))
  }
  p.drift=abs(t.k)>.011&&p.next<1.38?Math.sign(t.k):0
@@ -218,10 +227,10 @@ function cpu(p,t,dt){
  const recover=clamp(gap*(gap<0?.14:.24),-10,[11,13,12,10][p.i])
  // The long race has a faster second gear when running well behind.
  const catchUp=laps===2&&!chase?clamp((gap-32)*.17,0,5.6):0
- const cruise=[44,43.6,46.8,42][p.i]+recover+catchUp-abs(t.k)*75
- let top=(p.jet?74:p.boost?65:p.surf?max(cruise,59):cruise)-t.f.y*9.5
+ const cruise=[44,43.6,46.8,42][p.i]+recover+catchUp-abs(t.k)*(75-16*skill)+skill*3.4
+ let top=(p.jet?74:p.boost?65:p.surf?max(cruise,59):cruise)*pace-t.f.y*9.5
  if(chase)top=chaseSpeed(p,top)
- p.v+=clamp(top-p.v,-dt*15,dt*(p.boost?55:19+p.i*1.7))
+ p.v+=clamp(top-p.v,-dt*15,dt*pace*(p.boost?55:19+p.i*1.7+skill*1.8))
 }
 function tickCar(p,dt){
  for(let k of ['deflect','guard','kick','boost','surf','spin','wall','scrape','bump','hop','air','land','pulse','jet'])p[k]=max(0,p[k]-dt)

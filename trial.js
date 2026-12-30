@@ -1,19 +1,28 @@
 // Bottle a run at 15 samples per second. The ghost is cosmetic and can't tow you.
 let trial=false,recording=[],ghost=null,ghostS=0,ghostTime=0
-function recordKey(key,i){return i?key+'-'+i:key}
+function recordKey(key,i){return (i?key+'-'+i:key)+(classId===1?'':'-class'+classId)}
 function readRecord(key,i){return FIXED_SEED?null:saved.get(recordKey(key,i),null)}
-const winRecords=circuits.map((_,i)=>{
- const t=readRecord('best',i)
- return Number.isFinite(t)&&t>0?t:null
-})
-const bottles=circuits.map((_,i)=>{
- const b=readRecord('bottle',i)
- if(b?.model==null&&typeof b?.fat==='boolean')b.model=+b.fat
- if(!Number.isInteger(b?.id)||b.id<0||b.id>=roster.length||!Number.isInteger(b.model)||!vehicles[b.model]||!Number.isFinite(b.time)||b.time<=0)return null
- if(!Array.isArray(b.samples)||!b.samples.length||b.samples.length>2700||
-    !b.samples.every(row=>Array.isArray(row)&&row.length===6&&row.every(Number.isFinite)))return null
- return b
-})
+let winRecords,bottles
+const classRecords=[]
+function loadRecords(){
+ if(!classRecords[classId]){
+  winRecords=circuits.map((_,i)=>{
+   const t=readRecord('best',i)
+   return Number.isFinite(t)&&t>0?t:null
+  })
+  bottles=circuits.map((_,i)=>{
+   const b=readRecord('bottle',i)
+   if(b?.model==null&&typeof b?.fat==='boolean')b.model=+b.fat
+   if(!Number.isInteger(b?.id)||b.id<0||b.id>=roster.length||!Number.isInteger(b.model)||!vehicles[b.model]||!Number.isFinite(b.time)||b.time<=0)return null
+   if(!Array.isArray(b.samples)||!b.samples.length||b.samples.length>2700||
+      !b.samples.every(row=>Array.isArray(row)&&row.length===6&&row.every(Number.isFinite)))return null
+   return b
+  })
+  classRecords[classId]={winRecords,bottles}
+ }else{
+  ;({winRecords,bottles}=classRecords[classId])
+ }
+}
 let bottle,splitTimes=[]
 const ghostPaint=new T.MeshPhongMaterial({transparent:true,opacity:.58,color:0x43f2fa,specular:0xffffff,shininess:54,depthWrite:true})
 // A kart of its own, straight from the garage: its driver acts out the bottled run.
@@ -38,6 +47,7 @@ function trialMenu(){
  $('go').innerHTML='<kbd>ENTER</kbd> '+(trial?'GO':'RACE')+' <em>❯❯</em>'
 }
 function trialReset(){
+ loadRecords()
  recording=[];splitTimes=[];ghostS=-12
  best=winRecords[zone]
  $('best').textContent=best===null?'—':formatScore(best)

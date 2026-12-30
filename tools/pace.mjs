@@ -11,6 +11,7 @@ const scenario=new Function('strategy','seed','heavy','trace',[
  source('tracks.js'),
  source('modes.js'),
  source('items.js'),
+ source('classes.js'),
  source('bay.js').split('function post(')[0],
  `if(process.env.ZONE){zone=+process.env.ZONE;({frames,lengthM,diveIn,diveOut,jumpS}=plotCircuit(circuits[zone]))}`,
  source('chase.js'),source('race.js'),
@@ -18,6 +19,7 @@ const scenario=new Function('strategy','seed','heavy','trace',[
 const FIXED_SEED=true,launchParam=()=>seed
 const $=()=>({}),portraits=[],pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
 const noop=()=>{},cup=false,cupReset=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
+classId=Number(process.env.CLASS??1)
 chase=!!process.env.CHASE;modeId=chase?2:0
 if(process.env.ZONE){
  laps=1;finishLine=lengthM

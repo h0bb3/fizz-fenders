@@ -178,3 +178,11 @@ h2{font-size:5vw;color:var(--sun)}
 #graphicsHelp p{max-width:31em;line-height:1.28}
 /* Give Q a distinct tail at couch distance. */
 #rematch kbd:last-child,#paused .garageKey{font-family:Arial,sans-serif;font-weight:900}
+#fizzClass{display:inline-flex;align-items:center;gap:.45em;font-size:1.48em;padding:.57em .8em;border-radius:.54em;box-shadow:0 .24em #08072670;vertical-align:middle;transform:skew(-7deg);background:var(--ink);margin-right:.67em}
+#fizzClass kbd{background:var(--lime)}
+#fizzClass span{display:inline-flex;align-items:end;gap:.13em}
+#fizzClass i{display:block;width:.26em;height:.52em;border-radius:.1em;background:#47476f}
+#fizzClass i:nth-child(2){height:.8em}
+#fizzClass i:last-child{height:1.08em}
+#fizzClass i.lit{background:var(--sun)}
+#go{vertical-align:middle}

@@ -9,6 +9,7 @@ const bindings=[
 ]
 const rearKeys=['KeyC','KeyF','KeyY','Numpad1']
 ACTIONS.rear=rearKeys
+ACTIONS.class=['KeyZ']
 ACTIONS.modes=modes.map(m=>m.key).filter(Boolean)
 ACTIONS.party=bindings.flat().concat(['Digit1','Digit2','Digit3','Digit4','KeyB','KeyN','KeyH'])
 const controls=['up','down','left','right','drift','fire']
@@ -58,6 +59,7 @@ function chooseSeats(n){
 }
 const soloGuide=$('guide').innerHTML
 function partyMenu(){
+ classMenu()
  $('party').innerHTML=seats===1?'<kbd>2 – 4</kbd> Split screen':'<kbd>1 – 4</kbd> Players &nbsp; / &nbsp; '+seats+' racing'
  $('party').title='Press A on a gamepad to join'
  $('party').onclick=()=>chooseSeats(seats===1?2:1)
