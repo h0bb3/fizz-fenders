@@ -33,7 +33,9 @@ browser KeyP:.1 Enter:.1 KeyM:.1 '=heat=cupIds.length-1;switchCircuit(cupIds[hea
  'assert=playing[0].line.act==="lift"&&prize.visible&&prize.scale.x===.91' .work/champion
 HASH='#seed=5&podium=0' browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :1.5 'assert=state==="over"&&!raised&&cars[hero].obj.visible'
 # The drivers act the drinks, victim and culprit, by the same rules that hit them. Hold a hiccup,
-# a pull and a freeze long enough to be seen, and keep hold of the straw while it pulls.
+# a pull and a freeze long enough to be seen, and keep hold of the straw while it pulls. Whoever is
+# aimed at gets the nerves unless a shield is up. The thrower of a Still Soda gets corners round the
+# rival and one snapshot of each who was caught, and nobody else sees them.
 nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 \
  '=const victim=cars[1],plays=p=>acting(p,false,false,0);function serve(id){
  reset();countdown=0;botReady=Infinity;for(const p of cars){p.s=40-p.i*15;p.x=p.vx=0;p.v=44;p.safe=p.i>1?10:0}
@@ -45,7 +47,12 @@ nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  ArrowUp+KeyW:1.2 'assert=player.straw===victim&&plays(victim).yank===.65&&plays(player).rope' \
  'assert=player.fx.straw.tube.geometry.attributes.position.array.every(Number.isFinite)' \
  ArrowUp+KeyW:1 'assert=!plays(player).rope&&!plays(victim).yank' \
- '=serve(6)' ArrowUp+KeyW+KeyX:1.25 'assert=victim.stuck&&plays(victim).still&&!plays(player).still' ArrowUp+KeyW:.7 'assert=!plays(victim).still' \
+ '=serve(6);window.count=q=>document.querySelectorAll(q).length;true' ArrowUp+KeyW+KeyX:.3 \
+ 'assert=plays(victim).alarm>.3&&!plays(player).alarm&&count(".finder:not([hidden])")===1&&!count(".finder.click")&&!count(".roll figure")' \
+ 'assert=(()=>{victim.guard=9;const cool=plays(victim).alarm;victim.guard=0;return cool===0})()' \
+ ArrowUp+KeyW+KeyX:.95 'assert=victim.stuck&&plays(victim).still&&!plays(victim).alarm&&!plays(player).still' \
+ 'assert=count(".finder.click")===1&&count(".roll figure")===1&&document.querySelector(".roll figcaption").textContent===roster[victim.id].name&&huds[0]("hud").contains(document.querySelector(".roll"))' \
+ ArrowUp+KeyW:.7 'assert=!plays(victim).still' ArrowUp+KeyW:1.2 'assert=!count(".roll figure")&&!count(".finder")' \
  '=serve(5);time=25;player.s=finishLine-27;victim.s=finishLine-20
  player.x=-2;victim.x=2;fire(player);strike(victim)
  const filmActs=[],readAct=acting

@@ -238,3 +238,20 @@ h2{font-size:5vw;color:var(--sun)}
 #drinkList img{grid-row:span 2;width:2.48em;align-self:center}
 #drinkList b{color:var(--sun);font-size:1.08em}
 #closeTips{background:var(--pink);padding:.45em 1.15em;border-radius:.45em;transform:skew(-7deg);box-shadow:0 .15em #a50e4b}
+/* Still Soda, as the one who threw it sees it: viewfinder corners and a row of snapshots. */
+.snaps{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.finder,.finder:before{--w:max(3px,.3vw);--c:#fffdf2;background:linear-gradient(var(--c) 0 0) 0 0/26% var(--w),linear-gradient(var(--c) 0 0) 0 0/var(--w) 22%,linear-gradient(var(--c) 0 0) 0 100%/26% var(--w),linear-gradient(var(--c) 0 0) 0 100%/var(--w) 22%,linear-gradient(var(--c) 0 0) 100% 0/26% var(--w),linear-gradient(var(--c) 0 0) 100% 0/var(--w) 22%,linear-gradient(var(--c) 0 0) 100% 100%/26% var(--w),linear-gradient(var(--c) 0 0) 100% 100%/var(--w) 22%;background-repeat:no-repeat}
+.finder{position:absolute;aspect-ratio:.86;transform:translate(-50%,-50%);--w:max(5px,.5vw);--c:var(--ink);animation:focus .3s infinite alternate}
+.finder:before{content:'';position:absolute;inset:max(1px,.1vw)}
+.finder.click{animation:none}
+.finder.click:before{--c:#ffcf3a}
+.finder[hidden]{display:none}
+@keyframes focus{to{scale:.9}}
+.roll{position:absolute;top:2.5%;left:50%;transform:translateX(-50%);display:flex;gap:.5vw}
+.roll figure{margin:0;width:6.2vw;padding:.4vw .4vw .2vw;background:#fff6e0;border:.16vw solid var(--ink);box-shadow:0 .3vw .5vw #0006;rotate:var(--tilt);animation:snap 1.7s both}
+.roll canvas{display:block;width:100%}
+.roll figcaption{font:1vw/1.35 Barlow;font-weight:800;text-align:center;color:var(--ink);white-space:nowrap}
+.split .roll figure{width:4vw;padding:.25vw .25vw .1vw}
+.split .roll figcaption{font-size:.78vw}
+[data-field="incoming"]:not([hidden])~.snaps .roll{top:17%}
+@keyframes snap{0%{scale:1.7;opacity:0}16%,86%{scale:1;opacity:1;translate:0 0}100%{opacity:0;translate:0 60%}}

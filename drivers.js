@@ -33,6 +33,8 @@ function acting(p,title,film,kick){
   under:clamp((-p.obj.position.y-1.5)/3),back:!film&&!title&&lookingBack(p),bump:p.bump/.33,
   hiccups:!title&&p.hic>0,hic:!title&&p.hic>0&&p.hicJolt>0?max(.01,1-p.hicJolt/.22):0,
   yank:title?0:p.rewind>0||p.yanked>0?1:p.tethered>0?.65:p.drag>.05?.3:0,still:!title&&p.stuck>0,
+  // Whoever has a shield up in time stays cool.
+  alarm:!film&&!title&&p.threat&&p.guard<p.threat.left&&!beset?max(.01,p.threat.left/p.threat.total):0,alarmSide:p.threat?.from.x>p.x?-1:1,
   rope:!title&&!p.rewind?p.strawSide:0,gloat:live&&p.laugh>0&&!beset?1:0}
 }
 // Whoever is picked in the garage says hello, once. A phone that is ready has its driver dancing.
@@ -69,6 +71,7 @@ function clearSight(k,p,dt){
 }
 // Called before each view is drawn. p is the player who looks.
 function seeThrough(p,racing){
+ snapshots(p,racing)
  for(const o of cars)o.kart.pilot.toon?.veil(racing&&o===p?o.kart.pilot.glass||0:0)
 }
 function poseToon(k,p,dt,title,poseTime,kick){
