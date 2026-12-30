@@ -244,6 +244,18 @@ Who does what, from 17:40 on 30 December:
 | 18:28 | The fourth course is in the game: Highpour Falls, "a syrup-line climb, a glide over the stream", half an hour after its builder started. |
 | 18:29 | The sound builder's [listening page](listen/index.html) is live: sixteen moments of a race in three directions, side by side. Old records (a xylophone trio from 1920, a banjo from 1923), a pit band of its own tunes played on sampled instruments, and a soda band whose drum kit is cans and bottle caps. "Not checked: a real phone, Safari, and any human ear." The owner gets the page and the question. |
 | 18:33 | The review of the phone layer is in: 1 critical (fixed), 8 major, 13 minor. Among the majors: every visitor to the page takes one of 32 rooms without asking for phones; the winner's thumb, still on the gas, skips the results; one phone that is not ready blocks the start for everyone, silently. |
+| 18:30 | **The cartoons are in the game**, twelve minutes after the owner chose them: six drivers in ink and paint, a pen line round the karts, an iris that shuts on the driver before a race and a title card: "SPLASHCAP BAY · A CAPER IN TWO LAPS · STARRING PIP, WHO LOST A TOOTH AND BLAMES THE BRAKES". Four views cost 524 draw calls where the first cast cost 654. |
+| 18:39 | Every finding of the review is answered on main, 21 of 22 with a change, six minutes after the report. The reviewer starts its second look. |
+
+![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
+
+![A title card before the race](media/build/ink-card.jpg)
+
+![Four players, four views, the new cast](media/build/ink-four.jpg)
+
+![Highpour Falls from above: the tower, the glass it keeps filling, the bowl round it](media/build/highpour-overview.jpg)
+
+![The glide at Highpour Falls: the road ends and a stream of cherry soda falls across the gap](media/build/highpour-glide.jpg)
 
 ## Critique rounds
 
