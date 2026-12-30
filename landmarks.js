@@ -525,3 +525,138 @@ function twist(frame){
  })
 }
 sceneryBuilders.twist=twist
+// Midnight Pop, the last lap of the year. The road counts down from ten to the line, runs through the zero of 2027
+// and leaps the face of the midnight clock.
+function newyear(frame){
+ const cream=0xfff1d0,navy=0x1b1846,m=new T.Matrix4(),spot=new T.Object3D()
+ // Marquee bulbs: every other one is lit, and the pattern steps along.
+ const bulbs=texture(128,128,(c,w,h)=>{
+  c.fillStyle='#5a1038';c.fillRect(0,0,w,h)
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+   const on=(i+j)%2===0,glow=c.createRadialGradient(32+i*64,32+j*64,2,32+i*64,32+j*64,27)
+   glow.addColorStop(0,on?'#fffbe0':'#b8742a');glow.addColorStop(.55,on?'#ffd03e':'#7a3a2a');glow.addColorStop(1,'#5a103800')
+   c.fillStyle=glow;c.beginPath();c.arc(32+i*64,32+j*64,27,0,TAU);c.fill()
+  }
+ })
+ bulbs.wrapS=bulbs.wrapT=T.RepeatWrapping
+ const marquee=print(bulbs)
+ const lit=(g,x,y,z,w,h)=>{
+  const face=panel(g,marquee,x,y,z,w,h),uv=face.geometry.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/6.4,uv.getY(i)*h/6.4)
+  return face
+ }
+ // 2027 stands across the home straight in digits of seven strokes.
+ const sign=group(world),W=40,H=60,S=6.6,at=track(45).p,base=-4
+ const strokes={a:[0,H-S/2,W,S],g:[0,H/2,W,S],d:[0,S/2,W,S],f:[-(W-S)/2,H*.75,S,H/2],b:[(W-S)/2,H*.75,S,H/2],e:[-(W-S)/2,H*.25,S,H/2],c:[(W-S)/2,H*.25,S,H/2]}
+ for(const [i,shape] of ['abged','abcdef','abged','abc'].entries()){
+  const digit=group(sign,at.x+(i-1)*45,base,at.z)
+  for(const key of shape){
+   const [x,y,w,h]=strokes[key]
+   box(digit,navy,x,y,0,w,h,5)
+   lit(digit,x,y,2.56,w-.9,h-.9)
+  }
+ }
+ const greeting=billboard('HAPPY NEW YEAR','#ff275a','#fff9d5',1536,128)
+ box(sign,navy,at.x+22.5,base+H+7.4,at.z,153,13.6,3)
+ panel(sign,greeting,at.x+22.5,base+H+7.4,at.z+1.56,150,12.5)
+ for(const x of [-60,-22,22,60,105])box(sign,navy,at.x+x,base+H+.4,at.z,2,1.6,2)
+ bake(sign);thinFog(sign,.3)
+ // Ten gates count the last 200 m down to the line.
+ const numerals=print(texture(1280,512,(c,w,h)=>{
+  for(let n=1;n<=10;n++){
+   const x=(n-1)%5*256,y=Math.floor((n-1)/5)*256
+   c.fillStyle='#1b1846';c.fillRect(x,y,256,256)
+   c.fillStyle=n<4?'#ff275a':n<7?'#ffcc18':'#46ffe0'
+   for(let e=20;e<=236;e+=36)for(const [u,v] of [[e,20],[e,236],[20,e],[236,e]]){c.beginPath();c.arc(x+u,y+v,7,0,TAU);c.fill()}
+   c.font=(n===10?168:212)+'px Lilita, sans-serif';c.textAlign='center';c.textBaseline='middle'
+   c.lineWidth=14;c.strokeStyle='#0c0a26';c.strokeText(n,x+128,y+140);c.fillText(n,x+128,y+140)
+  }
+ }))
+ for(let n=1;n<=10;n++){
+  // The gates stand upright, also where the road still banks out of the last bend.
+  const here=track(lengthM-24-20*(n-1)),gate=group(frame,here.p.x,here.p.y,here.p.z),col=(n-1)%5,row=Math.floor((n-1)/5)
+  gate.rotation.y=Math.atan2(-here.f.x,-here.f.z)
+  for(const d of [-1,1]){
+   cyl(gate,n%2?0xff39c7:ice,d*12,2.2,0,.32,12.4,.32,8)
+   pod(gate,light([gold,0xff39c7,ice][(n+(d>0))%3]),d*12,9.6,0,1.25,1.55,1.25)
+  }
+  box(gate,navy,0,7.1,0,24.3,.6,.6)
+  box(gate,navy,0,10.9,-.12,8.4,7.6,.3)
+  const board=panel(gate,numerals,0,10.9,.06,8,7.2),uv=board.geometry.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(col+uv.getX(i))/5,1-(row+1-uv.getY(i))/2)
+ }
+ // The leap crosses the face of the midnight clock.
+ const [gapIn,gapOut]=roadGap(),mid=track((gapIn+gapOut)/2).p,top=mid.y-7,R=33
+ const tower=group(frame,mid.x,0,mid.z)
+ cyl(tower,navy,0,(top-4)/2-.4,0,R,top+4,R+4,44)
+ for(const [y,c] of [[top-1,gold],[top-7,0xff39c7],[top*.45,gold]])cyl(tower,c,0,y,0,R+.5+(top-y)*.1,1.3,R+.5+(top-y)*.1+.1,44)
+ for(let i=0;i<24;i++){const a=i*TAU/24;pod(tower,gold,cos(a)*(R+.4),top-.2,sin(a)*(R+.4),3.1,1.5,3.1)}
+ const face=mesh(world,new T.CircleGeometry(R-1.6,56),print(texture(512,512,(c,w,h)=>{
+  c.translate(w/2,h/2)
+  c.fillStyle='#fff1d0';c.beginPath();c.arc(0,0,256,0,TAU);c.fill()
+  c.strokeStyle='#ffcc18';c.lineWidth=16;c.beginPath();c.arc(0,0,244,0,TAU);c.stroke()
+  for(let i=0;i<60;i++){c.save();c.rotate(i*TAU/60);c.fillStyle=i%5?'#1b184688':'#1b1846';c.fillRect(i%5?-2:-5,-232,i%5?4:10,i%5?16:34);c.restore()}
+  c.fillStyle='#1b1846';c.textAlign='center';c.textBaseline='middle';c.font='74px Lilita, sans-serif'
+  for(const [n,a] of [[12,0],[3,1],[6,2],[9,3]])c.fillText(n,sin(a*PI/2)*158,-cos(a*PI/2)*158+6)
+  c.fillStyle='#ff275a';c.font='46px Lilita, sans-serif';c.fillText('2027',0,84)
+ })),mid.x,top+.05,mid.z)
+ // Twelve points the way the road goes.
+ const ahead=track(gapOut).p.clone().sub(track(gapIn).p),bearing=Math.atan2(ahead.x,ahead.z)
+ face.quaternion.setFromEuler(new T.Euler(-PI/2,0,PI)).premultiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),bearing))
+ thinFog(face,.4)
+ const hands=[[20,1.9,navy],[26,1.2,navy],[28,.5,punch]].map(([length,wide,c],i)=>{
+  const hand=group(world,mid.x,top+.5+i*.35,mid.z)
+  box(hand,c,0,0,length/2-3,wide,.3,length)
+  cyl(hand,gold,0,.1,0,2.2-i*.5,.5,2.2-i*.5,16)
+  bake(hand);return hand
+ })
+ // Rockets go up all round the bay, and one burst follows another.
+ const colors=[0xffd95a,0xff39c7,0x46ffe0,0xff5a3c,0xfff9d5,0x8a7bff,0x7dff6a].map(C)
+ const shells=[[at.x-45,100,at.z-34,38],[at.x+22,122,at.z-48,46],[at.x+92,102,at.z-30,38],[mid.x+6,84,mid.z+120,34],[130,104,10,42],[mid.x-70,82,mid.z+40,34],
+  [150,92,-215,40],[210,96,222,40],[318,88,150,38],[-22,100,-150,38]]
+ const each=64,sparks=new T.InstancedMesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({fog:false}),shells.length*each)
+ world.add(sparks);sparks.frustumCulled=false
+ // Each burst is a ball of sparks with a smaller ball inside it.
+ const rays=Array.from({length:each},(_,j)=>{const y=1-2*(j+.5)/each,r=sqrt(1-y*y),a=j*2.39996;return V(cos(a)*r,y,sin(a)*r).multiplyScalar(j%3?1:.5)})
+ const aim=rays.map(ray=>new T.Quaternion().setFromUnitVectors(V(0,1,0),ray.clone().normalize())),still=new T.Quaternion(),place=V(),size3=V()
+ const round=shells.map(()=>-1)
+ for(let i=0;i<shells.length*each;i++)sparks.setColorAt(i,colors[0])
+ // Confetti comes down over the line.
+ const confetti=new T.InstancedMesh(unitBox,new T.MeshBasicMaterial(),150)
+ world.add(confetti);confetti.frustumCulled=false
+ for(let i=0;i<150;i++)confetti.setColorAt(i,colors[i%colors.length])
+ confetti.instanceColor.needsUpdate=true
+ landmarks.push(t=>{
+  bulbs.offset.x=Math.floor(t*3)%2*.5
+  // The last five minutes of the year pass in twenty seconds, and the clock holds midnight for three.
+  const lap=mod(t,23),minutes=55+5*min(1,lap/20)
+  hands[0].rotation.y=bearing-(11+minutes/60)*TAU/12
+  hands[1].rotation.y=bearing-minutes*TAU/60
+  hands[2].rotation.y=bearing-(lap<20?Math.floor(lap*3)*TAU/60:0)
+  const midnight=lap>=20
+  for(const [b,[x,y,z,reach]] of shells.entries()){
+   const period=midnight?1.5:2.9+.37*b,turn=t/period+b*.37,f=turn%1,n=Math.floor(turn)
+   if(n!==round[b]){round[b]=n;const c=colors[(n+b*3)%colors.length];for(let j=0;j<each;j++)sparks.setColorAt(b*each+j,c);sparks.instanceColor.needsUpdate=true}
+   for(let j=0;j<each;j++){
+    if(f<.2){
+     const rise=f/.2,size=.7
+     m.compose(place.set(x,y*(.25+.75*rise)-j*.3,z),still,size3.set(size,size*2,size))
+    }else{
+     const g=(f-.2)/.8,out=reach*(1-(1-g)**3),size=2.5*(1-g)**.55*(.7+.3*sin(t*31+j*1.7))
+     // A spark is a streak along its own way out, and shortens as it slows.
+     m.compose(place.set(x+rays[j].x*out,y+rays[j].y*out-15*g*g,z+rays[j].z*out),aim[j],size3.set(size*.5,size*(.8+3.2*(1-g)**2),size*.5))
+    }
+    sparks.setMatrixAt(b*each+j,m)
+   }
+  }
+  sparks.instanceMatrix.needsUpdate=true
+  for(let i=0;i<150;i++){
+   const f=mod(t*(.11+.05*sin(i*12.9)**2)+i*.618,1),s=mod(i*37.7,130)-66,road=track(s,sin(i*5.1)*12+2*sin(t*.9+i),0).p
+   spot.position.set(road.x,road.y+27*(1-f)+.4,road.z)
+   spot.rotation.set(t*2.3+i,t*1.7+i*2,i)
+   spot.scale.set(.5,.05,.3);spot.updateMatrix();confetti.setMatrixAt(i,spot.matrix)
+  }
+  confetti.instanceMatrix.needsUpdate=true
+ })
+}
+sceneryBuilders.newyear=newyear

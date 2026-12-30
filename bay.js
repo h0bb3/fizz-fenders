@@ -271,6 +271,7 @@ function buildBay(){
   // Pennants on drinking straws hang over the calm stretches, where little else tells how fast the road goes by.
   const fromLip=mod(s-jumpS+lengthM/2,lengthM)-lengthM/2
   if(i%2&&!warned&&a.p.y>1.5&&[-12,0,12].every(d=>abs(track(s+d).k)<.0125)&&(fromLip<-14||fromLip>glideSeconds()*66+10)&&
+   !circuits[zone].quiet?.some(([from,to])=>s>=from&&s<=to)&&
    !frames.some((f,j)=>j%4===0&&f.p.y>a.p.y+3&&f.p.y<a.p.y+13&&Math.hypot(f.p.x-a.p.x,f.p.z-a.p.z)<15)){
    const line=post(deco,s,0),hang=x=>9.9-1.3*(1-(x/10.75)**2)
    for(const d of [-1,1]){
