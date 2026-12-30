@@ -145,7 +145,7 @@ function build(){
  }
  teamPhoto();buildPodium()
  stockDrinks((s,x,item)=>{
-   const c=item===1?punch:0x00c5f9
+   const c=items[item].color
    const base=post(scene,s,x),g=group(base)
    shadow(base,0,.064,0,2.4,1.8)
    cyl(g,shiny(c),0,0,0,.58,1.42)
@@ -272,7 +272,7 @@ function moveCamera(cam,p,dt,title){
   const side=state==="title"?-.75+.061*sin(clock*.56):-.57+.25*sin(clock*1.4)
   cam.position.copy(a.p).addScaledVector(a.r,sin(side)*8.86).addScaledVector(a.f,cos(side)*8.86).addScaledVector(a.u,3.37+.222*sin(clock*.7))
   cam.up.copy(a.u);cam.lookAt(a.p.clone().addScaledVector(a.u,1.44))
-  const final=cup&&heat===2&&state!=='title'
+  const final=cup&&heat===circuits.length-1&&state!=='title'
   cam.fov=(state==='title'?37:43)*clamp((final?1.64:1.46)/Math.max(.5,innerWidth/innerHeight),1,1.66)
   cam.setViewOffset(innerWidth,innerHeight,-innerWidth*(final?.244:.204),-innerHeight*(-.061),innerWidth,innerHeight)
  }else{
@@ -379,7 +379,7 @@ function driftGauge(p,el,cue){
  if(!p.drift&&!first){markup(el,'');return}
  let message=cue
  if(!p.drift){
-  const turn=zone===2?'←':'→'
+  const turn=circuits[zone].firstTurn<0?'←':'→'
   const steer=['←→','AD','JL','46'][p.i][+(turn==='→')]
   message=phone[p.i]||$('peers').children[p.i].classList.contains('present')?'HOLD '+turn+' + DRIFT':'HOLD '+steer+' + '+['SPACE','SHIFT','U','NUM 0'][p.i]
  }else if(!message){
@@ -427,17 +427,18 @@ function hud(p,$){
  if(!trial)markup($('place'),rank+'<small>'+['','ST','ND','RD','TH'][rank]+'</small>')
  $('heatName').hidden=!cup||time>1.3
  if(!$('heatName').hidden)setText($('heatName'),circuits[heat].name.toUpperCase())
- if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / 3':trial?'TIME TRIAL':'LAP '+p.lap+' / '+laps)
+ if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+circuits.length:trial?'TIME TRIAL':'LAP '+p.lap+' / '+laps)
  if(trial){
   markup($('place'),bottle?'<small>'+((p.s-ghostS)>=0?'+':'')+Math.round(p.s-ghostS)+' M</small>':'')
  }
  markup($('speed'),Math.round(p.v*3.6)+' <small>KM/H</small>')
  if($('pocket').className!=='drink'+p.item)$('pocket').className='drink'+p.item
- markup($('pocket'),p.item?'<b>'+['X','E','O','↵'][p.i]+'</b> '+items[p.item]:'')
+ markup($('pocket'),p.item?'<b>'+['X','E','O','↵'][p.i]+'</b> '+items[p.item].name.toUpperCase():'')
  setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):p.noticeTime>0?p.notice:!p.v&&time>1?['↑ GAS','W GAS','I GAS','8 GAS'][p.i]:finishTimer>0?Math.ceil(finishTimer)+' s':'')
  driftGauge(p,$('charge'),cue)
  $('mirror').classList.toggle('under',chase||!!shaker)
  chaseHUD(p,$)
+ modes[modeId].hud?.(p,$)
  wind(p,$);mapHUD($,p)
 }
 function renderRace(){

@@ -15,11 +15,11 @@ function startRound() {
 
 function endRound(won, { title, detail } = {}) {
   if (state !== 'playing') return;
-  const isBest = !trial && !chase && !cup && seats===1 && won && (best === null || score < best);
+  const isBest = modeId===0 && seats===1 && won && (best === null || score < best);
   if (isBest) { best = score; winRecords[zone]=best; if(!FIXED_SEED)saved.set(recordKey('best',zone), best); $('best').textContent = formatScore(best); }
   $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
   $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
-  $('over-best').textContent = isBest ? 'New best!' : !cup&&!chase&&!trial&&seats===1&&best ? 'Best win · '+formatScore(best) : '';
+  $('over-best').textContent = isBest ? 'New best!' : modeId===0&&seats===1&&best ? 'Best win · '+formatScore(best) : '';
   show(won ? 'won' : 'over');
 }
 

@@ -8,6 +8,9 @@ runInThisContext(source('three.min.js'))
 const scenario=new Function('strategy','seed','heavy','trace',[
  source('art.js').split('function group(')[0],
  source('roster.js'),
+ source('tracks.js'),
+ source('modes.js'),
+ source('items.js'),
  source('bay.js').split('function post(')[0],
  `if(process.env.ZONE){zone=+process.env.ZONE;({frames,lengthM,diveIn,diveOut,jumpS}=plotCircuit(circuits[zone]))}`,
  source('chase.js'),source('race.js'),
@@ -15,10 +18,9 @@ const scenario=new Function('strategy','seed','heavy','trace',[
 const FIXED_SEED=true,launchParam=()=>seed
 const $=()=>({}),portraits=[],pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
 const noop=()=>{},cup=false,cupReset=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
-chase=!!process.env.CHASE
+chase=!!process.env.CHASE;modeId=chase?2:0
 if(process.env.ZONE){
  laps=1;finishLine=lengthM
- for(const [i,d] of drinkRacks.entries())d[0]=circuits[zone].drinks[i]
 }
 let score=0,finishTimer=0,hero=0,shake=0, held={}
 function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}

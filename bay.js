@@ -1,21 +1,4 @@
-// Splashcap Bay. Signed curvature drives both the banking and the handling.
-const circuits=[
- {name:'Splashcap Bay',jump:.631,drinks:[37,192,365,539,793,946],points:[
- [0,5,0],[0,6,-54],[32,12,-114],[112,23,-134],[171,17,-94],[174,-12,-28],
- [212,-25,26],[279,-11,18],[335,24,57],[321,28,125],[232,12,168],[159,6,129],
- [111,8,105],[48,17,126],[2,11,82]
-]},
- {name:'Boilworks',jump:.67,drinks:[37,226,392,587,858,1027],points:[
-  [0,7,0],[-13,11,-68],[23,21,-128],[91,35,-109],[118,22,-47],[162,16,-19],
-  [202,10,-71],[252,15,-109],[322,32,-87],[336,48,-18],[302,55,14],
-  [241,38,53],[230,31,116],[162,27,146],[85,13,141],[15,8,98]
- ]},
- {name:'Moonjuice Marina',jump:.56,drinks:[37,171,332,477,682,863],points:[
-  [321,6,0],[305,11,-66],[246,13,-111],[187,3,-86],[144,-17,-51],[68,-26,-68],
-  [14,-14,-65],[-9,10,-16],[5,30,51],[60,42,66],[144,20,43],[198,12,95],
-  [239,12,153],[305,13,127],[322,8,70]
- ]}
-]
+// Signed curvature drives both banking and handling.
 const width=9.6,mod=(a,b)=>((a%b)+b)%b,sampleCount=1600
 const Y=V(0,1,0)
 function plotCircuit(spec){
@@ -67,7 +50,7 @@ function roadCanvas(c,w,h){
  let grad=c.createLinearGradient(0,0,w,0)
  for(let [t,col] of [[0,'#241e47'],[.11,'#484476'],[.4,'#615985'],[.63,'#615986'],[.9,'#474474'],[1,'#241e47']])grad.addColorStop(t,col)
  c.fillStyle=grad;c.fillRect(0,0,w,h)
- if(zone){c.fillStyle=zone===1?'#68153062':'#21114f88';c.fillRect(0,0,w,h)}
+ if(circuits[zone].theme){c.fillStyle=circuits[zone].theme===1?'#68153062':'#21114f88';c.fillRect(0,0,w,h)}
  for(let i=0;i<1300;i++){
   c.fillStyle=random()<.5?'#16153a09':'#ffecd909'
   c.fillRect(random()*w,random()*h,random()*6,random()*420)
@@ -122,13 +105,13 @@ function billboard(txt,bg,fg,w=768,h=192){
  c.font=h*.83+'px Lilita, sans-serif';c.fillText(txt,0,0,w*.9)
  }),{side:T.DoubleSide})
 }
-const tone=(day,hot,night)=>[day,hot,night][zone]
+const tone=(day,hot,night)=>[day,hot,night][circuits[zone].theme]
 let world,sky,sea
 function buildBay(){
  world=group(scene)
  const entry=track(diveIn===Infinity?0:diveIn).p,exit=track(diveOut===Infinity?0:diveOut).p
  sky=mesh(world,new T.SphereGeometry(480,40,22),new T.ShaderMaterial({
-  defines:{REGION:zone},side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  defines:{REGION:circuits[zone].theme},side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 dir;void main(){
    vec3 d=normalize(dir);float t=smoothstep(-.05,.55,d.y);
    vec3 c=mix(vec3(1.,.959,.77),vec3(.23,.85,1.),smoothstep(-.08,.24,d.y));
@@ -154,7 +137,7 @@ function buildBay(){
  }))
  sky.renderOrder=10
  sea=mesh(world,new T.PlaneGeometry(1100,1100),new T.ShaderMaterial({
-  defines:{REGION:zone},side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
+  defines:{REGION:circuits[zone].theme},side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
   uniforms:{time:{value:0},entry:{value:new T.Vector2(entry.x,-entry.z)},exit:{value:new T.Vector2(exit.x,-exit.z)}},vertexShader:`varying vec2 p;void main(){p=position.xy+vec2(150.,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 p;uniform float time;uniform vec2 entry,exit;void main(){
   float d=distance(vec2(cameraPosition.x,-cameraPosition.z),p);
@@ -379,14 +362,14 @@ function reef(){
    pod(gate,light(j%2?gold:ice),cos(a)*10.78,sin(a)*10.6,1.68,.375)
   }
  }
- const tag=billboard(zone===2?'MOON DIVE':'DEEP FIZZ','#0c2763','#63ffef')
+ const tag=billboard(circuits[zone].theme===2?'MOON DIVE':'DEEP FIZZ','#0c2763','#63ffef')
  panel(post(coral,diveIn-23,0),tag,0,9.43,2.25,10,2.22)
  bake(coral)
  for(let j=0;j<6;j++){
   const shoal=group(reefWorld),g=group(shoal)
   const t=track(diveIn+3+j*(diveOut-diveIn-22)/5,j%2?-15:15)
   shoal.position.copy(t.p);shoal.rotation.y=j*.44
-  const orange=zone===2?light(j%3===1?ice:0xff39c7):j%3===1?gold:punch
+  const orange=circuits[zone].theme===2?light(j%3===1?ice:0xff39c7):j%3===1?gold:punch
   for(let i=0;i<6;i++){
    const f=group(g,random()*7,random()*5,random()*9-4)
    const scale=i===0?1.63:.59+random()*.49
@@ -423,7 +406,7 @@ function reefAnimation(){
 }
 function atmosphere(cam){
  const wet=clamp((-cam.position.y+2)/12)
- scene.fog.color.set(tone(0xfff3ce,0xff9440,0x46277c)).lerp(C(zone===2?0x0a347e:0x039cbd),wet)
+ scene.fog.color.set(tone(0xfff3ce,0xff9440,0x46277c)).lerp(C(circuits[zone].theme===2?0x0a347e:0x039cbd),wet)
  scene.fog.density=.0052+.018*wet
  reefWorld.visible=cam.position.y<12
  sun.color.set(tone(0xfff0cc,0xffd999,0xb4bfff)).lerp(C(0x66eeff),wet)

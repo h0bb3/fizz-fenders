@@ -68,6 +68,9 @@ main{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1.1fr 1.1fr 1.4fr;
 <section id="seats"><strong>FIZZ FENDERS</strong><span id="prompt">Choose your player number</span><section><button>P1</button><button>P2</button><button>P3</button><button>P4</button></section><span>Turn sideways for two-thumb steering</span></section>
 <script src="../roster.js"></script>
 <script src="../vehicles.js"></script>
+<script src="../tracks.js"></script>
+<script src="../modes.js"></script>
+<script src="../items.js"></script>
 <script>
 const $=id=>document.getElementById(id),device=Math.random().toString(36).slice(2),pressed=new Map()
 let seat=-1,busy=false,auto=false,queue=[]
@@ -85,19 +88,19 @@ function gauges(row){
  $('rear').textContent=film?'Hold · Finish cam':'Rear'
  $('pause').hidden=!host||!live
  $('start').hidden=!host||phase!==0
- $('next').textContent=phase===2?'Resume':mode===1?heat<2?'Next heat':'New cup':'Again!'
+ $('next').textContent=phase===2?'Resume':mode===1?heat<circuits.length-1?'Next heat':'New cup':'Again!'
  $('status').textContent=[seats===1?'Ready':seats+' racers',rank?['','1ST','2ND','3RD','4TH'][rank]:'Trial','Paused','Finish','Join next race'][phase]
  if(phase===0){
   $('driver').lastChild.textContent=name
   $('kart').lastChild.textContent=vehicles[model].name
-  $('track').lastChild.textContent=mode===1?'All three':['Splashcap Bay','Boilworks','Moonjuice Marina'][zone]
-  $('mode').lastChild.textContent=['Race','Fizz Cup','Cap Chase','Time Trial'][mode]
+  $('track').lastChild.textContent=mode===1?'All '+circuits.length:circuits[zone].name
+  $('mode').lastChild.textContent=modes[mode].name
   $('track').disabled=!host||mode===1
   $('mode').disabled=!host
  }
  $('drink').classList.toggle('pink',live&&item===1)
  $('drink').classList.toggle('blue',live&&item===2)
- $('drink').innerHTML=live&&item?item===1?'Cap Quake<small>'+((cue===1||cue===2)&&count?'Counter!':count+' in range')+'</small>':'Straw Jets':'Drink'
+ $('drink').innerHTML=live&&item?items[item].name+(item===1?'<small>'+((cue===1||cue===2)&&count?'Counter!':count+' in range')+'</small>':''):'Drink'
  $('drift').style.setProperty('--charge',level+'%')
  $('drift').style.setProperty('--fill',level===100?'#ffeb52':level>=38?'#25f2c6':'#fff4d8')
  $('pressure').textContent=cue?['','Hold drift','Pop now!','Guard up','← Link','Link →'][cue]:level===100?'POP NOW!':level>=38?'Release!':level?'Hold…':'Drift'

@@ -224,7 +224,7 @@ function buildPodium(){
 function animatePodium(){
  const show=state==='won'||state==='over'
  world.userData.gantry.visible=!show
- prize.visible=show&&cup&&heat===2
+ prize.visible=show&&cup&&heat===circuits.length-1
  if(prize.visible){
   const spot=track(lengthM+1.23,2.32)
   prize.position.copy(spot.p);prize.quaternion.copy(spot.q);prize.rotateY(.41)

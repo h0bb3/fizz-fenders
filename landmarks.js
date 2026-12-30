@@ -1,10 +1,11 @@
-// Splashcap's two sister circuits. Animated scenery is updated once per
+// Animated scenery is updated once per
 // frame and shared by every camera, including the underwater schools.
 let landmarks=[]
+const sceneryBuilders={mill,marina}
 function fixtures(){
  const frame=group(world)
- if(zone===1)mill(frame)
- if(zone===2)marina(frame)
+ const key=circuits[zone].scenery
+ if(key)sceneryBuilders[key](frame)
  if(frame.children.length)bake(frame)
 }
 function mill(frame){
