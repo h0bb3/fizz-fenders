@@ -1,0 +1,96 @@
+{
+ "critic": "claude-opus-5-6",
+ "minutes_played": 15,
+ "fps": "60 frames per second on the title screen and in two-player split screen; not measured in a solo race",
+ "scores": {
+  "fun": 8,
+  "again": 8,
+  "feel": 7,
+  "looks": 9,
+  "clarity": 7,
+  "party": 8
+ },
+ "speed": {
+  "best": 9,
+  "straight": 6
+ },
+ "answers": {
+  "1": "A kart race between fruit in soda-can cars. Clear from the title screen: big RACE button, every key along the bottom. Gas, steer and drink were clear before the start; the drift ('HOLD - TAP STEER') only made sense in the first corner, when the bar said SHAKE IT, RELEASE TO POP, MAX FIZZ. Blocking and linking I understood only after reading Tips.",
+  "2": "Held drift and tapped right. The kart swung out, stayed on the road and charged. I expected to have to steer through the bend; the road does most of that for you. Kind to beginners, but it also means that you hardly steer.",
+  "3": "Yes, by the second try. The bar, its words and the ring on the kart's tail say exactly where you are. The reward is big: about 175 to 240 km/h. LINKED (switching direction without letting go) is the best move in the game: two in a row on Boilworks took me through the field. Weakness: one rhythm (tap, wait a second, let go) works in nearly every bend on every course.",
+  "4": "I used all seven. CAP QUAKE: clear, hits one named rival, also cancels an attack; the best one. STRAW JETS: big speed; the ring to thread is good, and I missed when I was not lined up. HIC-HOP: hiccups you pass on by bumping; made me laugh. REWIND ROOT: pulls the one ahead back; clear once seen. BENDY STRAW: reels in a rival, or swings you off the rail when you lead; I found the swing by accident. STILL SODA: the victim's screen turns into an old sepia film and the thrower gets snapshots of the victims; the funniest thing in the game. FLIP TOP: shield, clear but dull. The panel names the target and the effect, so I mostly knew before pressing. Victims get a warning with a timer and can counter with a drink or a drift released in time, which is excellent. But I played with time frozen between calls; at full speed a warning of a second or two, with changing words, may be too much to read.",
+  "5": "I raced them. They attack, block, surf your trail and overtake to the line: all six finished within 1.9 s, 1.2 s and 0.9 s in my three finished two-lap races. Gas alone does not win: 32.1 s and last on Splashcap, where my driven laps took about 22 s. On Easy Pop with gas alone I was last at every look and still on lap 2 after 68 s. The surprise, good and bad: places flip in a second (6th to 1st on Midnight Pop, 1st to 6th at the end of Highpour), so the last hit can count for more than the lap before it.",
+  "6": "SPLASHCAP BAY: best the dive under water and out again; dullest the run to the line. BOILWORKS: best the left-right after the pressure gauge, made for a link; no dull stretch in one lap. MOONJUICE MARINA: best the bend into the water; it drives like Splashcap mirrored at night, so it felt least new. HIGHPOUR FALLS: best of all, you fly down a pink soda waterfall and later drive through it; worst the bend after it, where a rock pillar stands through the road and fills the screen (the game's fault). MIDNIGHT POP: best the jump over the clock face and the 9-to-1 countdown bend; the long plain left bends are dullest. I never lost the road otherwise. WALLS: a brush at full boost cost me about 40 to 60 km/h for a moment. Leaning on one through a long bend held me at 80 to 125 km/h instead of 160. Never stuck: steering away freed me in under half a second. Fair.",
+  "7": "All started, ended and named a winner. RACE: slow-motion finish with faces, then podium, times and gaps; Enter goes again. GRAND PRIX: five one-lap heats, points after each, trophy at the end; over in about three minutes and the best mode. CAP CHASE: 45 s, hold the cap longest; rules clear in one line, wild while you are in the pack, empty once you fall behind it. TIME TRIAL: ghost, splits and a live gap in metres; no time to beat is shown the first time. SPLIT SCREEN: worked at once. Four on a sofa would pick the cup twice, and Cap Chase twice if nobody is left behind.",
+  "8": "Yes. Each half has its own place, lap, name, item and speed; the other player carries a P1/P2 tag and a number on the map. With four the picture still reads, and a player who stands still is told which key is gas. The small lines under the item (INFECT, LINE UP, SPREADS ON BUMPS) are too small for a sofa.",
+  "9": "Best 9: Geyser speed with a max pop off the clock jump, 274 km/h. On a straight without a boost 6: about 160 km/h, and it feels like waiting for the next bend."
+ },
+ "faults": [
+  {
+   "severity": "major",
+   "did": "Drove Highpour Falls in split screen, the right-hand bend after the waterfall landing, on both laps.",
+   "saw": "A pink rock pillar stands through the road. You drive through it and for a moment the whole half screen is flat pink: no kart, no road (166-s4-burst.jpg, 180-pil8.jpg, worst.mp4)."
+  },
+  {
+   "severity": "moderate",
+   "did": "Fell behind the pack in Cap Chase.",
+   "saw": "No way back: I drove the last seconds alone with the cap out of sight. Dead time for one of four players."
+  },
+  {
+   "severity": "moderate",
+   "did": "Was frozen by Still Soda and pressed X to get out, as told.",
+   "saw": "The freeze had just ended, and the same key spent the drink I had just picked up (an unplanned RAIL SWING). Escape and drink share a key with no grace period."
+  },
+  {
+   "severity": "moderate",
+   "did": "Finished heat 4 on Highpour Falls.",
+   "saw": "The finish camera began inside another driver: a screen of dark and tan shapes, then the normal view (121-c-burst.jpg, first frame)."
+  },
+  {
+   "severity": "minor",
+   "did": "Won heats 2, 3 and 5.",
+   "saw": "The FINISH! banner and the PHOTO FINISH tag lie over the winner's face at the moment they cheer."
+  },
+  {
+   "severity": "minor",
+   "did": "Read the attack warnings.",
+   "saw": "The drinks have other names there: Straw Jets is JET SPRAY, Bendy Straw is TETHER, Still Soda is FREEZE. You learn everything twice."
+  },
+  {
+   "severity": "minor",
+   "did": "Compared photo finishes.",
+   "saw": "The gap is given in s, ms or m (0.10 s, 9 ms, 100 ms, 8.5 m, 0.3 m)."
+  },
+  {
+   "severity": "minor",
+   "did": "Drove the outside of long bends.",
+   "saw": "The yellow arrow boards swell to a quarter of the screen and slide under the place, the lap box and the item panel."
+  },
+  {
+   "severity": "minor",
+   "did": "Leaned on the wall.",
+   "saw": "Sparks and speed loss come while the wheels are still at the white line, a kerb's width before the drawn rail."
+  },
+  {
+   "severity": "minor",
+   "did": "Looked at Zing on the podium.",
+   "saw": "The goggles have eyes of their own above the real eyes: a four-eyed lime."
+  },
+  {
+   "severity": "minor",
+   "did": "Looked at the Cap Chase table.",
+   "saw": "'Mo & Jo' is cut to 'Mo &...' whenever they hold the cap."
+  },
+  {
+   "severity": "minor",
+   "did": "Read the title screen.",
+   "saw": "'Phones need LAN server' is a message for a technician, not for a guest."
+  }
+ ],
+ "too_close": false,
+ "too_close_why": "No name, character, item or course is copied. The frame is Mario Kart's: drift charge in two colours, item pickups, wings that fold out on jumps, driving under water, a cup with points. The drivers (pie-cut eyes, white gloves, noodle limbs, and the sepia film effect) will make people say Cuphead; it is a shared 1930s cartoon style, not a copied figure. The soda theme, the drinks and the counters are its own.",
+ "to_a_friend": "Fruit in soda-can karts knocking each other from first to last on the finish line, and a whole cup takes three minutes.",
+ "change_first": "Take the rock pillar out of the road on Highpour Falls. After that: give the bends more than one rhythm, so that steering matters and not only when you let go of the drift.",
+ "best_moment": "Midnight Pop, last heat of the cup: 6th to 1st in a second off one max pop, over the clock face, then down the countdown to win by 0.3 m (best.mp4).",
+ "worst_moment": "Highpour Falls: the screen goes flat pink inside a rock in the middle of a fight (worst.mp4). Second worst: leading heat 4 there and finishing 6th about two seconds later."
+}

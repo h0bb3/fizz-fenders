@@ -1,0 +1,61 @@
+{
+  "critic": "GPT-6",
+  "minutes_played": 26,
+  "fps": "60 frames per second solo, 61 frames per second split two ways, 60 frames per second split four ways.",
+  "scores": {
+    "fun": 8,
+    "again": 9,
+    "feel": 8,
+    "looks": 9,
+    "clarity": 7,
+    "party": 8
+  },
+  "speed": {
+    "best": 9,
+    "straight": 6
+  },
+  "answers": {
+    "1": "Fizz Fenders is a two-lap fruit kart sprint. Enter starts, arrows drive, hold Space and tap into a bend, X spends the can. That clicked on the first hill. By 30 seconds I was following blue wakes and trying to pass on hiccups. I needed / after the finish to understand blocking, linking and gold tabs.",
+    "2": "In the pack climbing Splashcap Bay I fired Cap Quake at Bram, held Space and steered right for about half a second. I expected to keep steering or hit the inside. Pip hung sideways on the banking and kept turning with my finger off Right. I was watching the charge bar by the crest.",
+    "3": "Gold on try one. HOLD FOR GOLD became MAX FIZZ! RELEASE. I let go, saw MAX POP and 232 km/h, went fourth to second and led after the next bend. Worth it. Releasing to block an attack is even better. Linking took a separate trial. A quick tap left did little, holding left then right for longer through the aquarium got LINKED! ×2. Using only left taps with similar drift timing on Highpour took 27.482 versus 23.446 following the turns.",
+    "4": "Cap Quake said SPIN and named Bram. QUAKE HIT was clear. Saving it for X TO COUNTER cancelled Lulu's tether. Bendy Straw's HOOK RAIL swung me through the aquarium. Its other use really clicked when P2 hooked P1 as P1 hooked the next kart at the line. Drift release or Quake can stop it. Hic-Hop said INFECT. BUMP TO PASS made me chase contact while bouncing, the funniest reversal. Pop to block or bump it away. Straw Jets said LINE UP. I got 275 and gained a place even with MISSED. The target gets DODGE OR POP. Rewind Root was clear from tips. I waited out GUARDED as P2 and sent P1 backwards. A second hit swapped our places. The roughly one-second DRIFT + POP warning felt cruel from a cold start. Still Soda promised a freeze. P4 froze four, got four little portraits and turned two other views sepia at 0 km/h. They could pop or tap Drink to escape. Flip Top said RETURN A HIT. I used it before traffic and against incoming hiccups. I saw the bubble and kept the cap, but couldn't tell who got the rebound or distinguish it from a drift block.",
+    "5": "I raced them. I checked behind in the Marina and found Nubbs already at my shoulder. Rivals surf, tether and take the inside if I sit on gold. Bram won my first race by 4 ms over Nubbs. My sixth was 0.977 behind. Same Pip, Pop Rocket and Full Fizz on the Bay with gas alone finished sixth in 1:01.260, 18.645 behind, even with two free surfs. On Geyser ten pops and four blocks still got me fourth by 0.383.",
+    "6": "Splashcap Bay's banked climb into the dive is superb. The banner straight is quiet. I let the rail swing carry me wide underwater. Boilworks has a lovely tight left around the hot bottles, then a familiar run home. I stayed left too long up the gauge hill and hit the outside. Moonjuice Marina's turquoise hoop left is brilliant three abreast. I switched late and ran wide there. Its underwater tubes feel recycled from the Bay. Highpour Falls has the best plunge by the pink waterfall. The long right above it drags. I held gold too long and lost two spots. Midnight Pop's clock jump into the next bend beats the flag-lined climb. The countdown boards hid the road. Twist-Off's opposing banks off the rainbow bridge keep the gold trail in reach. The long chevron walls blur together. No wrong turn there. In a Highpour Dart trial a brush sparked, 109 to 92 km/h, back to 108 about half a second after letting go. Holding Left against the outside of the long right for four seconds took 113 down to 82–99. A third of a second of Right freed me, back to 112 within a second.",
+    "7": "All started and ended. Race cut to Pip's grin at 43.876, then within three seconds Bram stood on gold and Pip sat on the floor. Times, hits, 0.4× finish cam and Enter for another go. Absolutely twice. Fizz Cup was my pick for the sofa. Five one-lap sprints in Chunk GT, 1/3/2/1/3, Bram wins 37–31 with trophy and confetti. Cap Chase lasted 45 seconds. On Midnight Pop I held it 8.93s to Nubbs' 10.94. On Twist-Off all four player times appeared together, then Zing won with 13.08s. I'd repeat that one for the gold-trail steals. Highpour time trial saved a ghost at 29.866. Retry showed metres and sectors, then NEW TIME and −6.42s on a solo podium. Great alone, unlikely twice with friends waiting.",
+    "8": "Yes. Even with both in Seltzer Darts I could instantly pick out Zing's green leaf on the left and Nubbs' hat on the right. P1/P2 by the names, numbered dots, a tag over the other kart and separate rank, lap, speed and prompts. Boilworks put both times together, 47.368 vs 47.405, then Bram's win and our highlighted rows. Four-way Chase squeezes the scoreboard and target names. I controlled all players on one keyboard. Phones and sound untested.",
+    "9": "9 when the banking flips, the pack fans out and jets stretch past the rails. Saw 312 km/h with Straw Jets on Geyser. 6 alone on a straight, where the road holds your heading and the scenery does most of the work."
+  },
+  "faults": [
+    {
+      "severity": "moderate",
+      "did": "Raced under the numbers on Midnight Pop in cup, regular race and Chase.",
+      "saw": "Number boards and their beams briefly covered the next bend and sometimes my driver's head in the chase camera, repeatedly. See worst.mp4."
+    },
+    {
+      "severity": "moderate",
+      "did": "Finished third as Zing on Midnight Pop.",
+      "saw": "PHOTO FINISH 0.31 ms, yet Lulu and I both showed 0:39.341 and +0.924 on the podium. Lower places still showed metres left. Keep the deciding gap on the results screen."
+    },
+    {
+      "severity": "minor",
+      "did": "Stole the cap on Midnight Pop and led time held with 1.9s.",
+      "saw": "YOU CAP and gold jets, yet the big prompt said CATCH THE LEADER! I couldn't tell if position on the road mattered."
+    },
+    {
+      "severity": "minor",
+      "did": "Finished third at Boilworks while leading the Fizz Cup.",
+      "saw": "My driver celebrated on the tallest cap, while Lulu, the heat winner, stood on bronze. The points explain it, but a separate heat winner callout would save an argument."
+    },
+    {
+      "severity": "minor",
+      "did": "Followed the right bank after the bridge on Highpour Falls.",
+      "saw": "Large flat pink shapes crossed the chevrons and briefly covered the left edge of the kart."
+    }
+  ],
+  "too_close": false,
+  "too_close_why": "Drift boosts, wakes, item counters and glider wings recall Mario Kart. The striped fruit drivers, bottle-cap podium, drinks and rubbery straw tethers give it its own look. I saw no specific copied character, course or name.",
+  "to_a_friend": "We came fifth and sixth and still needed the finish camera because we were 37 ms apart with two bendy straws in play.",
+  "change_first": "Fade overhead objects as soon as they come between the chase camera and the kart. Keep the countdown on the road so I can see the rival I'm aiming at.",
+  "best_moment": "best.mp4 (15.0s) — Splashcap Bay, bouncing with hiccups, surfing the pack's blue wakes from sixth and firing Straw Jets across the lap line.",
+  "worst_moment": "worst.mp4 (14.7s) — Midnight Pop, around 7–10s, trying to reel in a rival at 230 km/h as the countdown signs sweep across the camera."
+}

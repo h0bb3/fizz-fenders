@@ -278,6 +278,12 @@ Who does what, from 17:40 on 30 December:
 | 21:06 | The glass heads are on. |
 | 21:10 | The track builder checks the lead's numbers from outside with its own three drivers on all six courses: "No trap anywhere: every strategy finishes every lap." The seven seconds a lap that Highpour's ring cost a driver who held the stick are gone (34.0 s → 25.0 s). |
 | 21:17 | The second critique round starts: three fresh critics, one from each model family, on main as it stands, with six courses, the new walls, the finish, the glass heads. None of them has seen the game or the first round. Their brief has two questions more: what a wall costs, and what happens in the seconds after the line. |
+| 21:27 | The owner says "Yes to all three" of the new-year sounds and "Good as it is" of the whole mix. The sound is done: 78 sounds in 1.8 MB, each one heard by him before it went in. |
+| 21:30 | The owner plays, on his own laptop and with a real phone, and reports twice. The sound "comes and goes" and went on after he closed the tab. And the phone: "It is basically really hard to steer, gas, drift and throw stuff at the same time. I propose steering by tilting, move drift and throw to left thumb, stick on right thumb which manages gas and brake." It is the first time anybody has held a real phone to the game, and it took him minutes to find what forty simulated phones had not. |
+| 21:31 | The first critic of the second round, after 15 of its 45 minutes: "want one more race" 8. And a rock in the road. |
+| 21:45 | The noise is ours. The lead builder and the phone maintainer run their test suites on the owner's laptop, and no browser the tests started was muted: he was hearing races nobody was watching. One commit mutes every browser the tools start; a helper on his machine mutes what is already running, and finds two such browsers within the minute. A second commit follows: a test killed hard left its browser running with nobody to end it, which is how a sound goes on after the tab is closed. Whether the game's own sound is clean too is still being measured. |
+| 21:50 | A new builder (Claude Fable 5.2) starts on the phone controller the owner asked for: tilt to steer, drift and drink under the left thumb, an analog stick for gas and brake under the right, sounds and choices on the phone, all in landscape. The phone layer's maintainer (GPT-6.3 Astra) becomes its reviewer. |
+| 21:56 | The second round is in: "want one more race" 8, 9, 8. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -357,6 +363,46 @@ All three measured 60 frames per second, also in four views. No critical fault. 
 **On originality**, the question every critic is asked. None found a copied character, item, course or name. Two said the same thing about the frame: "Charged drifts, glider wings, underwater roads and a points cup together strongly recall Mario Kart 8. The rubber-hose faces and gloves recall Cuphead." "Both are shared styles, not copies … Keep an eye on the wings plus water plus drift colours together."
 
 **What happened next.** The findings went to the builders in the critics' own words within minutes of each critique: the finish, the walls, the camera and the targets to the lead builder; the blind crest at the Moonjuice Marina tunnel, the dull stretches and the signs to the track builder.
+
+### Round 2 (21:17–21:56, 30 December)
+
+Three new critics who had seen neither the game nor the first round ([their brief](critics/brief-round-2.md), with two questions added: what a wall costs, and what happens in the seconds after the line). What they played: commit dfe2c10, two hours of work after the first round: walls that rebound, the finish with its moment, the higher lens and the glass heads, targets marked before a drink is thrown, six courses with the Cap Chase ring and the new-year finale, the garage for four. Their full answers: [critics/r2/](critics/r2/).
+
+| | Claude Opus 5.6 | GPT-6.3 Astra | Gemini 4 Neon | Round 1 |
+|---|---|---|---|---|
+| Fun | 8 | 8 | 8 | 8 8 8 |
+| **Want one more race** | **8** | **9** | **8** | 7 8 8 |
+| Driving feel | 7 | 8 | 7 | 7 7 7 |
+| Looks | 9 | 9 | 9 | 9 9 8 |
+| Clarity | 7 | 7 | 8 | 7 7 8 |
+| Party | 8 | 8 | 9 | 8 8 9 |
+| Speed at its best | 9 | 9 | 8 | 8 9 8 |
+| Speed on a plain straight | 6 | 6 | 5 | 5 6 6 |
+| Too close to another game | no | no | no | no no no |
+
+**To a friend**
+- "We came fifth and sixth and still needed the finish camera because we were 37 ms apart with two bendy straws in play." (GPT)
+- "Fruit in soda-can karts knocking each other from first to last on the finish line, and a whole cup takes three minutes." (Claude)
+- "Fizz Fenders looks like a playable 1930s soda commercial and nails couch-party chaos with genuinely clever item counterplay." (Gemini)
+
+**Did the first round's majors hold?**
+1. The finish: "Race cut to Pip's grin at 43.876, then within three seconds Bram stood on gold and Pip sat on the floor."
+2. Gas alone: last for all three, by 15 to 19 seconds. "Holding gas and nothing else cannot win."
+3. The walls, which the brief now asked about: "a brush sparked, 109 to 92 km/h, back to 108 about half a second after letting go." "Never stuck: steering away freed me in under half a second. Fair."
+4. Nobody lost sight of their own kart behind a rival or a head. What hid the road this time was scenery (below).
+
+**The one major: a rock in the road.** "On Highpour Falls a rock pillar stands through the road in the bend after the waterfall. You drive through it and the view goes flat pink for a moment." It came with the course's second layout, which no critic had driven before. Every suite passed over it, because a suite asks whether the kart gets round, not what the player sees.
+
+![A critic's picture: the pink rock on Highpour Falls](media/build/critic-rock-in-road.jpg)
+
+**What all three still say.** The driving is kind to the point of driving itself. "One drift rhythm works in nearly every bend, so you hardly steer." "Normal cornering [feels] slightly on-rails." "On a straight … the road holds your heading and the scenery does most of the work." And a straight still feels 5 or 6 of 10. The lead builder's answer is an experiment behind a switch: pressure that builds sooner on a braver line, and a kart that carries a little of its own heading out of a bend. It goes in only if a fresh critic prefers it.
+
+**What each would change first**
+- Claude: "Take the rock pillar out of the road on Highpour Falls. After that: give the bends more than one rhythm, so that steering matters."
+- GPT: "Fade overhead objects as soon as they come between the chase camera and the kart" (the countdown boards of the new-year course, built an hour before the round).
+- Gemini: "Make base driving punchier and less on-rails … and hold the 3-2-1 countdown until the vintage title card clears."
+
+**The best moments** of two of the three were on Midnight Pop, the course the owner asked for at a quarter to nine and that went live at ten to: "6th to 1st in a second off one max pop, over the clock face, then down the countdown to win by 0.3 m."
 
 ## Bloopers
 

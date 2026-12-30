@@ -1,0 +1,71 @@
+{
+  "critic": "Gemini",
+  "minutes_played": 39,
+  "fps": "60 frames per second (title), 61 frames per second (in-race), 60 frames per second (2-player split screen)",
+  "scores": {
+    "fun": 8,
+    "again": 8,
+    "feel": 7,
+    "looks": 9,
+    "clarity": 8,
+    "party": 9
+  },
+  "speed": {
+    "best": 8,
+    "straight": 5
+  },
+  "answers": {
+    "1": "After 30 seconds on the title screen alone, Fizz Fenders clearly presents itself as a 1930s-cartoon, soda-themed arcade party kart racer with 5 courses, 6 fruit/root racers, 3 vehicle classes, 3 speed tiers, and 5 modes (Single Race, Grand Prix, Cap Chase, Time Trial, and 2-4 Split Screen). Gas, Steer, Brake, Rear, Restart, and Pause were immediately obvious from the bottom bar, while 'X Drink' (item use) and 'SPACE Drift HOLD · TAP STEER' felt slightly cryptic until I opened '/ Tips' and hit the first corner's live prompt ('HOLD SPACE · TAP ->'). Everything fully clicked within the first 15 seconds of actual driving.",
+    "2": "Entering Splashcap Bay's wide sweeping right-hand first corner at 142-203 km/h, I held ArrowRight expecting either a loose Mario Kart slide or a hard cut toward the inside rail. Instead, the kart tracked a smooth, forgiving inside-right arc without oversteering, rubbed fenders cleanly with Bram and Lulu, caught their cyan drafting trail ('WAKE SURF!'), and popped up the contextual 'HOLD SPACE · TAP ->' drift prompt right at the apex.",
+    "3": "Yes—I pulled off a full gold drift boost on my very first try and repeated it reliably across all five courses. The feedback is excellent: your driver visibly shakes a soda can overhead while drifting, and a bottom-center meter fills from pink ('HOLD FOR GOLD') to gold ('MAX FIZZ! RELEASE'). Releasing in pink gives a 'POP!' (~210 km/h) and releasing in gold gives a 'MAX POP!' (~230-236 km/h plus a protective bubble that also blocks incoming attacks), which immediately vaulted me from 4th to 1st on Splashcap Bay's first turn—definitely worth doing on every bend. The one gap was 'Link it' (switching drift direction at an arrow from Pit Tips), which never clearly signposted itself during S-bends.",
+    "4": "On-track item cans show their icon before pickup so you can intentionally choose your drink, and every attack gives clear counterplay warnings. All 7 drinks tested on purpose: (1) Cap Quake (red target): immediately understood from Tips/HUD; fires a red shockwave ring to spin a rival, steals the cap in Cap Chase, or cancels an incoming attack ('X TO COUNTER' -> 'COUNTER!'). Victims can counter with their own Cap Quake or drift-pop block. (2) Straw Jets (blue chevrons): understood from HUD ('AIM FOR RING' / 'LINE UP'); rockets you to 265 km/h and spawns a floating blue ring ('THREAD IT!' -> 'BULLSEYE!') for extended boost or blasts a rival ahead; victims get 'DODGE OR POP' to sidestep or drift-block. (3) Hic-Hop (lime face): understood from HUD ('INFECT <rival> · SPREADS ON BUMPS'); made me laugh and annoyed me most—getting hit stuttered my speed from 171 down to 104 km/h (2nd to 6th), while bumping Bram passed the green hiccup bubbles straight onto him ('PASSED IT!'). Victims can drift-block beforehand or bump someone to pass it off. (4) Rewind Root (purple rewind arrows): instantly clear; yanks the targeted rival backward along their own tracks ('ROOT HIT!'), changing positions cleanly; victims can drift-block. (5) Bendy Straw (orange straw): understood from Tips/HUD; hilarious and versatile—either grapples and reels in a rival ('HOOKED!' -> 'BENDY HIT!') or, when nobody is ahead in range, hooks the guardrail posts ('HOOK RAIL' -> 'RAIL SWING!') to slingshot around a bend at 232 km/h in a shield bubble. (6) Still Soda (yellow pause): clear from icon + 'FREEZE x3'; biggest laugh of the session—freezes up to three rivals ahead while snapping sepia Polaroid portraits of them at the top of the screen ('HOLD THAT POSE!'). Victims get 'DRIFT + POP' beforehand and can tap Drink to break out early. (7) Flip Top (teal shield): clear from icon + 'RETURN A HIT'; wraps the kart in a dome shield ('FLIP TOP!') to bounce the next hit back as foam. Annoyances: getting hit by Hic-Hop when nobody is close enough to bump, and the unexplained 'SHIELD' sub-label shown on offensive drinks when no target is in range.",
+    "5": "I genuinely raced them rather than merely passing them. Packs stayed impressively tight (1st to 4th routinely within 1 second across 42-45s races, including a 7.4 m photo finish on Boilworks), and rivals actively used items on each other and on me—Nubbs grappled the leader with Bendy Straw, Lulu cast Still Soda and Hic-Hop, Zing fired Cap Quake, and characters turned to look back mid-race. Holding gas and nothing else cannot win: on a full 2-lap Splashcap Bay test in Chunk GT (Full Fizz) holding only ArrowUp, the forgiving spline/wall physics kept the kart rounding curves and sliding off guardrails so it never got stuck, but it finished dead last (6th) in 0:58.51—a massive +15.21 seconds behind 1st (0:43.30) and +13.8s behind 5th.",
+    "6": "Splashcap Bay: best corner is plunging into the sunlit underwater clownfish tunnel and bursting out toward the glider ramp and gold pull-tab ring; dullest stretch is climbing out of the underwater arches if low on speed (~106-120 km/h) without wake trails; never lost the road, though the crest into the underwater dip briefly hides the sharp left turn below. Boilworks: best corner is the sweeping lava bend into the tight left hairpin beneath the PSI pressure-gauge arch; dullest stretch is the short climb back to the start gantry; easy to overshoot the lava hairpin wide (my fault for late turn-in). Moonjuice Marina: best corner is the glowing moonlit left hairpin past floating neon jellyfish dropping into the underwater cove; dullest stretch is the upper exit straight after the glider ramp; clear curbs kept the road readable throughout. Highpour Falls: best corner is cresting the 'ON TAP · HIGHPOUR' tower and gliding straight over the giant pink soda waterfall through the floating gold pull-tab ring above the figure-eight crossover; dullest stretch is the opening pipe-lined straight climb if you miss corner 1's gold drift; never lost the road. Midnight Pop: best corner is sweeping under the fireworks and '10, 9, 8...' New Year's countdown billboards into the glider jump; dullest stretch is the straights of its fairly simple rounded-rectangle oval in solo Time Trial; never lost the road. Walls (tested on Splashcap Bay): brushing a guardrail briefly knocked ~40 km/h off (163 to 124 km/h) with yellow sparks and minimal disruption; intentionally leaning hard on the outer guardrail through a long bend threw constant sparks and pinned speed down at 71-84 km/h (costing ~100 km/h and dropping me to 6th as the pack vanished). Getting free was effortless and non-sticky—holding opposite steer for ~0.5s detached cleanly back onto the track.",
+    "7": "Single Race (2 laps): started cleanly (save for the title card hiding countdown '3, 2'), ended cleanly, swung immediately into a front-facing finish-lap reaction cam ('FINISH!') as the kart cruised past the line, then ~2s later presented full standings, deltas, fun stats (pops/surfs/hits/tabs/blocks), and a bottle-cap podium with instant rematch; yes, a sofa group would play it repeatedly. Grand Prix ('Fizz Cup'—five 1-lap sprints across all 5 courses): started cleanly, tracked points (10/7/5/3/2/1) between brisk ~22s heats with an 'UP NEXT' banner, and ended with 'CUP · PIP WINS!' and a trophy ceremony on the gold bottle cap; easily the standout couch mode and a definite repeat pick. Cap Chase (Battle Mode—45s): started cleanly with a giant golden bottle cap down the center and live 'TIME HELD' leaderboard, allowed steals via bumping, Cap Quake, or surfing the holder's glowing gold wake ('STEAL IN 0.9 s'), and ended cleanly with winner, grabs, and hold times (all 6 racers tightly packed between 4.5s and 9.2s); chaotic, funny, and four people on a sofa would definitely choose it twice. Time Trial ('NO DRINKS'): started cleanly and ended after 1 lap with 'NEW TIME!' and 'GHOST BOTTLED!' on the podium, though the HUD never tells you it is 1 lap until you finish; good solo practice, less likely to be picked twice on a sofa.",
+    "8": "Yes—in 2-player split screen on Boilworks (driving P1 on Arrows/Space/X and P2 on WASD/Shift/E simultaneously at a locked 60 fps), both players could find their own kart and numbers instantly. The vertical split gives each half its own position, lap counter, 'P1 · Zing' / 'P2 · Lulu' badge, speedometer, player-specific item and drift prompts ('X' vs 'E', 'HOLD SHIFT · TAP D'), and its own minimap with color-coded '1' (cyan) and '2' (yellow) dots. When the other player is on screen, a floating P1/P2 tag hovers cleanly above their kart, and items explicitly target 'HOOK P2' or 'SPIN P1'. The only omission is the live race timer (trimmed cleanly to avoid clutter).",
+    "9": "At its best—8/10: chaining a gold MAX POP, Rail Swing, glider TAB POP (230-240 km/h), or threading the blue ring with Straw Jets (265 km/h) with speed lines and cyan exhaust plumes feels genuinely exhilarating. On an unboosted straight—5/10: cruising solo at 160-163 km/h in Time Trial, or slogging at 115-145 km/h once detached from rivals' Wake Surf trails, feels noticeably sedate by comparison."
+  },
+  "faults": [
+    {
+      "severity": "moderate",
+      "did": "Started single races, Fizz Cup heats, and Time Trial from the menu.",
+      "saw": "The vintage episode title card ('A CAPER IN TWO LAPS') stays on screen while the race countdown is already running underneath, revealing the starting grid only at '1' right before 'GO!' and hiding '3' and '2'."
+    },
+    {
+      "severity": "moderate",
+      "did": "Tested a full 2-lap race holding only gas (ArrowUp) with no steering, and drove all three vehicles (Pop Rocket, Chunk GT, Seltzer Dart) across courses.",
+      "saw": "Gentle spline-following physics kept the kart rounding hairpins without steering (making normal cornering feel slightly on-rails), and the handling feel between AGILE, POWER, and QUICK karts was too subtle to meaningfully change how I drove."
+    },
+    {
+      "severity": "minor",
+      "did": "Held offensive drinks (Cap Quake, Hic-Hop, Rewind Root) when no rival was in targeting range.",
+      "saw": "The sub-label under the item switched to 'SHIELD' with no explanation on screen or in Pit Tips of what pressing Drink does in that state."
+    },
+    {
+      "severity": "minor",
+      "did": "Played a Time Trial on Midnight Pop.",
+      "saw": "The HUD showed only 'TIME TRIAL' and the clock without 'LAP 1 / 1', so it was unclear whether the trial was 1 or 2 laps until it ended upon crossing the line."
+    },
+    {
+      "severity": "minor",
+      "did": "Pressed '2' on the title screen to enter 2-player split screen.",
+      "saw": "P1's character and vehicle controls appeared twice on the menu—both in the left-side single-player selector pills and again in the 'P1' pill under Zing's kart."
+    },
+    {
+      "severity": "minor",
+      "did": "Compared finish times across Single Race, Grand Prix, and 2-player split screen results.",
+      "saw": "Decimal precision was inconsistent: Race 1 results and the finish-cam pill showed thousandths (0:45.494, 0:26.315), whereas Race 2, Cup standings, and 2-player results showed hundredths (0:58.51, 0:49.75)."
+    },
+    {
+      "severity": "minor",
+      "did": "Tried to test Pit Tips' 'Link it' mechanic ('Keep drifting and switch direction at the arrow') through S-bends across five courses.",
+      "saw": "Unlike 'Shake it' (which had crisp on-screen prompts), no obvious direction-switch arrow stood out in-race, making drift-linking hard to discover."
+    }
+  ],
+  "too_close": false,
+  "too_close_why": "Not too close overall, though two lineages are unmistakable. Visually, the 1930s rubber-hose style—pie-cut eyes, white cartoon gloves, striped bendy limbs, iris-out wipes, and vintage sunburst title cards—sits noticeably close to Cuphead and Fleischer/Looney Tunes cartoons, yet the fruit/ginger soda mascots, soda-can pull-tab karts, and bottle-cap podiums feel genuinely original rather than derivative copies. Mechanically, glider wings off ramps, underwater sections, and Cap Chase echo Mario Kart 7/8's gliders, underwater driving, and Shine Thief, but the selectable on-track drink cans, can-shaking drift boost, Wake Surf trails, active POP BLOCK counterplay, Still Soda Polaroids, and Bendy Straw rail-swings give Fizz Fenders a distinctive identity of its own.",
+  "to_a_friend": "Fizz Fenders looks like a playable 1930s soda commercial and nails couch-party chaos with genuinely clever item counterplay—grab three friends for the two-minute Fizz Cup and Cap Chase.",
+  "change_first": "Make base driving punchier and less on-rails: lift unboosted straight/climb speed slightly, widen the handling personality between the three vehicles, and hold the 3-2-1 countdown until the vintage title card clears so every race opens cleanly.",
+  "best_moment": "Sweeping through Midnight Pop's fireworks-lit New Year's Eve corners (best.mp4, 15.8 s)—chaining gold MAX POP drifts, firing Cap Quake, grappling Pip with the Bendy Straw, and soaring off the glider ramp under exploding fireworks—alongside gliding over Highpour Falls's pink soda waterfall and laughing out loud at Still Soda's sepia Polaroid snapshots.",
+  "worst_moment": "Launching into Splashcap Bay with the title card hiding '3' and '2' of the countdown, then leaning into the outer guardrail through the long bend (worst.mp4, 14.6 s)—bleeding down to 71-110 km/h in a shower of sparks and slogging down an empty road once detached from the pack's Wake Surf trails."
+}
