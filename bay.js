@@ -390,7 +390,7 @@ function reef(){
  }
  const tag=billboard(circuits[zone].theme===2?'MOON DIVE':'DEEP FIZZ','#0c2763','#63ffef')
  panel(post(coral,diveIn-23,0),tag,0,9.43,2.25,10,2.22)
- bake(coral)
+ bakeSectors(coral,14)
  for(let j=0;j<6;j++){
   const shoal=group(reefWorld),g=group(shoal)
   const t=track(diveIn+3+j*(diveOut-diveIn-22)/5,j%2?-15:15)
@@ -410,7 +410,7 @@ function reef(){
   }
   bake(g);fishShoals.push({shoal,y:min(-12,t.p.y+7),x:t.p.x,phase:j})
  }
- bubbles=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:0x96fff6,transparent:true,opacity:.48,depthWrite:false}),360)
+ bubbles=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({color:0x96fff6,transparent:true,opacity:.48,depthWrite:false}),360)
  reefWorld.add(bubbles)
  const m=new T.Matrix4()
  for(let i=0;i<360;i++){

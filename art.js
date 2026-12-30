@@ -53,7 +53,7 @@ const distanceMesh=new WeakMap()
 // index buffers change, keeping outlines, normals and all paint continuous.
 function sparseGrid(geo,base,indices){
  const p=geo.parameters
- const ball=geo===unitBall
+ const ball=geo===unitBall||geo===buttonBall
  const tire=geo.type==='TorusGeometry'&&p.tubularSegments%2===0&&p.radialSegments===8
  if(!ball&&!tire)return false
  const w=ball?p.widthSegments:p.tubularSegments,h=ball?p.heightSegments:p.radialSegments

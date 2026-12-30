@@ -248,9 +248,24 @@ function buildKart(id,vehicle){
  rig.traverse(m=>{
   if(distanceMesh.has(m.geometry))levels.push([m,m.geometry,distanceMesh.get(m.geometry)])
  })
- let low=false
- const detail=far=>{
-  if(far===low)return
+ // Separate the moving exhaust and wings from the shell so the distant
+ // silhouette can share their animation. All cameras see the same pose.
+ const live=group(rig)
+ live.position.copy(body.position)
+ for(const j of jets)live.add(j)
+ for(const {wing} of wings)live.add(wing)
+ const show=rig.children.filter(o=>o!==live)
+ dial.visible=lamps.visible=false
+ const farRig=compactKart(show)
+ rig.add(farRig);farRig.visible=false
+ let low=false,compact=false
+ const detail=(far,useCompact=false)=>{
+  if(compact!==useCompact){
+   compact=useCompact
+   farRig.visible=compact
+   for(const g of show)g.visible=!compact
+  }
+  if(far===low||compact)return
   low=far
   for(const set of levels)set[0].geometry=set[far?2:1]
  }

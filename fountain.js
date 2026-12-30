@@ -156,11 +156,12 @@ function drawDrink(p,hide,t){
  }
 }
 function showDrinks(p,racing,viewDir){
+ const rank=rankOf(p)
  for(const d of drinks){
   const delta=mod(d.s-p.s+lengthM/2,lengthM)-lengthM/2
   d.base.visible=!d.reset&&viewDir*delta>-2.55&&viewDir*delta<176
   if(!d.base.visible)continue
-  const id=flavor(p,d)
+  const id=flavor(p,d,rank)
   // The flavor rendered in a viewport is the one that driver would get.
   if(d.display!==id){d.display=id;d.g.clear();d.g.add(d.copies[id])}
  }
@@ -206,4 +207,10 @@ function drinkHUD(p,$){
   inc.children[1].style.transform='scaleX('+clamp(hit?duration/hit.total:p.hic?p.hic/3.42:p.rewind?p.rewind/rewindFrames:p.stuck/.49)+')'
  }
  return cue
+}
+
+function drinkLabels(){
+ const textures=new Set()
+ for(const label of canLabels)label?.traverse(o=>{if(o.material?.map)textures.add(o.material.map)})
+ return textures
 }

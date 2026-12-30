@@ -94,6 +94,6 @@ if (typeof resized === 'function') resized();
 reset();
 // The first shield, wave and air gate use different material programs.
 // Compile them while the garage opens, before the clock starts.
-renderer.compile(scene,camera)
+warmGarage()
 connectPads();renderer.setAnimationLoop(frame);}
 if(renderer)boot()

@@ -21,12 +21,11 @@ const drinkRacks=[
 function stockDrinks(place){
  for(const [j,[xs,ids]] of drinkRacks.entries())xs.forEach((x,i)=>place(circuits[zone].drinks[j],x,ids[i],j,i))
 }
-function flavor(p,d){
+function flavor(p,d,rank=rankOf(p)){
  const id=p.lap===2&&d.alt?d.alt:d.item
  if(!items[id]?.short)return id
  if(trial)return id===5?5:2
  if(d.rack===0&&p.lap===1)return id
- const rank=rankOf(p)
  // The leader can hook the rail, get a defensive cap or aim at a jet gate.
  if(rank===1)return id===5||id===2?id:7
  if(rank<=Math.ceil(cars.length/2)){
@@ -44,7 +43,7 @@ const rewindFrames=35
 function resetDrinks(p){
  Object.assign(p,{threat:null,safe:0,drag:0,stuck:0,hic:0,hiccups:0,passLock:0,passes:0,
   rewind:0,historyHead:0,historySize:0,aim:null,straw:null,strawTime:0,strawPop:0,
-  itemWait:0,nextDrink:0,lastRack:null,highest:-Infinity,reflect:0,shot:0,hitBy:0,served:0})
+  bubble:0,itemWait:0,nextDrink:0,lastRack:null,highest:-Infinity,reflect:0,shot:0,hitBy:0,served:0})
  p.history??=Array.from({length:rewindFrames},()=>({}))
 }
 function fizzGap(p,o){
@@ -102,7 +101,7 @@ function blockDrink(o){
  if(controlled(p)&&hit.id!==6)alertHUD(p,'BLOCKED!',.65)
 }
 function fizzFallback(p){
- p.guard=max(p.guard,1.45)
+ p.bubble=1.45;p.guard=max(p.guard,p.bubble)
  popBoost(p,.57)
  flashDrink(p,'FIZZ SHIELD!',ice)
 }
@@ -240,7 +239,7 @@ function rememberLane(p){
  p.historySize=min(rewindFrames,p.historySize+1)
 }
 function drinkStep(p,dt){
- for(const key of ['safe','drag','passLock','reflect','shot','strawPop'])p[key]=max(0,p[key]-dt)
+ for(const key of ['bubble','safe','drag','passLock','reflect','shot','strawPop'])p[key]=max(0,p[key]-dt)
  if(p.strawTime){
   p.strawTime=max(0,p.strawTime-dt)
   if(!p.strawTime)p.straw=null
@@ -250,6 +249,7 @@ function drinkStep(p,dt){
   if(controlled(p)&&input(p,'fire')){
    p.stuck=0
    flashDrink(p,'UNSTOPPED!',gold,.56)
+   return true
   }
   if(p.stuck)return true
  }

@@ -229,7 +229,7 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  }
  p.aura.visible=p.jet>0;p.aura.rotation.copy(k.rig.rotation);p.aura.position.y=k.rig.position.y
  const shield=p.guardBubble
- shield.visible=!title&&!!(p.deflect||p.guard&&(p.threat||seats>1||p.reflect||p.strawTime))
+ shield.visible=!title&&!!(p.deflect||p.guard&&(p.threat||p.bubble||seats>1||p.reflect||p.strawTime))
  if(shield.visible){
   shield.position.y=k.rig.position.y+1.58
   const spread=p.deflect?(.5-p.deflect)*2.8:0
@@ -290,7 +290,10 @@ function moveCamera(cam,p,dt,title){
 }
 let roadMap
 function mapHUD($,self){
- const c=$('map').getContext('2d')
+ const map=$('map'),c=map.getContext('2d'),scale=views>2?.5:1
+ if(map.width!==420*scale){
+  map.width=420*scale;map.height=350*scale;c.scale(scale,scale)
+ }
  c.clearRect(0,0,420,350)
  const xy=p=>[p.x+44,p.z+159]
  if(!roadMap){
@@ -313,8 +316,10 @@ function mapHUD($,self){
 }
 function wind(p,$){
  const canvas=$('wind'),c=canvas.getContext('2d')
- if(canvas.width!==720||canvas.height!==450){canvas.width=720;canvas.height=450}
- const w=canvas.width,h=canvas.height
+ const w=720,h=450,scale=views>2?2/3:1
+ if(canvas.width!==w*scale||canvas.height!==h*scale){
+  canvas.width=w*scale;canvas.height=h*scale;c.scale(scale,scale)
+ }
  c.clearRect(0,0,w,h)
  const intensity=p.stuck?0:clamp((p.v-35)/34)
  const water=clamp((-p.obj.position.y-2)/6)
@@ -414,7 +419,11 @@ function renderRace(){
   for(let o of cars){
    const delta=mod(o.s-p.s+lengthM/2,lengthM)-lengthM/2
    o.obj.visible=racing?(p===o||(!trial&&!o.finish&&(viewDir*delta>=-3.6||abs(o.x-p.x)>3.65)&&abs(delta)<175)):o.i===hero
-   if(o.obj.visible)o.kart.detail(racing&&p!==o&&abs(delta)>(views>=3?0:views===2?6:16))
+   if(o.obj.visible){
+    const opponent=racing&&p!==o,distance=abs(delta)
+    o.kart.detail(opponent&&distance>(views>=3?0:views===2?6:16),
+     opponent&&(views>=3||distance>(views===2?11:24)))
+   }
   }
   showDrinks(p,racing,viewDir)
   const ahead=tabS-mod(p.s,lengthM)
@@ -508,4 +517,21 @@ function mixSound(p){
  set(motor.wind.gain,active?.044*speed+(p.drift?.076:p.boost?.05:0):0)
  set(motor.squeal.gain,active&&p.drift?.009:0)
  set(motor.valve.frequency,351+p.pressure*418)
+}
+
+// A shader may still link on its first draw after compile(). Exercise every
+// material variant on a single pixel before turning on the race clock.
+function warmGarage(){
+ const flags=[]
+ for(const m of [fxMesh,wakesMesh])m.setColorAt(0,C(0xffffff))
+ scene.traverse(o=>{
+  flags.push([o,o.frustumCulled,o.visible])
+  o.frustumCulled=false;o.visible=true
+ })
+ renderer.setScissorTest(true)
+ renderer.setScissor(0,0,1,1)
+ renderer.render(scene,camera)
+ renderer.setScissorTest(false)
+ for(const [o,cull,visible] of flags){o.frustumCulled=cull;o.visible=visible}
+ for(const texture of drinkLabels())renderer.initTexture(texture)
 }
