@@ -73,7 +73,9 @@ export function createServer({
   server.prependListener('connection',connectionGuard(cloudflare ? 128 : 32))
   const socketLimit = maxRooms * (maxPads + 1) + 32
   server.maxConnections = Math.min(448,socketLimit + 32)
-  const wss = new WebSocketServer({noServer:true, maxPayload:16384, perMessageDeflate:false})
+  // Bound message assembly overhead as well as payload bytes.
+  const wss = new WebSocketServer({noServer:true, maxPayload:16384, perMessageDeflate:false,
+    maxFragments:16, maxBufferedChunks:128})
   // Account per source, including pending handshakes. Proxied mode requires a
   // CF-only firewall. Never trust a forwarded header on a direct listener.
   const sources = new Map()

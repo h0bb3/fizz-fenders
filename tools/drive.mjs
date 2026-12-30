@@ -33,7 +33,8 @@ try{
   if(method==='Network.loadingFailed'&&params.blockedReason==='inspector')console.log('Network filter blocked',params.type)
   if(method==='Network.responseReceived'&&/^https?:/.test(params.response.url)){
    const url=new URL(params.response.url)
-   if(url.hostname!==(live?'h0bb3.github.io':'127.0.0.1')){console.error('Unexpected external response',url.hostname);process.exitCode=1}
+   const health=live && url.href==='https://kart.vibedit.app:8443/health'
+   if(!health && url.hostname!==(live?'h0bb3.github.io':'127.0.0.1')){console.error('Unexpected external response',url.hostname);process.exitCode=1}
   }
   if(method==='Runtime.exceptionThrown'){console.error(params.exceptionDetails.exception?.description??params.exceptionDetails);process.exitCode=1}
   if(method==='Runtime.consoleAPICalled')console.log(...params.args.map(a=>a.value||a.description))
