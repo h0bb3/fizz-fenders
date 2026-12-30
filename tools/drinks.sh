@@ -32,7 +32,7 @@ nice -n 19 env HZ=24 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  '=serve(2)' ArrowUp+KeyW:.13 ArrowUp+KeyW+KeyX:.87 'assert=player.jet&&victim.drag&&player.hitCount===1' \
  '=serve(2)' ArrowUp+KeyW:.13 ArrowUp+KeyW+KeyX+KeyD:.87 'assert=player.jet&&!victim.drag&&!player.hitCount' \
  '=serve(2,-16)' ArrowUp+KeyW:.13 ArrowUp+KeyW+KeyX:.22 'assert=!!player.aim&&player.jet' \
- '=player.x=player.aim.x;true' ArrowUp+KeyW:.48 'assert=!player.aim&&player.jet>.55' \
+ '=player.x=player.aim.x;true' ArrowUp+KeyW:.55 'assert=!player.aim&&player.jet>.55' \
  '=serve(6);victim.item=3;for(const p of cars)p.safe=0;true' ArrowUp+KeyW+KeyX:1.21 \
  'assert=victim.stuck&&huds[1]("hud").dataset.effect==="still"&&!player.stuck' \
  '=const stop=victim.s;true' ArrowUp+KeyW:.14 'assert=victim.s===stop' ArrowUp+KeyW+KeyE:.14 \

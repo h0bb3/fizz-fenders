@@ -7,7 +7,8 @@ function switchCircuit(i){
  worlds[zone]={frames,lengthM,diveIn,diveOut,jumpS,world,sky,sea,bubbles,fishShoals,reefWorld,eruption,tabs,landmarks,roadMap}
  world.removeFromParent()
  zone=i
- if(worlds[i]){
+ const fresh=!worlds[i]
+ if(!fresh){
   ;({frames,lengthM,diveIn,diveOut,jumpS,world,sky,sea,bubbles,fishShoals,reefWorld,eruption,tabs,landmarks,roadMap}=worlds[i])
   scene.add(world)
  }else{
@@ -28,6 +29,7 @@ function switchCircuit(i){
  for(const o of hide)o.visible=false
  captureBay()
  for(const o of hide)o.visible=true
+ if(fresh)warmGarage()
 }
 function cupReset(){
  if(!cup||state==='title'){heat=0;totals.fill(0)}

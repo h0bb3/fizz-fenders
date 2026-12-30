@@ -51,7 +51,7 @@ function fizzGap(p,o){
  return chase?mod(gap+lengthM/2,lengthM)-lengthM/2:gap
 }
 function inRange(p,o,id=p.item){
- if(!id||trial||o===p||o.finish||o.spin||o.stuck||o.rewind||o.safe||o.threat)return false
+ if(!id||trial||o===p||o.finish||o.spin||o.stuck||o.rewind||o.hic||o.safe||o.threat)return false
  const gap=fizzGap(p,o)
  if(abs(gap)>items[id].range)return false
  return id===1||id===3||id===6||gap>1
@@ -79,9 +79,10 @@ function warn(p,o,id){
  o.threat={from:p,id,left:duration,total:duration}
  o.warned++
  if(controlled(o)){
+  // The rewind winds upwards, the freeze winds down to a stop.
   const freq=items[id].tone
-  sound(freq,.31,'sawtooth',freq*.45,.072)
-  sound(freq*1.6,.39,'sine',freq*1.92,.1)
+  sound(freq,id===6?.63:.31,id===3?'triangle':'sawtooth',id===4?1270:id===6?57:freq*.45,.072)
+  sound(freq*1.6,.39,'sine',id===5?170:freq*1.92,.1)
  }
  return true
 }
@@ -93,12 +94,13 @@ function blockDrink(o){
  if(p.straw===o){p.straw=null;p.strawTime=0}
  if(o.reflect){
   // A flip sends a harmless foam blast back, never a second full attack.
-  p.drag=max(p.drag,.41)
-  flashDrink(p,'SENT BACK!',ice)
+  if(!p.guard)p.drag=max(p.drag,.41)
+  flashDrink(p,p.guard?'FOAM BLOCK!':'SENT BACK!',ice)
+  if(controlled(p))sound(722,.19,'triangle',116)
  }
  flashDrink(o,o.reflect?'FLIPPED!':'POP BLOCK!',ice)
  if(controlled(o))sound(886,.33,'sine',1354)
- if(controlled(p)&&hit.id!==6)alertHUD(p,'BLOCKED!',.65)
+ if(controlled(p)&&!o.reflect&&hit.id!==6)alertHUD(p,'BLOCKED!',.65)
 }
 function fizzFallback(p){
  p.bubble=1.45;p.guard=max(p.guard,p.bubble)
@@ -133,8 +135,10 @@ function strawJets(p){
   flashDrink(p,'LINE UP!',ice,.68)
  }else{
   // With no rival to aim at, shoot a hoop down the road and thread it.
-  const s=p.s+36*raceClass().pace
-  p.aim={s,x:p.x>1?-2.8:p.x< -1?2.8:track(s).k<0?-3.2:3.2}
+  const s=p.s+43*raceClass().pace
+  // Ask for one deliberate nudge, even when firing from the outside wall.
+  const side=abs(p.x)>1?-Math.sign(p.x):track(s).k<0?-1:1
+  p.aim={s,x:p.x+side*3.35}
   flashDrink(p,'THREAD IT!',ice,.62)
  }
 }
@@ -226,7 +230,7 @@ function strike(o){
 function passHiccup(a,b){
  if(!a.hic||a.passLock||b.hic||b.guard||b.threat||b.stuck||b.rewind||b.finish)return
  b.hic=min(3,a.hic+.56);b.nextHic=b.hic;b.hiccups=0;b.passLock=.62;b.safe=max(b.safe,b.hic)
- a.hic=0;a.hiccups=0;a.passes++
+ a.hic=0;a.hiccups=0;a.passes++;a.safe=max(a.safe,1.05)
  flashDrink(a,'PASSED IT!',ice);flashDrink(b,'HIC! BUMP TO PASS',items[3].color)
  sound(132,.18,'triangle',764,.13)
 }

@@ -192,7 +192,7 @@ function drinkHUD(p,$){
  const aim=aiming||o
  const hint=aiming?abs(aiming.x-p.x)<2.35?'LOCKED!':aiming.x>p.x?'AIM RIGHT →':'← AIM LEFT':
   id===1&&hit?'COUNTER NOW':id===6&&time>=freezeReady?'FREEZE THE PACK':
-  id===7?'RETURN A HIT':o?id===2?'LINE UP':id===5?'HOOK':'TARGET':
+  id===7?'RETURN A HIT':o?.reflect?'FLIP TOP!':o?.guard?'GUARDED':o?id===2?'LINE UP':id===5?'HOOK':'TARGET':
   ['','SHIELD','AIM FOR RING','SHIELD','SHIELD','HOOK RAIL','SHIELD','FLIP'][id]||''
  const stamp=hint+(aim?.id??'')
  if(reach.stamp!==stamp){
@@ -204,6 +204,8 @@ function drinkHUD(p,$){
  let cue=''
  inc.hidden=!hit&&!p.hic&&!p.stuck&&!p.rewind
  if(!inc.hidden){
+  const icon=hit?.id||(p.stuck?6:p.rewind?4:3)
+  if(inc.icon!==icon){inc.icon=icon;inc.lastElementChild.src=drinkIcons[icon]}
   const duration=hit?.left||0,safe=hit&&p.guard>=duration
   const ready=p.pressure>=.38
   if(hit&&!safe)cue=ready?(duration<=(p.pressure===1?1.3:.76)?'RELEASE NOW!':'HOLD DRIFT'):'DRIFT + POP'

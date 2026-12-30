@@ -369,7 +369,7 @@ function driftGauge(p,el,cue){
  if(!p.drift){
   const turn=circuits[zone].firstTurn<0?'←':'→'
   const steer=['←→','AD','JL','46'][p.i][+(turn==='→')]
-  message=phone[p.i]||$('peers').children[p.i].classList.contains('present')?'HOLD '+turn+' + DRIFT':'HOLD '+steer+' + '+['SPACE','SHIFT','U','NUM 0'][p.i]
+  message=phones[p.i]?'HOLD '+turn+' + DRIFT':gamepads[p.i]?'HOLD '+turn+' + X':'HOLD '+steer+' + '+['SPACE','SHIFT','U','NUM 0'][p.i]
  }else if(!message){
   const bend=track(p.s+5).k
   const link=canLink(p,.36)
