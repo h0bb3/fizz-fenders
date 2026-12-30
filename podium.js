@@ -34,7 +34,7 @@ function castPodium(){
  const spots=[[0,0,3],[2.32,.1,2],[-2.32,.1,1]]
  for(let i=0;i<=last;i++){
   const p=order[i],bottom=i===last&&!alone
-  const [x,z,steps]=bottom?[last>3?-3.05:-3.95,last>3?-2.7:-1.5,0]:spots[i]??[(i%2?1:-1)*4.45,.5,0]
+  const [x,z,steps]=bottom?[last>3?-3.05:-3.72,last>3?-2.7:-1.5,0]:spots[i]??[(i%2?1:-1)*4.45,.5,0]
   const act=alone?beaten?'wait':'bow':bottom?'sulk':i===0?final?'lift':'bow':['','clap','wave'][i]??'wait'
   if(!actors.has(p.id))actors.set(p.id,toon.make(p.id))
   const drawing=actors.get(p.id),high=beaten?0:steps*.36
