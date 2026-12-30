@@ -246,7 +246,7 @@ Who does what, from 17:40 on 30 December:
 | 18:33 | The review of the phone layer is in: 1 critical (fixed), 8 major, 13 minor. Among the majors: every visitor to the page takes one of 32 rooms without asking for phones; the winner's thumb, still on the gas, skips the results; one phone that is not ready blocks the start for everyone, silently. |
 | 18:30 | **The cartoons are in the game**, twelve minutes after the owner chose them: six drivers in ink and paint, a pen line round the karts, an iris that shuts on the driver before a race and a title card: "SPLASHCAP BAY · A CAPER IN TWO LAPS · STARRING PIP, WHO LOST A TOOTH AND BLAMES THE BRAKES". Four views cost 524 draw calls where the first cast cost 654. |
 | 18:39 | Every finding of the review is answered on main, 21 of 22 with a change, six minutes after the report. The reviewer starts its second look. |
-| 18:58 | A podium of stacked crown caps on the finish line: the winner takes a bow, second place claps, and the last one "sits on the ground with chin in hands, steals a look at the winner and snorts". A player who comes last sees their own driver sulk. |
+| 18:50 | A podium of stacked crown caps on the finish line: the winner takes a bow, second place claps, and the last one "sits on the ground with chin in hands, steals a look at the winner and snorts". A player who comes last sees their own driver sulk. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
