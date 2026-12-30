@@ -1,6 +1,7 @@
 $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
+  if(graphicsLost&&next==='playing')return
   if(next==='won'||next==='over'||next==='title')for(const p of cars)endHits(p,true)
   if (next === 'paused' && reelBusy()) skipReel();   // a pad or a phone can pause during a title card
   state = next;
@@ -10,6 +11,7 @@ function show(next) {
 }
 
 function startRound() {
+  if(graphicsLost)return
   if(state==='title'&&!readyToRace())return
   if(shutIris(startRound))return
   reset();
@@ -45,6 +47,7 @@ let _last;
 let _accumulator = 0;
 
 function frame(timestamp) {
+  if(graphicsLost)return
   const now=Number.isFinite(timestamp)?timestamp:performance.now();
   const dt = Math.min(Math.max(0,(now-(_last??now))/1000), .1);_last=now;       // a hidden window must not leap ahead
 
@@ -98,11 +101,31 @@ function frame(timestamp) {
 }
 
 $('go').onclick=()=>{_unlockSound(); startRound(); $('go').blur()}
+function watchGraphics(){
+ const notice=$('graphicsHelp')
+ renderer.domElement.addEventListener('webglcontextlost',event=>{
+  event.preventDefault()
+  graphicsLost=true
+  _pressed.clear();_held.clear();_stepPressed.clear();_clicks.clear()
+  if(state==='playing')show('paused')
+  notice.querySelector('p').textContent='Graphics interrupted. Waiting for WebGL 2 to return. If this persists, reload the page.'
+  document.body.classList.add('noWebGL')
+  notice.hidden=false
+ })
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  captureScenery()
+  warmGarage()
+  _last=undefined
+  graphicsLost=false
+  notice.hidden=true
+  document.body.classList.remove('noWebGL')
+ })
+}
 async function boot(){await Promise.all([document.fonts.load("40px Lilita"),document.fonts.load("40px Barlow")]);build();
 if (typeof resized === 'function') resized();
 reset();
 // The first shield, wave and air gate use different material programs.
 // Compile them while the garage opens, before the clock starts.
 warmGarage()
-connectPads();renderer.setAnimationLoop(frame);}
+watchGraphics();connectPads();renderer.setAnimationLoop(frame);}
 if(renderer)boot()

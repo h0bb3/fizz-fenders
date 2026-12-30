@@ -34,12 +34,15 @@ function switchCircuit(i){
   const pose=track(d.s,x)
   d.base.position.copy(pose.p);d.base.quaternion.copy(pose.q)
  }
+ captureScenery()
+ if(fresh)warmGarage()
+}
+// Restoring the device invalidates both reflection textures.
+function captureScenery(){
  // Only the scenery belongs in the chrome, even on a rematch.
  const hide=scene.children.filter(g=>g!==world&&!g.isLight&&g.visible)
  for(const o of hide)o.visible=false
- captureBay()
- for(const o of hide)o.visible=true
- if(fresh)warmGarage()
+ try{captureBay()}finally{for(const o of hide)o.visible=true}
 }
 function cupReset(){
  if(!cup||state==='title'){heat=0;totals.fill(0)}

@@ -26,7 +26,7 @@ function random() {
 }
 
 // Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
-let renderer;
+let renderer,graphicsLost=false;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true });
 } catch {
@@ -78,6 +78,7 @@ let _inStep = false;
 const isHeld = action => ACTIONS[action].some(code => _held.has(code));
 const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
 addEventListener('keydown', event => {
+  if (event.ctrlKey || event.altKey || event.metaKey || graphicsLost) return
   if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
   if (!event.repeat) { _pressed.add(event.code); _stepPressed.add(event.code); }
   _held.add(event.code);
