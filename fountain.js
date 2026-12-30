@@ -116,7 +116,14 @@ function makeStraw(){
  geo.setAttribute('position',position)
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  geo.setIndex(indices)
- const tube=mesh(scene,geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+ // Fade each fragment by depth in this viewport. The same straw can
+ // cross one lens while its far end is visible to the other three.
+ const hose=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false})
+ hose.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+   'diffuseColor.a *= smoothstep(6.6, 10.1, 1.0 / gl_FragCoord.w);\n#include <opaque_fragment>')
+ }
+ const tube=mesh(scene,geo,hose)
  tube.frustumCulled=false
  const nozzle=group(scene)
  cyl(nozzle,shiny(0xff5634),0,0,0,.51,.5,.18).rotation.x=PI/2
@@ -127,7 +134,7 @@ function makeStraw(){
   if(!active)return
   const o=p.straw,span=o?fizzGap(p,o):27
   const reach=1-clamp(p.strawPop/.32)**2
-  const toX=o?o.x:p.railSide*9.24
+  const toX=o?o.x+(p.x>o.x?1:-1)*1.17:p.railSide*9.24
   const startHeight=2.76+glideLift(p.air)*4.65
   const endHeight=o?2.45+glideLift(o.air)*4.65:1.04
   for(let i=0;i<=count;i++){
@@ -163,7 +170,7 @@ function drawDrink(p,hide,t){
   aim.rotateZ(t*1.35)
  }
 }
-function showDrinks(p,racing,viewDir){
+function showDrinks(p,racing,viewDir,cam){
  const rank=rankOf(p)
  for(const d of drinks){
   const delta=mod(d.s-p.s+lengthM/2,lengthM)-lengthM/2
@@ -173,7 +180,11 @@ function showDrinks(p,racing,viewDir){
   // The flavor rendered in a viewport is the one that driver would get.
   if(d.display!==id){d.display=id;d.g.clear();d.g.add(d.copies[id])}
  }
- for(const o of cars)o.fx.aim.visible=!!(p===o&&racing&&p.aim&&viewDir===1)
+ for(const o of cars){
+  const {aim,straw}=o.fx
+  aim.visible=!!(p===o&&racing&&p.aim&&viewDir===1&&aim.position.distanceToSquared(cam.position)>75)
+  straw.nozzle.visible=straw.tube.visible&&straw.nozzle.position.distanceToSquared(cam.position)>67
+ }
 }
 function drinkButton(p){
  return phones[p.i]?'DRINK':gamepads[p.i]?'B':['X','E','O','↵'][p.i]

@@ -250,6 +250,7 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  }
 }
 function moveCamera(cam,p,dt,title){
+ cam.near=title?.08:3.25
  const a=track(p.s,p.x),b=track(p.s+14,p.x*.8),height=glideLift(p.air)*4
  if(title||state==='over'||state==='won'){
   // Room for a tall head.
@@ -276,7 +277,7 @@ function moveCamera(cam,p,dt,title){
    cam.updateProjectionMatrix()
    return
   }
-  cam.position.copy(a.p).addScaledVector(a.r,clamp(p.camX+p.slide*.38,-7.76,7.76)-p.x).addScaledVector(a.f,-8.92).addScaledVector(u,4.95+height)
+  cam.position.copy(a.p).addScaledVector(a.r,clamp(p.camX+p.slide*.38,-7.76,7.76)-p.x).addScaledVector(a.f,-8.92).addScaledVector(u,5.92+height)
   // A world-up chase arm can swing through the high-side signs. Compress
   // its sideways travel as it approaches the rail one kart-length behind.
   const behind=track(p.s-8.92),side=cam.position.clone().sub(behind.p).dot(behind.r)
@@ -411,6 +412,21 @@ function hud(p,$){
  modes[modeId].hud?.(p,$)
  wind(p,$);mapHUD($,p)
 }
+// Protect a corridor from this lens to this driver's silhouette. A
+// shoulder-to-shoulder rival stays in view, even on a steeply banked turn.
+const eyeSelf=V(),eyeOther=V()
+function lensPoint(out,o,cam){
+ out.copy(o.obj.position)
+ out.y+=1.55+glideLift(o.air)*4.65
+ return out.applyMatrix4(cam.matrixWorldInverse)
+}
+function blocksDriver(o,cam){
+ const q=lensPoint(eyeOther,o,cam)
+ if(q.z>-6.7)return true
+ if(q.z<eyeSelf.z-.25)return false
+ const ratio=q.z/eyeSelf.z
+ return abs(q.x-eyeSelf.x*ratio)<2.13&&abs(q.y-eyeSelf.y*ratio)<3.15
+}
 function renderRace(){
  const w=views===1?innerWidth:Math.floor(innerWidth/2),h=views<3?innerHeight:Math.floor(innerHeight/2)
  const racing=state==='playing'||state==='paused'||state==='help'&&_helpFrom==='paused'
@@ -418,13 +434,15 @@ function renderRace(){
  for(let i=0;i<views;i++){
   const cam=cams[i],p=cars[i],x=i%2*w,y=innerHeight-h*(1+Math.floor(i/2))
   const viewDir=lookingBack(p)?-1:1
+  cam.updateMatrixWorld()
+  lensPoint(eyeSelf,p,cam)
   for(let o of cars){
    const delta=mod(o.s-p.s+lengthM/2,lengthM)-lengthM/2
    // Overpasses put distant parts of the road inside the same camera.
    const along=abs(delta)<175
    const nearby=along?viewDir*delta>=-3.6||abs(o.x-p.x)>3.65:
     o.obj.position.distanceToSquared(p.obj.position)<200*200
-   o.obj.visible=racing?(p===o||!trial&&!o.finish&&nearby):o.i===hero
+   o.obj.visible=racing?(p===o||!trial&&!o.finish&&nearby&&!blocksDriver(o,cam)):o.i===hero
    if(o.obj.visible){
     const opponent=racing&&p!==o,distance=abs(delta)
     // A quarter-screen driver is around 100px tall. Keep the ink shaders
@@ -434,7 +452,8 @@ function renderRace(){
    }
   }
   seeThrough(p,racing&&viewDir>0)
-  showDrinks(p,racing,viewDir)
+  if(trial&&ghost&&racing)ghost.visible=ghost.visible&&ghostS>p.s-1.6&&viewDir>0
+  showDrinks(p,racing,viewDir,cam)
   const ahead=tabS-mod(p.s,lengthM)
   for(const [j,g] of tabs.entries()){
    g.visible=racing&&j===p.lap-1&&ahead>-.6&&ahead<172
