@@ -400,6 +400,8 @@ function islands(){
  for(let i=0;i<52;i++){
   let a=i*TAU/52,x=155+cos(a)*(238+random()*50),z=sin(a)*(210+random()*40),h=18+random()*70
   if(Math.hypot(x-128,z-239)<71)continue
+  // A course may reach the ring. A cliff then steps outward until its foot stands clear of the road, whatever the road's height.
+  for(let out=0;out<8&&frames.some((f,j)=>j%4===0&&Math.hypot(f.p.x-x,f.p.z-z)<40);out++){x+=cos(a)*14;z+=sin(a)*14}
   cyl(cliffs,tone(0xd35873,0x8d2443,0x25216b),x,h*.4-8,z,11,h,23,9)
   cyl(cliffs,tone(0xffb56e,0xf94728,0x7832b3),x,h*.89-9,z,10,h*.12,12,9)
   pod(cliffs,tone(0x22b698,0xff8f0b,0x09629a),x,h*.95-9,z,11,6,11)

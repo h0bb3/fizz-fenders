@@ -91,7 +91,8 @@ function marina(frame){
  // The little bell-shaped divers collect bubbles in dangling straws.
  for(let [i,s] of [86,151,204,258,286,328,354,409,460,527,694,758,920,977].entries()){
   const d=i%2===0?1:-1
-  const a=track(s,d*(15.7+2.5*sin(i)))
+  // The offset lies in the banked road's plane. On a steep bank that is much nearer in plan, so keep 16 m level distance.
+  const lean=track(s).r,a=track(s,d*max(15.7+2.5*sin(i),16/Math.hypot(lean.x,lean.z)))
   const g=group(world)
   const size=1.12+.55*sin(i*7.21)**2
   g.position.copy(a.p);g.quaternion.copy(a.q)
@@ -326,7 +327,7 @@ function falls(frame){
  bar(frame,chrome,out,feed,2.5,2.5,14)
  for(const t of [.1,.5,.9])orb(frame,gold,mix(out.x,feed.x,t),mix(out.y,feed.y,t),mix(out.z,feed.z,t),3.3)
  // Foam where the stream meets the road again.
- for(let i=0;i<13;i++)pod(frame,cream,...track(gapOut+1+sin(i*5)*1.6,-9+i*1.5,.1).p.toArray(),2.1+.7*sin(i*3),1.1,2.3)
+ for(let i=0;i<13;i++)pod(frame,cream,...track(gapOut+1+sin(i*5)*1.6,-9+i*1.5,-.4).p.toArray(),2.1+.7*sin(i*3),1.1,2.3)
  // Two syrup lines run up the climb from their kegs, under chrome hoops.
  const lineIn=136,lineOut=236,lane=13.1,lines=[]
  for(const [d,color,label] of [[1,gold,'LEMON'],[-1,punch,'CHERRY']]){
@@ -336,6 +337,8 @@ function falls(frame){
   pts.unshift([keg.x,keg.y+11,keg.z],[mix(keg.x,pts[0][0],.45),keg.y+10,mix(keg.z,pts[0][2],.45)])
   const end=track(lineOut+6,d*lane,1.5).p
   // Both lines end in the pump.
+  // The lemon line crosses the road to the pump, so it first rises beside the road, clear of a camera at the rail.
+  if(d>0)pts.push([end.x,end.y+9.5,end.z])
   pts.push([mix(end.x,pumpAt.x,.5),end.y+(d>0?13:6),mix(end.z,pumpAt.z,.5)+d*3],[pumpAt.x+d*4,end.y+10,pumpAt.z-8])
   mesh(frame,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>V(...a))),pts.length*3,1.5,8,false),shiny(color))
   for(let s=lineIn+9;s<lineOut;s+=18)ring(post(frame,s,d*lane,1.5),ink,0,0,0,1.72,.36,14)
@@ -440,7 +443,7 @@ function twist(frame){
  for(const [from,to] of circuits[zone].boost||[]){
   const pad=strip(-7.4,.05,7.4,.05,print(arrows,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),1,from,to,6,true)
   pad.renderOrder=1
-  for(const x of [-8.3,8.3])for(const s of [from,to]){const lamp=track(s,x,.7).p;pod(frame,light(ice),lamp.x,lamp.y,lamp.z,.7)}
+  for(const x of [-10.3,10.3])for(const s of [from,to]){const lamp=track(s,x,1.5).p;pod(frame,light(ice),lamp.x,lamp.y,lamp.z,.7)}
  }
  // The cap spins like a coin that will not settle.
  const above=track((gapIn+gapOut)/2).p.y+31
@@ -574,10 +577,11 @@ function newyear(frame){
  }))
  for(let n=1;n<=10;n++){
   // The gates stand upright, also where the road still banks out of the last bend.
-  const here=track(lengthM-24-20*(n-1)),gate=group(frame,here.p.x,here.p.y,here.p.z),col=(n-1)%5,row=Math.floor((n-1)/5)
+  // and rise by what the bank lifts the outer edge, so the bar stays 7 m over the whole width.
+  const here=track(lengthM-24-20*(n-1)),lift=9.8*abs(here.r.y),gate=group(frame,here.p.x,here.p.y+lift,here.p.z),col=(n-1)%5,row=Math.floor((n-1)/5)
   gate.rotation.y=Math.atan2(-here.f.x,-here.f.z)
   for(const d of [-1,1]){
-   cyl(gate,n%2?0xff39c7:ice,d*12,2.2,0,.32,12.4,.32,8)
+   cyl(gate,n%2?0xff39c7:ice,d*12,2.2-lift,0,.32,12.4+lift*2,.32,8)
    pod(gate,light([gold,0xff39c7,ice][(n+(d>0))%3]),d*12,9.6,0,1.25,1.55,1.25)
   }
   box(gate,navy,0,7.1,0,24.3,.6,.6)
