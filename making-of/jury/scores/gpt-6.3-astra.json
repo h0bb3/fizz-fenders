@@ -1,0 +1,29 @@
+{
+  "judge": "GPT-6 (Codex)",
+  "games": {
+    "D": {"name": "OVERWOUND – THE WIND-UP GRAND PRIX", "fun": 8, "feel": 7, "looks": 9, "originality": 9, "party": 9, "too_close": false,
+      "too_close_why": "Cog bubbles, Stopwatch, Rewind, a top-hatted penguin in a chrome clock and a swinging pendulum all belong to the same clockwork world. I saw no borrowed character, signature item or track.",
+      "verdict": "Winding up a spring in a banked turn and letting it rip through a pack of clockwork toys made me want another race.",
+      "best_moment": "In sixth on the last lap I fired Rewind at Minute, watched blue coils pull the mouse back past me, then fought through to second by 0.2 seconds over third.",
+      "biggest_problem": "The track does much of the steering. In split screen I gave player two only throttle and items and it finished just 2.1 seconds behind my third-place kart.",
+      "races": ["2nd of 6 in 1:17.6", "Split screen 3rd in 1:21.3 and 6th in 1:23.4"], "fps": 60, "clip": "d/d-best.mp4"},
+    "C": {"name": "FIZZ FENDERS", "fun": 9, "feel": 8, "looks": 10, "originality": 8, "party": 10, "too_close": false,
+      "too_close_why": "The fruit drivers wear headphones and race polished drinks cans. Straw Jets, Cap Quake and the stealable cap with its gold fizz trail give the familiar boost, area hit and chase mechanics their own identity. I saw no copied assets or signature items.",
+      "verdict": "I came back for the last-corner passes and stayed for four-way theft of a fizzy bottle cap.",
+      "best_moment": "On Boilworks I was fourth as Bram looked back at me under his glider, landed a Tab Pop, caught Pip and boosted out of the last right-hander to win with Pip 22 metres short.",
+      "biggest_problem": "Cap Quake can flip the entire order in one tap. I hit all three rivals and went from fourth to first almost instantly, and the close pack made a hard-earned lead feel fragile.",
+      "races": ["Splashcap Bay 3rd in 0:40.56", "Boilworks 1st in 0:43.89", "Four-way keyboard Cap Chase, Bram won with 7 grabs and 15.26 s held"], "fps": 61, "clip": "c/c-best.mp4"},
+    "A": {"name": "OOMPAH! – the great brass race", "fun": 9, "feel": 9, "looks": 9, "originality": 10, "party": 8, "too_close": false,
+      "too_close_why": "The staff road with piano-key edges, playable brass instruments, on-beat boost and contagious Earworm feel specific to this world. The glide, dive and volcano are genre elements. I saw no borrowed character, track or signature pickup.",
+      "verdict": "I was chasing a perfect beat as hard as I was chasing first place, and the contagious Earworm is a wonderful excuse to ram a friend.",
+      "best_moment": "I sent Earworm after Andante off the lip of the brass tunnel and followed the pink notes through the rings on accordion wings. Later I caught it myself and got the prompt to bump someone to pass it on.",
+      "biggest_problem": "The drift gauge shows charge beautifully but I struggled to predict the beat visually. The clearest timing cue came after release, which could make it hard to learn on a busy sofa.",
+      "races": ["Greta Gliss 4th in 1:35.61", "Baron Bombast 2nd in 1:37.07, best lap 0:45.69"], "fps": 60, "clip": "a/a-best.mp4"},
+    "B": {"name": "MAGSLING – CHROME ATOLL CUP", "fun": 6, "feel": 8, "looks": 7, "originality": 7, "party": 6, "too_close": false,
+      "too_close_why": "The finned chrome cars, goggled puffin, gold-ringed prisms and magnetic tether fit a retro seaside speedway. The island scenery and radial blast are familiar but I saw no copied item, character or track.",
+      "verdict": "The tether gave me a glorious finish, but once I learned to chain coil boosts I spent most of the race alone.",
+      "best_moment": "I fired Yoink Tether from second on the final bend, saw the white coils connect to Mimi and surged alongside at 290 km/h to win by 0.69 seconds.",
+      "biggest_problem": "The field spreads too far for frequent item fights. In split screen I beat the nearest computer kart by 9.15 seconds and the throttle-only player by 18.22, with the winning kart driving itself while we waited.",
+      "races": ["Kip 1st in 0:55.49", "Split screen Lulu 1st in 0:47.78 and Mimi 4th in 1:06.00"], "fps": 60, "clip": "b/b-best.mp4"}
+  }
+}

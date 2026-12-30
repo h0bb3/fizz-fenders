@@ -1,0 +1,85 @@
+{
+  "judge": "Gemini",
+  "games": {
+    "A": {
+      "name": "OOMPAH! the great brass race",
+      "fun": 8,
+      "feel": 8,
+      "looks": 10,
+      "originality": 10,
+      "party": 8,
+      "too_close": false,
+      "too_close_why": "Wholly original marching-band and sheet-music universe: piano-key curbs, BPM tempo speedometer, hanging cymbal pickups, five original musical items (Grand Pause, Earworm, Crescendo, Cymbal Crash, Bum Note), crescendo-hairpin rhythm drift boosts, mirror-brass tuba tunnel, bass-drum trampolines, accordion-bellows glider wings, and underwater pipe-organ reef.",
+      "verdict": "An artistic triumph with museum-grade brass reflections and the funniest, most original item set of the four prototypes.",
+      "best_moment": "Hitting Grand Pause ('only you may play') to freeze all five rivals in vintage sepia silence while zooming from 6th to 1st, then launching out of the mirror-gold tuba tunnel on pleated accordion wings through sky rings after infecting Greta Gliss with a contagious Earworm.",
+      "biggest_problem": "Heavy Sousaphone bells sit directly in the forward-right sightline, hanging cymbals stay empty for trailing karts after leaders smash them, and the single 50-second-per-lap course takes longer to get through than a quick sofa rematch.",
+      "fix_first": "Offset or shrink the Sousaphone bell camera obstruction (critical for 4-player quadrants), respawn hanging cymbals faster, expand 2P split-screen to 4P, and add two shorter contrasting tracks.",
+      "bugs": [
+        "No crashes or console errors; minor gameplay/ergonomics issue where the Sousaphone bell partially obscures straight-ahead visibility and emptied cymbal racks starve trailing players of pickups."
+      ],
+      "play": "46 play calls, Race 1 finished 3rd of 6 in 1:43.25 as Octavia/Sousaphone (best lap 0:49.38) and Race 2 driven as Greta Gliss/Trombone to the final meters under the finish gantry in 5th; inspected all 6 drivers, all 5 items, rhythm drift boosts, bass-drum bounces, accordion glide, underwater reef, lava arches, and working 2P horizontal split-screen; locked 60 fps, 0 console errors; 19.5s clip a-best.mp4."
+    },
+    "B": {
+      "name": "MAGSLING",
+      "fun": 7,
+      "feel": 8,
+      "looks": 7,
+      "originality": 8,
+      "party": 7,
+      "too_close": false,
+      "too_close_why": "Completely original magnetic-atoll theme, animal cast (puffin, axolotl, fennec, hippo), chrome karts, gyro-prism pickups, and bespoke mechanics (dual-mode Yoink Tether rival/rail grapple, Repulse Ring shockwave, Mag-Buoy hazards, Coil Drift).",
+      "verdict": "A sleek, blistering magnetic-rail racer whose dual-purpose Yoink Tether and 41-degree horizon-tilting banks deliver an instant speed rush.",
+      "best_moment": "Dropping to 4th at 16 km/h on Lap 2 while rivals traded tethers and shockwaves ahead, then locking Yoink Tether onto Mimi and slingshotting straight into 2nd at 290 km/h—followed by Mimi blasting me with 'REPULSED BY MIMI!' on Lap 3 before a 0.29s photo finish.",
+      "biggest_problem": "Steering feels noticeably auto-aligned along the banked track spline, and with just one short track and two items its depth runs dry faster than the top two.",
+      "fix_first": "Give players firmer manual steering and counter-steering authority inside drifts, add 2-3 contrasting tracks and 2 more magnet items, expand 2P split-screen to 4P, and fix the finish-time ranking mismatch and floating surge pads.",
+      "bugs": [
+        "On the Race 2 results screen, 3rd place (Lulu, 01:01.38) was ranked ahead of 4th place (Kip, 00:59.82), likely from mismatched estimated times for unfinished AI.",
+        "Surge boost pad meshes visibly float/clip slightly above the banked asphalt deck on 41-degree turns."
+      ],
+      "play": "41 play calls, 2 full 3-lap races (1st of 4 in 00:55.41 as Lulu/Comet Roadster; 1st of 4 in 00:51.48 as Mimi/Volt Wedge, best lap 00:16.49), tested all 4 drivers, 3 karts, camera toggle, both items (both rival Yoink and 1st-place Rail Sling), and working 2P vertical split-screen; locked 60 fps, 0 console errors; 18.2s clip b-best.mp4."
+    },
+    "C": {
+      "name": "FIZZ FENDERS",
+      "fun": 9,
+      "feel": 9,
+      "looks": 9,
+      "originality": 8,
+      "party": 9,
+      "too_close": false,
+      "too_close_why": "Original fruit-soda identity from top to bottom: metallic soda-can karts with rear pull-tabs, fruit drivers with headphones, Shake-It/Release-to-Pop carbonation drifting, visible drinkable soda-can pickups (Cap Quake with an in-range rival portrait tracker, Straw Jets), giant aerial pull-tab rings, Wake Surf drafting, and Cap Chase mode. Uses standard genre staples (underwater, gliding, lava) in its own distinct style.",
+      "verdict": "The sharpest-driving, most infectious, and most sofa-ready prototype of the four—already packed with three distinct worlds, expressive character charm, and four-player split-screen.",
+      "best_moment": "Popping a triple 'QUAKE! x3' on all three rivals right out of the Splashcap Bay launch, plunging underwater past schools of toon fish with Straw Jets, then soaring off the glider ramp as Lulu's wings popped out and she glanced back over her shoulder toward the camera past a giant pull-tab ring.",
+      "biggest_problem": "Only two drink items (Cap Quake and Straw Jets) exist so far, making item tactics less varied than OOMPAH!, and clipping outer barriers on sharp hairpin exits scrubs speed abruptly.",
+      "fix_first": "Add 2-3 weirder, high-comedy soda items (inspired by OOMPAH!'s Earworm and Grand Pause) and wire phone controllers directly into the already-built 4-player split-screen, Grand Prix, and Cap Chase modes.",
+      "bugs": [
+        "No crashes or console errors; minor UI nit where the 'Q Garage' key glyph on the finish screen resembles a '0' at a glance, and a few trackside 'SURF' boards sit very close to the barrier edge."
+      ],
+      "play": "33 play calls, 2 full 2-lap races on two different tracks (1st of 4 on Splashcap Bay in 0:38.33 as Lulu/Chunk GT; 1st of 4 on Boilworks in 0:40.89 as Bram/Pop Rocket), inspected all 4 drivers, 2 karts, all 3 tracks (including Moonjuice Marina), 1-4 player split-screen lobby, and Cap Chase mode; locked 60 fps, 0 console errors; 19.6s clip c-best.mp4."
+    },
+    "D": {
+      "name": "OVERWOUND",
+      "fun": 7,
+      "feel": 7,
+      "looks": 7,
+      "originality": 9,
+      "party": 7,
+      "too_close": false,
+      "too_close_why": "Thoroughly original clockwork wind-up toy world and cast (Tock, Baron von Tick, Sgt. Sprocket, Minute, Big Cog, Dame Dawdle), cog-bubble pickups, time-themed items (Stopwatch freeze bubbles, Rewind pull-back), spinning-key mainspring drift, swinging clock pendulums, and coil-spring somersault pads.",
+      "verdict": "A witty, slapstick wind-up toy racer full of great gags and comebacks, held back by an item-slot deadlock in first place and rough edges on its single track.",
+      "best_moment": "Getting walloped sideways by a giant swinging clock pendulum ('BONK! THE PENDULUM!') from 1st to 5th, fighting back with an upside-down mid-air somersault boost off the spring pad, and using Rewind on Dame Dawdle on the final stretch of Lap 3 to steal 1st place by 0.7 seconds.",
+      "biggest_problem": "You can roll Rewind while in 1st place, where pressing X does nothing and deadlocks your item slot until someone passes you; Stopwatch also lacks any range cue, and steering feels looser than the top two.",
+      "fix_first": "Fix the 1st-place Rewind deadlock (give it a 1st-place effect or roll Stopwatch with a clear radius indicator), clean up the clipping track geometry and camera-blocking pillars, expand drop-in 2P split-screen to 4P, and add 2-3 more clockwork tracks.",
+      "bugs": [
+        "Rolling Rewind while in 1st place deadlocks the item slot because X has no target ahead and cannot clear the item until a rival overtakes you.",
+        "A small brown geometry triangle clips through the left side of the banked track deck during the climb.",
+        "Trackside decorative pillars occasionally pass directly across the camera view on tight banked climbs."
+      ],
+      "play": "42 play calls, 2 full 3-lap races (1st of 6 in 1:11.1 as Big Cog/Grandfather; 3rd of 6 in 1:16.4 as Tock/Pocket Sprinter), cycled all 6 drivers and both karts, tested 2P split-screen with AI drop-in, both items (Rewind and Stopwatch), spring-pad somersaults, slipstream, and OVERWOUND drift; locked 60 fps, 0 console errors; 18.6s clip d-best.mp4."
+    }
+  },
+  "winner": "C",
+  "ranking": ["C", "A", "B", "D"],
+  "why": "Fizz Fenders (C) wins a thrilling photo finish over OOMPAH! (A) because it delivers the crispest manual steering and drift-boost feel, irresistible animated character charm, and an astonishing head start for a one-week sofa-party build: three distinct tracks, 1-4 player split-screen, Grand Prix, and a 45-second Cap Chase battle mode already in place. OOMPAH! (A) is a breathtaking artistic runner-up with unmatched metallic brass reflections and the five funniest, most inventive items of the batch, while MAGSLING (B) and OVERWOUND (D) are strong, cohesive single-track concepts with slightly less crisp handling and breadth.",
+  "steal_from_the_losers": "From A (OOMPAH!): its wildly creative item roster—especially the sepia-silence Grand Pause and contagious Earworm—plus rhythm-timed drift boosts and mirror-grade metallic reflections. From B (MAGSLING): the dual-purpose Yoink Tether that latches onto rivals when trailing and seamlessly becomes a track-rail sling boost when in 1st place, plus its dramatic 41-degree horizon-tilting banks. From D (OVERWOUND): the genius sofa-party drop-in AI takeover in split-screen ('press W to take the wheel — the computer drives until you do') and timed mid-air somersaults off jump pads.",
+  "funniest_moment": "In OOMPAH!, getting nailed by a Cymbal Crash under glowing lava fountain arches and spun completely backwards so Octavia's giant wide-eyed octopus face stared dead at the camera at 'largo 51 bpm' while Andante the sloth ('Do not be fooled') drifted serenely past in a twin-bell trombone."
+}

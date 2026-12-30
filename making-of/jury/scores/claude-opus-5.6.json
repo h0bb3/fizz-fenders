@@ -1,0 +1,95 @@
+{
+  "judge": "Claude Opus 5.6",
+  "games": {
+    "A": {
+      "name": "Oompah! the great brass race",
+      "fun": 9,
+      "feel": 8,
+      "looks": 10,
+      "originality": 10,
+      "party": 10,
+      "too_close": false,
+      "too_close_why": "Nothing borrowed that I could see. A marching-band island with sheet-music roads and piano-key kerbs, animal bandsmen in brass-instrument karts, and items that are all music jokes (Earworm, Bum Note, Cymbal Crash, Grand Pause, Crescendo). Bum Note is dropped behind you and Earworm hunts the kart ahead, so their jobs are genre stock, but the look, the names and the contagion are its own. Boost pads and glide rings are also genre stock.",
+      "verdict": "The only one of the four where every single thing, from the speedometer to the insults on the results screen, tells the same joke, and the joke is good.",
+      "best_moment": "Race 1, lap 1: a drift released 'right on the beat!', a bounce off a bass drum, into the bell of a giant tuba, and OOM-PAH! it fired me out over the island on accordion wings, from 5th to 2nd.",
+      "biggest_problem": "Holding a drift drags you into the inside rail and bleeds speed (down to about 120-135 bpm), so the big pink boost is hard to earn, and Grand Pause simply takes the controls away from you with no answer: it stopped me dead on the lip of the tuba and I went from 4th to last.",
+      "fix_first": "Make a held drift follow the curve instead of falling into the rail, and give Grand Pause a counter (for example: tap on the beat to break free). Then a second track and more than two players.",
+      "bugs": [
+        "Messages at the top centre overlap the item's help text ('Phew, silence' and 'Boom!' are printed over it).",
+        "Not confirmed: pressing E while the item slot was still spinning seemed to leave me without an item.",
+        "Nit: without steering the kart slides wide on the banks and runs along the outer rail."
+      ],
+      "play": "About 5 minutes of wall time, some 35 calls. Two whole 2-lap races: 5th in 1:41.14 (Andante, Trombone; all six karts within 1.7 s) and 6th in 1:42.85 (Kiki Fanfare, Trumpet; as high as 2nd). Used Cymbal Crash, Earworm, Bum Note and Crescendo; was hit by Earworm, Bum Note and Grand Pause. Two-player split screen opened and started for a few seconds: it works. 60 fps."
+    },
+    "B": {
+      "name": "Magsling: Chrome Atoll Cup",
+      "fun": 7,
+      "feel": 8,
+      "looks": 7,
+      "originality": 7,
+      "party": 7,
+      "too_close": false,
+      "too_close_why": "Own names, drivers (puffin, axolotl, fennec, hippo) and a magnet theme. Drift tiers, boost pads and a glide ring are genre stock, and the tropical atoll is a familiar setting, but no character, item or track is taken from another game that I could see.",
+      "verdict": "The fastest-feeling corners you could ask for and a gloriously rude tether, but learn one drift and you are alone in front with nobody left to yoink.",
+      "best_moment": "Lap 1 of race 1: a full coil out of the 41 degree bank to 295 km/h, a Yoink Tether that dragged Hugo backwards past me, then first place, and a second later 'YOINKED BY LULU!' threw me back to 3rd.",
+      "biggest_problem": "No contest once you can drift: race 2 was won by 7.6 s, and the rivals were still half a lap behind after I braked on purpose. Riding the outer kerb against the wall costs nothing I could notice, so the line hardly matters.",
+      "fix_first": "Keep the pack together (rivals that drift and catch up, six or more karts) and make the kerb and wall cost speed.",
+      "bugs": [
+        "The Yoink beam and the Repulse rings become huge white shapes that cover much of the screen for a moment when they pass the camera.",
+        "Your own kart is small and drifts to the edge of the picture in the banks, hidden behind the crest once, because the camera stays near the middle of the road.",
+        "The front of the Volt Wedge is a flat matte disc in the garage, next to otherwise good chrome."
+      ],
+      "play": "About 3 minutes of wall time, some 20 calls. Two whole 3-lap races: 1st in 0:57.45 (Kip, Comet Roadster) and 1st in 0:51.90 (Hugo, Copper Chugger). Both items used. Two-player split screen opened and started for a few seconds: it works. 60 fps."
+    },
+    "C": {
+      "name": "Fizz Fenders",
+      "fun": 9,
+      "feel": 9,
+      "looks": 10,
+      "originality": 8,
+      "party": 9,
+      "too_close": false,
+      "too_close_why": "A soda world with fruit drivers in headphones, karts built from drink cans, straw wings and bottle rocks. Tiered drift, glide and an underwater stretch are genre mechanics. I saw no borrowed name, character, item or track; the night track is a neon marina, not a rainbow road.",
+      "verdict": "It already looks like a game you would pay for, and surfing the fizz trail of the friend who just overtook you is the smartest way to catch up in any of the four.",
+      "best_moment": "Final lap of race 1, last place: Cap Quake caught all three rivals (QUAKE! x3), I surfed the fizz trail of the kart ahead, popped a max drift and flew over the jump on straw wings, wing to wing with an orange and a blackberry, from 4th to 1st in under four seconds.",
+      "biggest_problem": "The two drinks are the tamest part: Straw Jets is a plain speed boost and Cap Quake a plain shock ring. In two races I never noticed a rival's item hit me, and I won both despite scraping walls.",
+      "fix_first": "Phone controllers on top of the four-way split screen that is already there, then two or three nastier drinks that people will shout about.",
+      "bugs": [
+        "Nothing broke while I played.",
+        "Nit: rivals right behind you, wings out, can fill a corner of the picture.",
+        "Nit: two laps of about 21 seconds are over almost before the race has settled."
+      ],
+      "play": "About 4 minutes of wall time, some 25 calls. Two whole 2-lap races: 1st in 0:44.50 on Splashcap Bay and 1st in 0:41.60 on Boilworks (Lulu, Pop Rocket). Both items used. Also a few corners of the third track, Moonjuice Marina, the start of a four-player split screen and the start of Cap Chase; I did not play those to the end. 60 fps."
+    },
+    "D": {
+      "name": "Overwound: The Wind-Up Grand Prix",
+      "fun": 9,
+      "feel": 8,
+      "looks": 9,
+      "originality": 9,
+      "party": 9,
+      "too_close": false,
+      "too_close_why": "Nothing borrowed that I could see. A clockwork seaside world, wind-up animal drivers with their own names, cog bubbles as pickups, and two time-themed items. Only genre mechanics (tiered drift boost, slipstream, a jump trick) are shared.",
+      "verdict": "A clockwork kart racer where even the drift boost is the theme: you wind your own mainspring, and letting go took me from last to first in one corner.",
+      "best_moment": "Race 2, first big banked right: I held the drift until it said OVERWOUND, let go on the inside line, and SPRING LOOSE!! shot me past the whole pack from 6th to 1st at 269 km/h. Two seconds later my Stopwatch froze all five rivals. I won by 0.3 s.",
+      "biggest_problem": "Rubber-banding and Rewind chains swing the order so hard that the last item hit can matter more than the driving: in race 1 I was rewound from 2nd to last twice. Neither the items' victims nor the player has any defence.",
+      "fix_first": "Add a counter to Rewind and Stopwatch (a warning tick and a way to dodge or block), then stop rivals, arches and crests from filling the camera.",
+      "bugs": [
+        "On the steep crest after the left-hander the camera went under the road for a moment and the kart was hidden by the track.",
+        "Rivals close behind, and the coloured arch legs, block the view of your own kart.",
+        "Long item texts and the key-help pill run across the middle of the screen; the results row wraps for 'Baron von Tick (you)'."
+      ],
+      "play": "About 4.5 minutes of wall time, some 35 calls. Two whole 3-lap races: 4th in 1:21.1 (Baron von Tick, Pocket Sprinter), then 1st in 1:09.5 (Sgt. Sprocket, Grandfather). Both items used, several times each. Looked at the two-player split screen for a few seconds: it works. 60 fps."
+    }
+  },
+  "winner": "A",
+  "ranking": [
+    "A",
+    "C",
+    "D",
+    "B"
+  ],
+  "why": "A by one point over C, and it is that close. Oompah! is the one with a world, a joke and items I have not seen before: I finished 5th and last and still wanted another go, because the pack stays together and every hit is funny. Fizz Fenders drives better and is further along (three tracks, four-way split screen, a second mode), but its two items are tame and I won without trying hard; it is easier to give Oompah! more tracks and players than to give Fizz Fenders an idea as good as the Earworm.",
+  "steal_from_the_losers": "C: Wake surf (ride the boost trail of the kart that just overtook you), the four-way split screen and Cap Chase as a second mode, plus its drift that holds the curve. D: Rewind, which sends a rival back along the road they just drove, and the overwound spring, a drift you can hold too long for a wild release. B: the Yoink Tether, which drags the leader backwards past you with your name on it.",
+  "funniest_moment": "Oompah!, last lap: I gave Octavia an Earworm ('Octavia has your tune stuck!') and felt very clever. Moments later somebody played Grand Pause: the whole world went grey and I stood still on the lip of a giant tuba at 0 bpm, tempo 'tacet'. I came last, and the results screen asked: 'Forgot your sheet music?'"
+}

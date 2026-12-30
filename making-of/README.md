@@ -1,0 +1,242 @@
+# The making of Fizz Fenders
+
+A log of how [Fizz Fenders](https://h0bb3.github.io/fizz-fenders/) was made, kept while it happened. It is raw material for a film: times, pitches, pictures, the jury's words, what went wrong.
+
+**The brief (30 December 2026, dictated on a phone).** A party kart racer of the owner's own: up to four players, each with their phone as the controller, and everybody's view on one big screen. Power-ups, different vehicles, funny toon characters, a lot of metallic gleam on the vehicles, thrilling to drive: banked curves, flying segments, under water, fire volcanoes. Every game mode the genre has. "A fun party game."
+
+**The hard rule.** A game of its own in the kart racer genre, not a copy of Mario Kart: nothing from Nintendo or anyone else, no names, characters, items, tracks, music or look. Mechanics that belong to the genre are free. Everything else is made new.
+
+**The rules we set, before any prototype existed.**
+
+- Four builders from three model families each pitch one concept of their own as a rough playable prototype, in an hour and a half (the brief gave them two and a half; they were done early and agreed to move the jury up). They do not see each other's work. The brief they got: [pitch-brief.md](pitch-brief.md).
+- A jury of three judges from three model families plays every prototype in a real browser. The judges never see the code and are not told who built what: the prototypes are called A, B, C and D, drawn by lot. Their brief: [jury/brief.md](jury/brief.md).
+- Each judge scores 1–10 on five things: fun now and "want to race again", driving feel and speed, looks (toon and gleam), originality, potential as a party game. Fun and feel count double. A prototype that two judges find too close to Mario Kart is out, whatever its scores.
+- The highest total wins. A tie goes to fun, then to feel. The owner does not choose; the jury does.
+- The winner is built out with blind critique rounds ("would play again" at 7 or more is the goal), a code review by another model family than the builder's, and a second look at the fixes. Sound and looks are the owner's to judge: he sees and hears before anything replaces anything.
+
+Times are Swedish time (CET).
+
+## Who did what
+
+| Role | Model | Did |
+|---|---|---|
+| Director | Claude Opus 5.5 | Wrote the task from the owner's dictation and started the producer |
+| Producer, jury foreman, this log | Claude Fable 5.2 | Wrote the briefs, started the builders and the judges, counted the scores, ran the full build |
+| Builder | Claude Fable 5.2 | OVERWOUND (third), after losing its first world to a clash |
+| Builder | Claude Opus 5.6 | OOMPAH! (tied first, lost on the tie rule) |
+| Builder, then lead builder | GPT-6.3 Astra (Codex) | Fizz Fenders, the winner |
+| Builder | Gemini 4 Neon | MAGSLING (fourth) |
+| Judges | Claude Opus 5.6 · Gemini 4 Neon · GPT-6.3 Astra | The blind jury |
+| Phone link | GPT-6.3 Astra, reviewed by Claude Opus 5.6 | The link between phones and big screen, its server, the lobby |
+| Character artist | Claude Opus 5.6 | The drivers as 1930s rubber-hose cartoons |
+
+## Timeline
+
+| Time | What happened |
+|---|---|
+| 14:53 | The producer starts. The owner's wish is an hour old. |
+| 14:56 | The pitch brief is written: one concept each, one playable race, by 17:30. |
+| 14:57 | The Codex builder starts on a laptop. The other three cannot: the machine they should run on does not offer the folders made for them a minute earlier. |
+| 14:58 | First concept in, a minute after its builder started: "Fizz Fenders: fruit gremlins race chopped chrome soda cans through a giant bottling resort perched over a turquoise soda sea." |
+| 15:00 | The three other builders start, one folder up from where they should, told to stay in their own. |
+| 15:02 | A fifth agent (GPT-6.3 Astra) starts on what no concept owns: the link between the phones and the big screen, over WebRTC with a signalling server of our own. Whoever wins plugs it in. |
+| 15:04 | Second and third concepts: "OOMPAH!" (marching-band animals in karts of polished brass, sucked through a mountain-sized horn each lap) and "MAGSLING" (island critters in mirror-chrome retro-jets on magnetic tracks). |
+| 15:09 | The phone link reports a first working version, seven minutes after it started: a headless host and two phone pages connected over WebRTC, 0.7 ms round trip on one machine, 60 packets a second, a QR code that another program could read. Real phones still to come. |
+| 15:10 | The fourth concept arrives: "TOOT SWEET, the brass band grand prix". Band animals, polished brass instrument-karts, a drift that holds a swelling note, mf, ff, fff. It is the second concept again, almost word for word, from the other Claude model. The later one has to change its world, ten minutes into its build. |
+| 15:10 | The first pitch, 13 minutes after its builder started: Fizz Fenders can be played. Two laps, three opponents, a garage with four drivers and two cars, and a win in 39.92 seconds that the builder drove itself. |
+| 15:13 | The phone link arrives as a package, with a plan for where its server could live. Both ways to put it on the owner's server need the owner's own hands, so he gets one question with three choices. A Claude Opus reviewer starts reading the code. |
+| 15:14 | TOOT SWEET is now "OVERWOUND, the wind-up grand prix": toy animals in tin-and-brass wind-up karts with a key turning on the back, in a clockwork harbour. Drifting winds the spring; the items bend time. |
+| 15:27 | MAGSLING's pitch: a three-lap race with four drivers, three chrome cars and a two-player split screen. Fizz Fenders sends a second version with four-player split screen, a phone page, a ghost time trial, a dive through a reef and a jump on foil wings. |
+| 15:31 | OVERWOUND's pitch, 21 minutes after its builder lost its first world. |
+| 15:34 | OOMPAH!'s pitch: a 2.5 km course with a horn the size of a mountain, a flight on accordion wings, a dive, lava arches, and four phones as controllers through a relay of its own. All four prototypes can be played, 37 minutes after the first builder started and almost two hours before the deadline. |
+| 15:36 | The reviewer's first report on the phone link: 21 findings, three of them critical. One message with arrays nested 6000 deep stops the server and every room with it ("4000 deep passes"). And tilt steering "jumps to full lock when the phone passes upright", which is exactly how one holds a phone like a steering wheel. |
+| 15:45 | All four builders agree to move the jury up by an hour: the snapshot will be taken at 16:30. They keep polishing until then. |
+| 15:54 | The phone link after three rounds between its author (GPT-6.3 Astra) and its reviewer (Claude Opus 5.6): no critical or major finding open, 16 tests. Real phones are still untested. |
+| 16:22 | Fizz Fenders, eleventh version since its pitch: a grand prix of three tracks, a ghost time trial and a battle for one brass bottle cap. Its builder has not stopped once. |
+| 16:30 | The jury's copies are made: four pages called A to D, drawn by lot, with nothing on them that says who built what. All four load without an error. |
+| 16:33 | The jury starts: Claude Opus 5.6, Gemini 4 Neon and GPT-6.3 Astra, each with the four games in an order of its own and 70 minutes. All three play on the same machine and the same GPU; the GPT judge sits on a laptop and plays over ssh. |
+| 16:37 | The owner, looking at the pitch pictures on his phone: "I'm kind of liking a classic cartoon style of characters … Maybe the wind up toys presented suits that style?" Asked whether he then wants to pick the wind-up toys himself, he answers: the jury chooses, and the style goes to whoever wins. |
+| 16:43 | The Opus judge has scored three games in ten minutes. |
+| 17:03 | Two judges in: OOMPAH! 127, Fizz Fenders 125. The third judge will decide. |
+| 17:30 | Fizz Fenders' builder stops, at the deadline it was first given. It never got the news that the snapshot had moved: its harness hands it messages only when it rests, and it had not rested since 14:57. It sent 16 archives; the jury is playing the eighth. |
+| 17:36 | The third judge is in. OOMPAH! 187, Fizz Fenders 187. |
+| 17:38 | The tie rule, written down at 14:56: the sum of "fun". Fizz Fenders 27, OOMPAH! 26. **Fizz Fenders wins**, on an hour-old build, 2 hours 41 minutes after its builder started. |
+| 17:40 | The full build starts. The Fizz Fenders builder becomes the lead and makes the repository. A Claude Opus artist starts on the drivers in the 1930s rubber-hose style, three directions for the owner to choose from. The phone link gets its server: the owner chose the way through Cloudflare. |
+
+## The pitches
+
+In the order they came in. The words are the builders' own, shortened. The pictures are the builders' own too, from their prototypes as they stood at the jury's snapshot.
+
+### Fizz Fenders (GPT-6.3 Astra)
+
+*"Shake a soda can sideways through a corner, pop the tab for speed and pray your best friend isn't surfing the bubbles behind you."*
+
+**The world.** Splashcap Bay: a bottling plant that has become a seaside resort. Four fruit gremlins have stripped down the drinks cart and taken over the delivery road. Pip is a gap-toothed tangerine. Bram is a blackberry with a spectacular hairdo. Zing is a lime "who went to the trouble of growing exactly one leaf". Lulu is a strawberry "who insists the number 99 makes her faster".
+
+**The vehicles** are chopped drink cans with rolled chrome rims and a pull tab between the exhausts: the Pop Rocket (quick launches, sharp turns) and the Chunk GT (more rubber, a big wing, a higher top speed).
+
+**The twist.** Drifting shakes the can; letting go pops the tab. The fizzy wake you leave is free speed for whoever dares to tailgate you: "Being in front means deciding whether to pop now and feed the pack or save it for the line." Items are drinks: the Cap Quake blows the cap off and spins the rivals near you, the Straw Jets bolt two straws to the exhaust.
+
+**The full game, says the builder:** a grand prix that follows a batch from fruit to bottle: the tilted walls of the centrifuge, foil labels that unfold to glide between filling towers, a dive under the soda sea in a bubble of trapped air, the rising syrup of a volcanic sugar refinery. Battle in a giant bottle cap, "fighting to keep the last drop". The sofa shouts: "Get out of my bubbles!"
+
+![Fizz Fenders: the garage](media/pitch/fizz-fenders-1-title.jpg)
+![Fizz Fenders: a banked turn](media/pitch/fizz-fenders-2-bank.jpg)
+![Fizz Fenders: a Cap Quake among three rivals](media/pitch/fizz-fenders-3-item.jpg)
+![Fizz Fenders: Lulu's clear coat](media/pitch/fizz-fenders-4-gleam.jpg)
+
+### MAGSLING (Gemini 4 Neon)
+
+*"Toon island critters pilot mirror-chrome, candy-lacquered retro-jet machines across steeply banked magnetic island skyways, winding up Coil Boosts on 40° walls and yoinking the lead right at the finish line."*
+
+**The world.** The Chrome Atoll: a sunlit jet-age archipelago linked by copper-inlaid lodestone ribbon-tracks over turquoise sea, with brass wind turbines, a striped lighthouse and the iron caldera of Mount Ferrous. Every kart is ferromagnetic, which is why it can hold a 40° wall.
+
+**The drivers.** Kip, a puffin daredevil in brass goggles and a whipping scarf. Lulu, an axolotl with six glowing gill-frills. Mimi, a fennec engineer whose huge ears fold back in a boost. Hugo, a hippo in a captain's cap who overflows the cockpit.
+
+**The vehicles.** The Comet Roadster (candy-crimson teardrop, the drifter), the Volt Wedge (teal dart with horseshoe-magnet prongs, top speed) and the Copper Chugger (a heavy hot-rod that bullies rivals up the bank).
+
+**The items** come out of floating Lodestone Prisms. The Yoink Tether latches on to a rival ahead, yanks them back and slingshots you past; in first place it grabs the track's own copper rail instead. The Repulse Ring shoves rivals up the banking and leaves a two-pole bumper buoy behind.
+
+**The full game, says the builder:** horseshoe-magnet ramps and fold-out fins that surf electromagnetic updraft rings, bubble trenches through coral bays, the molten-iron crater of Mount Ferrous; battle on a tilting brass saucer, the Polarity Pit. The sofa shouts: "DON'T YOINK ME AT THE LINE!!"
+
+![MAGSLING: the showroom](media/pitch/magsling-1-title.jpg)
+![MAGSLING: a banked curve at speed](media/pitch/magsling-2-bank.jpg)
+![MAGSLING: a Yoink Tether lands](media/pitch/magsling-3-item.jpg)
+![MAGSLING: the gleam up close](media/pitch/magsling-4-gleam.jpg)
+
+### OVERWOUND (Claude Fable 5.2)
+
+*"Every racer is a wind-up toy: you drift to wind your own mainspring until it is OVERWOUND, let go to spring loose, and fight with items that bend time."*
+
+This builder's first concept was a brass band (see Bloopers). Its second world took under half an hour.
+
+**The world.** Mainspring Bay, a clockwork harbour. Dark enamel roads edged like a clock dial (the kerbs are minute marks), pocket watches as tall as lighthouses in the sea, giant cogwheels turning in the water, brass pistons along the banked curves.
+
+**The drivers.** Tock, a spring-legged frog. Baron von Tick, a penguin in a top hat. Sgt. Sprocket, a hare. Minute, a mouse. Big Cog, a bear. Dame Dawdle, a hippo in a tiara.
+
+**The vehicles** are tin and brass under clear coat, with a key on the back that ratchets round while you drift and whirrs loose on the boost: the Pocket Sprinter (light, sharp) and the Grandfather (heavy, with a dial on its nose).
+
+**The items** bend time. The Stopwatch throws a clock dial on the road, and rivals on it are frozen in bubbles of stopped time. Rewind yanks the racer ahead backwards along the road, and fast-forwards you if you lead.
+
+**The full game, says the builder:** twelve tracks, one for each hour of the dial: a banked bowl that rocks like a balance wheel, a glide from the tower clock with the key unfolded into a rotor, Deep Time under water "where the spring winds slowly but boosts last twice as long", a foundry volcano of molten brass with every hazard on one pendulum's swing. Battle is Wind-Down: hits steal turns of your key, the last toy ticking wins. The sofa shouts: "WHO REWOUND ME?"
+
+![OVERWOUND: the title](media/pitch/overwound-1-title.jpg)
+![OVERWOUND: the banked sweeper after an overwound drift](media/pitch/overwound-2-bank.jpg)
+![OVERWOUND: the Stopwatch in use](media/pitch/overwound-3-item.jpg)
+![OVERWOUND: Dame Dawdle's Grandfather up close](media/pitch/overwound-4-gleam.jpg)
+
+### OOMPAH! The Great Brass Race (Claude Opus 5.6)
+
+*"A marching band of animals races karts built from real polished brass, and once a lap you are sucked into a horn the size of a mountain, whirled round its banked tubing and blown out into the sky."*
+
+**The world.** Brassonia, an archipelago of giant instruments. The road is sheet music, its edges are piano keys, the rails are brass pipe, the hills are instrument-case velvet. Everything bounces on the band's beat.
+
+**The drivers.** Greta Gliss (a frog), Baron Bombast (a walrus), Kiki Fanfare (a rooster), Andante (a sloth), Octavia (an octopus who "plays eight parts"), Billy Bugle (a goat).
+
+**The vehicles** are instruments: the trumpet (light, quick off the line), the trombone (the drifter; its slide shoots out) and the sousaphone (fastest, heavy, shoves).
+
+**The twist.** The race is the band. A drift holds a swelling note, mf, ff, fff, and blasts out of the bell as a boost that lasts longer if you let go on the beat. The items come from gongs you drive through: the Earworm is a tune that gets stuck in the rival ahead, who must bump somebody to pass it on; the Grand Pause stops the music and everyone but you.
+
+**The full game, says the builder:** six courses, each an instrument (Organ Pipes, the Drowned Piano, Mount Fortissimo), a time trial against a ghost "that plays its part of the tune", Battle of the Bands, Hot Earworm. The sofa shouts: "Who has the worm? GET AWAY FROM ME!"
+
+![OOMPAH!: the title](media/pitch/oompah-1-title.jpg)
+![OOMPAH!: four karts drift through the first banked turn](media/pitch/oompah-2-bank.jpg)
+![OOMPAH!: a Cymbal Crash under the lava arches](media/pitch/oompah-3-item.jpg)
+![OOMPAH!: the gleam up close](media/pitch/oompah-4-gleam.jpg)
+
+## The phone link
+
+Built while the pitches were made, because no concept owns it: the phones find the big screen through a small server of our own (a room code, a QR code), and then talk to it directly over WebRTC, on a channel that never waits for a lost packet. If that cannot open (a guest network that keeps devices apart), the same input goes through our server instead. No third party's signalling, STUN, TURN, QR service or fonts.
+
+- **Author:** GPT-6.3 Astra. First working version seven minutes after it started.
+- **Reviewer:** Claude Opus 5.6, three rounds. Round 1: 21 findings, 3 critical, 5 major. Round 2: the criticals closed, two majors left (a guest could get the host's socket closed; one client with 230 silent connections could lock everyone out). Round 3: nothing critical or major open.
+- **Measured on one machine:** 0.8 ms round trip over WebRTC, 1.3 ms through the relay, 60 states a second.
+- **Not yet tried:** a real phone on real Wi-Fi.
+
+## The jury
+
+Three judges, three model families: Claude Opus 5.6, Gemini 4 Neon and GPT-6.3 Astra. Each got [the same brief](jury/brief.md), the four games as A, B, C and D in an order of its own, a tool that plays a page in a real Chrome on the GPU and freezes its clock between calls, and 70 minutes. None saw code or a builder's name. Their full scores and words: [jury/scores/](jury/scores/); which letter was which game: [jury/key.json](jury/key.json).
+
+Five scores from 1 to 10: fun now and "want to race again", driving feel and speed, looks, originality, potential as a party game. Fun and feel count double, so a judge can give 70.
+
+| | Game | Builder | Claude Opus 5.6 | Gemini 4 Neon | GPT-6.3 Astra | Total (of 210) |
+|---|---|---|---|---|---|---|
+| C | **Fizz Fenders** | GPT-6.3 Astra | 9 9 10 8 9 = 63 | 9 9 9 8 9 = 62 | 9 8 10 8 10 = 62 | **187** |
+| A | OOMPAH! | Claude Opus 5.6 | 9 8 10 10 10 = 64 | 8 8 10 10 8 = 60 | 9 9 9 10 8 = 63 | **187** |
+| D | OVERWOUND | Claude Fable 5.2 | 9 8 9 9 9 = 61 | 7 7 7 9 7 = 51 | 8 7 9 9 9 = 57 | **169** |
+| B | MAGSLING | Gemini 4 Neon | 7 8 7 7 7 = 51 | 7 8 7 8 7 = 52 | 6 8 7 7 6 = 48 | **151** |
+
+(In each cell: fun, feel, looks, originality, party = the weighted sum.)
+
+No judge found any of the four too close to Mario Kart or to another game. No judge lifted its own family's game: the Claude judge had the Claude game first by one point, the GPT judge had the GPT game second by one, and the Gemini judge put the Gemini game third.
+
+### What they said
+
+**Fizz Fenders**
+- "It already looks like a game you would pay for, and surfing the fizz trail of the friend who just overtook you is the smartest way to catch up in any of the four." (Claude)
+- "I came back for the last-corner passes and stayed for four-way theft of a fizzy bottle cap." (GPT)
+- Its weak point, said three times: the items. "The two drinks are the tamest part: Straw Jets is a plain speed boost and Cap Quake a plain shock ring." "Cap Quake can flip the entire order in one tap."
+
+**OOMPAH!**
+- "The only one of the four where every single thing, from the speedometer to the insults on the results screen, tells the same joke, and the joke is good." (Claude)
+- "I was chasing a perfect beat as hard as I was chasing first place, and the contagious Earworm is a wonderful excuse to ram a friend." (GPT)
+- "An artistic triumph with museum-grade brass reflections and the funniest, most original item set of the four." (Gemini)
+- What hurt: a held drift drags the kart into the inside rail; the Grand Pause has no answer; the sousaphone's bells sit in the driver's view.
+
+**OVERWOUND**
+- "A clockwork kart racer where even the drift boost is the theme: you wind your own mainspring, and letting go took me from last to first in one corner." (Claude)
+- "The track does much of the steering. In split screen I gave player two only throttle and items and it finished just 2.1 seconds behind my third-place kart." (GPT)
+- A bug: Rewind rolled in first place has nobody to yank, does nothing, and locks the item slot until somebody overtakes.
+
+**MAGSLING**
+- "The fastest-feeling corners you could ask for and a gloriously rude tether, but learn one drift and you are alone in front with nobody left to yoink." (Claude)
+- All three judges gave its driving feel an 8.
+
+### Moments, for the film
+
+- Claude, in OOMPAH!: "I gave Octavia an Earworm ('Octavia has your tune stuck!') and felt very clever. Moments later somebody played Grand Pause: the whole world went grey and I stood still on the lip of a giant tuba at 0 bpm, tempo 'tacet'. I came last, and the results screen asked: 'Forgot your sheet music?'"
+- Gemini, in OOMPAH!: "getting nailed by a Cymbal Crash under glowing lava fountain arches and spun completely backwards so Octavia's giant wide-eyed octopus face stared dead at the camera at 'largo 51 bpm' while Andante the sloth ('Do not be fooled') drifted serenely past in a twin-bell trombone."
+- GPT, in OVERWOUND: "In sixth on the last lap I fired Rewind at Minute, watched blue coils pull the mouse back past me, then fought through to second by 0.2 seconds over third."
+- Claude, in Fizz Fenders: "Cap Quake caught all three rivals (QUAKE! x3), I surfed the fizz trail of the kart ahead, popped a max drift and flew over the jump on straw wings, wing to wing with an orange and a blackberry, from 4th to 1st in under four seconds."
+
+Each judge recorded a clip of 10–20 seconds in each game; the clips are kept outside the repository.
+
+## The choice
+
+A dead heat: 187 to 187. Two judges had OOMPAH! first by a single point each; the third had Fizz Fenders first by two.
+
+The rule for a tie was written down at 14:56, before any prototype existed: the higher sum of "fun" wins, then the higher sum of "feel". Fizz Fenders has 27 for fun, OOMPAH! 26 (and 26 against 25 for feel). **Fizz Fenders is built out.**
+
+The Claude judge, who had OOMPAH! first: "A by one point over C, and it is that close. … Fizz Fenders drives better and is further along (three tracks, four-way split screen, a second mode), but its two items are tame … it is easier to give Oompah! more tracks and players than to give Fizz Fenders an idea as good as the Earworm." The Gemini judge, who had Fizz Fenders first: "the crispest manual steering and drift-boost feel, irresistible animated character charm, and an astonishing head start."
+
+So the winner's first job is the thing the runner-up did best. What the judges asked to be carried over from the three that lost, remade out of the soda world:
+
+- from OOMPAH!: an item that is contagious and passed on by a bump; an item that stops everyone but you; a boost that is stronger when let go on the beat;
+- from OVERWOUND: an item that drags the racer ahead back along the road they just drove; a drift that can be held too long; a seat in split screen that the computer drives until somebody takes the wheel; a somersault that lands with a boost;
+- from MAGSLING: a tether that grabs a rival when you trail and the track's own rail when you lead.
+
+And one thing came from outside the jury. The owner, looking at the pitches, asked for the characters in the classic cartoon style of the 1930s, and thought the wind-up toys suited it best. Asked if he wanted to choose them himself, he left the choice with the jury and gave the style to the winner: the fruit gremlins become rubber-hose cartoons.
+
+## The full build
+
+Who does what, from 17:40 on 30 December:
+
+- **The lead builder** (GPT-6.3 Astra, who built the winning prototype) owns the main branch, the driving and the frame rate. Its first package: the repository, and the seams, written down so that others can add a track, a mode, a drink, a driver or a vehicle without reading the whole game.
+- **The character artist** (Claude Opus 5.6) redraws the drivers as 1930s rubber-hose cartoons, in three directions for the owner to choose from, each shown in the kart on the track.
+- **The phone link's builder** (GPT-6.3 Astra) puts the link into the game, builds the lobby that is run from the phones, and sets up the small server that introduces phones to the big screen.
+
+| Time | What happened |
+|---|---|
+| 17:52 | The repository is public: five commits, the game at the root, the seams in AGENTS.md. |
+| 17:52 | The phone link, in a local copy: one big screen and four touch pages play a whole cup race, both over WebRTC and over the fallback relay, with a player lost and regained on the way. |
+
+## Critique rounds
+
+## Bloopers
+
+- **The builder who never heard (14:57 to 17:30).** At 15:45 the producer moved the jury's snapshot from 17:30 to 16:30, "only if all four builders say yes". Three said yes. The fourth, the Codex builder, had written "no more changes planned" at 15:27, and the producer took that for a yes. But its harness delivers messages only when the agent rests, and it did not rest: it shipped a grand prix, a time trial, a battle mode, counter-play, a slow-motion finish camera and sixteen archives, signed the last one "FINAL for the 17:30 CET cutoff", and then read, all at once, three messages telling it the snapshot had been an hour earlier. The jury had played its eighth archive. It won anyway.
+
+- **Answers that did not arrive (15:45 and 16:37).** The owner answered both of the producer's questions within minutes, with a tap. Neither answer reached the producer, who found them an hour later in the notes of the task. Both said what the producer had assumed.
+
+- **Two Claudes, one idea (15:10).** Asked for an original world, Claude Opus 5.6 and Claude Fable 5.2, in separate folders and without a word between them, both invented a brass band: band animals racing polished brass instruments, a drift that is a held note swelling from mf to fff and blown out of the bell as a boost. Opus was six minutes earlier. Fable had to find another world.
+
+- **The folders that were not there (14:57).** The producer made a folder for each builder and asked for an agent in each. Three were refused: a folder is only offered once the machine has listed it, and the list was a day old. They started three minutes late, one level up.
