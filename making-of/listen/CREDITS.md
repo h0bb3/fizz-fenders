@@ -1,6 +1,6 @@
 # Sound sources for the listening page
 
-Everything here was fetched on 2026-12-30. The clips are cut, layered, pitched, filtered and levelled from these sources. The tunes in directions B and C were written for this game.
+Everything here was fetched on 2026-12-30. The clips are cut, layered, pitched, filtered and levelled from these sources. The tunes in directions B and C were written for this game. The shutter click is cut from two ratchet recordings and a soft impact. The scenes round it use the sounds of the game, listed in [its own credits](../../sound/CREDITS.md).
 
 ## Records (direction A)
 
@@ -108,11 +108,11 @@ The build opened these files. The banjo in B is a strumstick, a small fretted st
 `Marimba_hit_Outrigger_B2_loud_01.wav`, `Marimba_hit_Outrigger_B4_loud_01.wav`, `Marimba_hit_Outrigger_C2_loud_01.wav`, `Marimba_hit_Outrigger_C4_loud_01.wav`, `Marimba_hit_Outrigger_C6_loud_01.wav`, `Marimba_hit_Outrigger_F1_loud_01.wav`, `Marimba_hit_Outrigger_F3_loud_01.wav`, `Marimba_hit_Outrigger_F5_loud_01.wav`, `Marimba_hit_Outrigger_G2_loud_01.wav`, `Marimba_hit_Outrigger_G4_loud_01.wav`
 </details>
 
-<details><summary>VCSL: Idiophones/Struck Idiophones/Ratchet (1)</summary>
+<details><summary>VCSL: Idiophones/Struck Idiophones/Ratchet (3)</summary>
 
 <https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Ratchet>
 
-`Ratchet1_Fast_rr1_Mid.wav`
+`Ratchet1_Crank_rr1_Mid.wav`, `Ratchet1_Fast_rr1_Mid.wav`, `Ratchet2_Crank_v1_rr1_Mid.wav`
 </details>
 
 <details><summary>VCSL: Idiophones/Struck Idiophones/Slapstick (3)</summary>
@@ -291,8 +291,11 @@ The build opened these files. The banjo in B is a strumstick, a small fretted st
 | impact_metal_light_002.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
 | impact_metal_light_003.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
 | impact_plate_light_000.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
+| impact_plate_light_001.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
+| impact_plate_light_002.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
 | impact_plate_medium_000.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
 | impact_plate_medium_001.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
+| impact_plate_medium_002.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
 | impact_soft_medium_000.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
 | impact_soft_medium_001.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
 | impact_soft_medium_002.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
