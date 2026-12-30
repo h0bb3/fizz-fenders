@@ -2,8 +2,8 @@
 # Sweep a course for scenery that stands in the road: ZONE=3 bash tools/sweep.sh
 # Rays run along the whole lap, across the road's width plus a metre beyond the rail, from 1.2 to 6 m up (to 11 m
 # through the glide), and every solid they meet is listed: what it is, its paint, the stations, the lateral lanes, the
-# heights and the first place. Expected on every course: the start arch at +-8.5, a drink can at the first rack, the
-# glide tab and its ring, the sea surface and the dive gates, and roadside boards in the +-10.6 lane only.
+# heights and the first place. Expect pickups, the glide tab and its ring, and the sea surface.
+# The start arch, dive gates and roadside boards belong in the +-10.6 lanes only.
 # Anything else in the lanes from -8.5 to 8.5 stands where a kart or its camera goes.
 set -eu
 cd "$(dirname "$0")/.."

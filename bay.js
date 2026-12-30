@@ -212,17 +212,21 @@ function buildBay(){
  strip(-8.6,.026,8.6,.026,check,1,-1,1,5)
  const deco=group(world),arch=post(world,0,0)
  world.userData.gantry=arch
+ // Sink the uprights into the rail. Join each to the unchanged centre sign.
+ const leg=width+1,inner=6.7,outer=leg+.9,wing=(inner+outer)/2
  for(let d of [-1,1]){
-  for(let i=0;i<3;i++)box(arch,[ink,punch,vanilla][i],d*9,4,0,1.6-i*.43,8+i*.2,1.3+i*.2)
-  box(arch,ink,d*8.6,8.35,0,3.8,2,1.2)
-  panel(arch,check,d*8.6,8.35,.64,3.6,1.55)
+  for(let i=0;i<3;i++)box(arch,[ink,punch,vanilla][i],d*leg,4,0,1.6-i*.43,8+i*.2,1.3+i*.2)
+  box(arch,ink,d*wing,8.35,0,outer-inner,2,1.2)
+  for(const face of [-1,1]){
+   const flag=panel(arch,check,d*wing,8.35,face*.64,outer-inner-.2,1.55)
+   if(face<0)flag.rotation.y=PI
+  }
  }
  box(arch,ink,0,8.4,0,14.4,3.4,1.6)
  box(arch,gold,0,8.4,0,14,3.15,1.75)
  panel(arch,billboard('FIZZ FENDERS','#ff3058','#fff5dc',1024,206),0,8.4,.91,13.7,2.81)
  // The rear view sees the far side of the arch.
  panel(arch,billboard('FIZZ FENDERS','#fff5dc','#ff3058',1024,206),0,8.4,-.91,13.7,2.81).rotation.y=PI
- for(let d of [-1,1])panel(arch,check,d*8.6,8.35,-.64,3.6,1.55).rotation.y=PI
  const arrows=[-1,1].map(d=>print(texture(256,128,c=>{
   c.fillStyle='#221642';c.fillRect(0,0,256,128);c.fillStyle='#ffb917'
   if(d<0){c.translate(256,0);c.scale(-1,1)}
@@ -449,8 +453,12 @@ function reef(){
    }
   }
  }
+ // Centre the opening halfway up the 6 m kart and camera clearance.
+ // That keeps the feet in the rails without pinching the top of the lane.
+ const rise=3
  for(let s of [diveIn-22,diveIn-1,diveOut-8,diveOut+13]){
-  const gate=post(coral,s,0)
+  const gate=post(coral,s,0,rise)
+  gate.scale.x=1.11
   for(let j=0;j<3;j++){
    const hoop=ring(gate,[0x192059,0x3fc9ff,vanilla][j],0,0,j*.67,10.94,[1.34,.83,.365][j],42)
    hoop.scale.y=.98
@@ -461,7 +469,7 @@ function reef(){
   }
  }
  const tag=billboard(circuits[zone].theme===2?'MOON DIVE':'DEEP FIZZ','#0c2763','#63ffef')
- panel(post(coral,diveIn-23,0),tag,0,9.43,2.25,10,2.22)
+ panel(post(coral,diveIn-23,0),tag,0,9.43+rise,2.25,10,2.22)
  bakeSectors(coral,14)
  for(let j=0;j<6;j++){
   const shoal=group(reefWorld),g=group(shoal)
