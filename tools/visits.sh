@@ -1,0 +1,16 @@
+#!/bin/bash
+# Real network blocked by drive.mjs. A stand-in tests event contents and failure.
+set -eu
+cd "$(dirname "$0")/.."
+nice -n 19 env HZ=12 node tools/drive.mjs \
+ 'assert=!window.goatcounter&&document.querySelector("script[data-goatcounter]")' \
+ '=window.sent=[];window.goatcounter={count:e=>sent.push(e)};true' \
+ Digit4:.1 Enter:.1 Escape:.1 :.1 Escape:.1 \
+ 'assert=sent.map(e=>e.path).join()==="play,mode-race,pads-0"' \
+ KeyR:.12 Escape:.1 KeyQ:.1 KeyP:.1 Enter:.1 \
+ 'assert=sent.map(e=>e.path).join()==="play,mode-race,pads-0,again,mode-race,pads-0,mode-grand-prix,pads-0"' \
+ 'assert=sent.every(e=>e.title&&e.event===true&&Object.keys(e).length===3)' \
+ Escape:.1 KeyQ:.1 KeyG:.1 Enter:.1 Escape:.1 KeyQ:.1 KeyT:.1 Enter:.1 \
+ 'assert=sent.slice(-4).map(e=>e.path).join()==="mode-cap-chase,pads-0,mode-time-trial,pads-0"' \
+ '=window.goatcounter.count=()=>{throw Error("unavailable")};true' \
+ KeyR:.1 ArrowUp:4 'assert=trial&&player.v>40&&state==="playing"'

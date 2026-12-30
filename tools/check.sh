@@ -48,10 +48,15 @@ browser KeyG:.1 Enter:.1 ArrowUp:4 ArrowUp+ArrowRight+Space:1.55 \
  Enter:.1 'assert=chase&&!holder&&player.kept===0' \
  Escape:.1 KeyQ:.1 KeyG:.1 'assert=state==="title"&&!chase&&!trial'
 # A full cup, retrying the second sprint and starting over with a clean ledger.
+count=$(node -p "require('node:vm').runInNewContext(require('node:fs').readFileSync('tracks.js','utf8')+';circuits.length')")
+extra=()
+for ((i=3;i<count;i++)); do
+ extra+=(Enter:.1 ArrowUp:45 "assert=zone===$i&&heat===$i&&totals.reduce((a,b)=>a+b)===$((14*(i+1)))&&state!=='playing'")
+done
 browser KeyP:.1 Enter:.1 ArrowUp:31 'assert=cup&&heat===0&&laps===1&&totals.reduce((a,b)=>a+b)===14' \
  Enter:.1 ArrowUp:4 'assert=zone===1&&player.item===1' KeyR:.12 'assert=heat===1&&totals.reduce((a,b)=>a+b)===14' \
  ArrowUp:32 Enter:.1 ArrowUp:31 'assert=zone===2&&totals.reduce((a,b)=>a+b)===42&&state!=="playing"&&best===null' \
- Enter:.1 'assert=cup&&zone===0&&totals.every(n=>n===0)' Escape:.1 KeyQ:.1 KeyP:.1 'assert=!cup&&laps===2'
+ "${extra[@]}" Enter:.1 'assert=cup&&zone===0&&totals.every(n=>n===0)' Escape:.1 KeyQ:.1 KeyP:.1 'assert=!cup&&laps===2'
 # Keep two distinct local records across a real reload. The test profile
 # is private to this process and removed after Chromium closes.
 HASH=#local browser KeyT:.12 Tab:.12 Enter:.13 ArrowUp:31 'assert=!FIXED_SEED&&bottle&&bottle.splits.length===2' \

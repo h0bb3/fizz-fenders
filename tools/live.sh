@@ -1,0 +1,11 @@
+#!/bin/bash
+# Exercise the published root in a fresh profile with analytics blocked.
+set -eu
+cd "$(dirname "$0")/.."
+nice -n 19 env LIVE=1 HZ=12 node tools/drive.mjs \
+ 'assert=document.querySelector("link[rel=canonical]").href===location.origin+location.pathname' \
+ 'assert=!window.goatcounter&&state==="title"&&renderer.getContext().drawingBufferWidth>0' \
+ Enter:.1 ArrowUp:4 'assert=player.item===1' ArrowUp+ArrowRight+Space:1.55 \
+ 'assert=player.pressure===1' ArrowUp+KeyX:.25 'assert=player.boost>0&&player.hitCount>0' \
+ .work/live ArrowUp:53 'assert=player.finish>0&&player.lap===2&&["won","over"].includes(state)' \
+ Enter:.1 'assert=countdown>1.5&&state==="playing"'
