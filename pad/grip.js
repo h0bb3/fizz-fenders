@@ -97,10 +97,12 @@ export function grip({$, input, steer, send, toast, driving, turn, refresh}) {
     // Sensors exist only on a secure page, so a LAN game over http gets the stick.
     if (!isSecureContext || !window.DeviceOrientationEvent) return stickSteers('No tilt here · the stick steers')
     try {
-      // Both questions are one dialog on iOS, and both must be asked in the tap.
-      const asked = [window.DeviceOrientationEvent,window.DeviceMotionEvent]
-        .map(type => type?.requestPermission ? type.requestPermission() : 'granted')
-      if ((await Promise.all(asked))[0] !== 'granted') return stickSteers('Motion is off · the stick steers')
+      // iOS asks before it gives a page its sensors: one dialog for both
+      // events, and both must be asked for inside the tap. Motion is only the
+      // heartbeat (see alive), so only a refused orientation stops tilting.
+      const ask = type => type?.requestPermission ? type.requestPermission() : 'granted'
+      try { Promise.resolve(ask(window.DeviceMotionEvent)).catch(() => {}) } catch {}
+      if (await ask(window.DeviceOrientationEvent) !== 'granted') return stickSteers('Motion is off · the stick steers')
     } catch { return stickSteers('Motion is off · the stick steers') }
     if (!listening) {
       window.addEventListener('deviceorientation',sample)

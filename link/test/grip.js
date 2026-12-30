@@ -42,15 +42,23 @@ async function drive(transport){
   // One phone, so one context: its pages share the token that gives a phone
   // its seat back in a locked race.
   const phone=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true})
-  async function page(viewport,{mobile=true,sensor=true,layout,guest}={}){
+  // `asks`: the phone is an iPhone and answers the motion question this way.
+  async function page(viewport,{mobile=true,sensor=true,layout,guest,asks}={}){
     const p=guest?await browser.newPage({viewport,isMobile:true,hasTouch:true}):mobile?await phone.newPage():await browser.newPage({viewport})
     if(mobile&&!guest)await p.setViewportSize(viewport)
     pages.push(p)
     p.setDefaultTimeout(15000)
     p.on('pageerror',e=>{errors.push(e);console.error(e)})
     await blockAnalytics(p)
-    await p.addInitScript(([relay,sensor,layout])=>{
+    await p.addInitScript(([relay,sensor,layout,asks])=>{
       if(relay)window.RTCPeerConnection=undefined
+      if(asks){
+        window.asked=[]
+        // As on iOS: only inside a tap, and the motion half may fail by itself.
+        const inTap=()=>navigator.userActivation.isActive
+        DeviceOrientationEvent.requestPermission=async()=>{asked.push(['orientation',inTap()]);return asks}
+        DeviceMotionEvent.requestPermission=()=>{asked.push(['motion',inTap()]);return Promise.reject(new Error('NotAllowedError'))}
+      }
       if(layout)try{localStorage.setItem('layout',layout)}catch{}
       window.rumbles=[]
       window.fullscreens=0
@@ -99,7 +107,7 @@ async function drive(transport){
           return directSend.call(this,data)
         }
       }
-    },[transport==='relay',sensor,layout])
+    },[transport==='relay',sensor,layout,asks])
     return p
   }
   const tv=await page({width:1280,height:720},{mobile:false})
@@ -116,7 +124,7 @@ async function drive(transport){
     const url=await tv.locator('#qr').getAttribute('href')
 
     // ---- Portrait: the card, then a page that turns itself ----
-    const pad=await page({width:390,height:844})
+    const pad=await page({width:390,height:844},{asks:'granted'})
     const cdp=await pad.context().newCDPSession(pad)
     const tilt=(wheel,back,side)=>pad.evaluate(({beta,gamma})=>hold(beta,gamma),pose(wheel,back,side))
     const steady=async()=>{ await pad.waitForTimeout(140); return steerOf() }
@@ -124,6 +132,8 @@ async function drive(transport){
     await wait(t=>room.pads[0]?.transport===t && connectedPads.has(0),transport)
     await pad.locator('#go').tap()
     assert.equal(await pad.evaluate(()=>fullscreens),1)
+    // Both halves of the iPhone's motion question were asked inside the tap.
+    assert.deepEqual(await pad.evaluate(()=>asked),[['motion',true],['orientation',true]])
     assert.deepEqual(await pad.evaluate(()=>locks),['landscape'])
     await pad.locator('#turn').waitFor()
     await pad.getByText('Turn your phone sideways').waitFor()
@@ -609,8 +619,8 @@ async function drive(transport){
 
     // ---- Without a sensor the stick steers too; the first layout is one tap away ----
     await pad.close()
-    for(const kind of ['absent','silent']){
-      const plain=await page({width:844,height:390},{sensor:kind==='silent'})
+    for(const kind of ['refused','absent','silent']){
+      const plain=await page({width:844,height:390},{sensor:kind!=='absent',asks:kind==='refused'?'denied':undefined})
       const touch=await plain.context().newCDPSession(plain)
       await plain.goto(url)
       await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
@@ -627,7 +637,9 @@ async function drive(transport){
         await plain.setViewportSize({width:844,height:390})
       }
       await plain.locator('#go').tap()
-      await plain.getByText('the stick steers').waitFor()
+      await plain.getByText(kind==='refused'?'Motion is off · the stick steers':'the stick steers').waitFor()
+      // A refused sensor stays refused, whatever it sends.
+      if(kind==='refused')await plain.evaluate(({beta,gamma})=>hold(beta,gamma),pose(30))
       await plain.getByText('Stick steers too').waitFor()
       assert.ok(await plain.locator('#recentre').isDisabled())
       const zone=await plain.locator('#stick').boundingBox()
@@ -646,6 +658,11 @@ async function drive(transport){
       if(kind==='absent')await shot(plain,'stick-steers')
       await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
       await wait(()=>padAxes[0][3]===0&&padAxes[0][1]===0)
+      if(kind==='refused'){
+        await plain.waitForTimeout(300)
+        assert.equal(await steerOf(),0)
+        await plain.locator('#hint',{hasText:'Stick steers too'}).waitFor()
+      }
       console.log(transport,'sensor',kind+': the stick steers, brakes and gives gas')
       if(kind==='silent'){
         // The sensor comes to life after all, e.g. motion allowed in settings.
