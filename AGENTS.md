@@ -63,6 +63,8 @@ Export `function useDrink(p)` there. `fire(p)` calls it once and clears the slot
 
 Set up timers in `resetDrinks(p)` and decay them in `drinkStep(p,dt)`. Use `drinkTarget(p,id)`, `warn(p,o,id)` and `strike(o)` for telegraphed hits. Include a counter and a fallback with no target. Respect immunity, the shortened effect near the finish and `p.highest` during rewind. `collectDrink` handles pickup and `rivalDrink` handles CPU timing. In `fountain.js`, build props in `buildFountain()`, pose them in `drawDrink()`, select visible props per camera in `showDrinks()` and expose instructions in `drinkHUD()`. Check controller labels and cues in `padGauges()` and `pad/pad.js`. Extend `tools/drinks.sh` and `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
 
+Cap Chase has six starters. `chase.js` protects a grab from all steals for .85 s. A Quake can then steal before contact and gold wake claims unlock at 1.95 s. Frozen and rewinding karts cannot grab or bank time. Test `bash tools/cues.sh` and compare cap turnover with `CHASE=1 ONLY=coast,hold,judge,novice,tour RUNS=5 nice -n 19 node tools/pace.mjs`.
+
 ### Sound provider
 
 - In a classic script after `engine.js` and before `main.js`, assign `onCue=(name,p,x)=>{...}` and define `soundFrame(dt,mix)`. Set `synth=false` to silence the current oscillators, noise and motor together. The game ships with `synth=true` until Tobias chooses a replacement. See Sound below for source and approval rules.

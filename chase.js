@@ -1,15 +1,18 @@
 // Cap Chase. Follow someone's *line* instead of trying to hit the kart.
 // The tail of gold foam records their actual path, including changes of lane.
-const chaseLength=45,capStart=57,capGrace=1.95
+const chaseLength=45,capStart=57,capGrace=1.95,capSafe=.85
 let chase=false,holder=null,lock=0,stalled=0
 function chaseReset(){
  holder=null;lock=stalled=0
  for(const p of cars)Object.assign(p,{kept:0,takes:0,follow:0})
 }
 function capGap(p){return holder?mod(holder.s-p.s+lengthM/2,lengthM)-lengthM/2:0}
+// A freeze and a rewind retain road speed for the restart. Neither is
+// forward motion for the purpose of earning time or grabbing a cap.
+function capMoving(p){return !p.stuck&&!p.rewind}
 function takeCap(p){
  const last=holder
- if(!p||last===p||p.spin||p.v<9)return
+ if(!p||last===p||p.spin||p.v<9||!capMoving(p))return
  holder=p;lock=capGrace;stalled=0;p.takes++
  for(let o of cars)o.follow=0
  for(let w of wakes)if(w.gold){w.gold=false;w.life=min(.24,w.life)}
@@ -24,17 +27,19 @@ function takeCap(p){
  }
 }
 function tag(p,o,quake=false){
- if(holder&&o===holder&&(quake||lock<=0))takeCap(p)
+ // A Quake already in flight cannot undo a new grab instantly. A Quake
+ // launched after the grab can still cut through the normal contact lock.
+ if(holder&&o===holder&&lock<=(quake?capGrace-capSafe:0))takeCap(p)
 }
 function chaseStep(dt){
  const first=cars.reduce((a,b)=>a.s>b.s?a:b)
  if(!holder){
   if(first.s>=capStart)takeCap(first)
  }else{
-  if(holder.v>10){holder.kept+=dt;stalled=0}
-  else if((stalled+=dt)>.8){
+  if(holder.v>10&&capMoving(holder)){holder.kept+=dt;stalled=0}
+  else if((stalled+=dt)>.8&&lock<=capGrace-capSafe){
    // A parked kart cannot squirrel the cap away from the pack.
-   const moving=cars.filter(p=>p.v>12&&!p.spin)
+   const moving=cars.filter(p=>p!==holder&&p.v>12&&!p.spin&&capMoving(p))
    moving.sort((a,b)=>abs(capGap(a))-abs(capGap(b)))
    takeCap(moving[0])
   }
@@ -43,9 +48,9 @@ function chaseStep(dt){
   if(!lock){
    let claim=null
    for(const p of cars){
-    if(p===holder||p.spin||p.v<12){p.follow=0;continue}
+    if(p===holder||p.spin||p.v<12||!capMoving(p)){p.follow=0;continue}
     const inFoam=wakes.some(w=>w.gold&&abs(p.s-w.s)<2.5&&abs(p.x-w.x)<2.41)
-    const duration=p.human?.21:.39
+    const duration=controlled(p)?.21:.39
     p.follow=clamp(p.follow+dt*(inFoam?1:-1.6)/duration)
     if(p.follow>=1&&(!claim||abs(capGap(p))<abs(capGap(claim))))claim=p
    }

@@ -47,4 +47,14 @@ nice -n 19 env HZ=12 node tools/drive.mjs \
  'assert=countCue("lap",0,2)===1&&countCue("lastLap",0,2)===1&&musicState().scene==="last-lap"' \
  '=crossMark(finishLine);other.s=finishLine-.04;other.x=5;true' ArrowUp:.25 \
  'assert=countCue("finish",0,2)===1&&countCue("finish",1,1)===1&&scenes.includes("results")' \
- '=const endCount=heard.length;true' KeyC:.34 'assert=heard.length===endCount'
+ '=const endCount=heard.length;true' KeyC:.34 'assert=heard.length===endCount' \
+ KeyQ:.16 KeyG:.16 Enter:.16 \
+ '=cueStage();takeCap(player);tag(other,player,true);true' \
+ 'assert=holder===player&&countCue("cap",0)===1&&!countCue("caplost")' \
+ '=lock=1;tag(other,player,true);other.stuck=.35;chaseStep(STEP);true' \
+ 'assert=holder===other&&countCue("caplost",0)===1&&countCue("cap",1)===1&&!other.kept' \
+ '=other.stuck=0;other.rewind=12;chaseStep(STEP);lock=0;player.stuck=.2;tag(player,other);true' \
+ 'assert=holder===other&&!other.kept' \
+ '=player.stuck=0;player.rewind=3;tag(player,other);true' 'assert=holder===other' \
+ '=other.rewind=player.rewind=0;time=chaseLength;chaseStep(STEP);true' \
+ 'assert=other.kept===STEP&&countCue("finish")===cars.length&&countCue("finish",1,1)===1'
