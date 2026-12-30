@@ -41,7 +41,9 @@ function flavor(p,d,rank=rankOf(p)){
 let freezeReady=0,botReady=0
 const rewindFrames=35
 function resetDrinks(p){
- Object.assign(p,{threat:null,activeHits:0,safe:0,drag:0,stuck:0,hic:0,hiccups:0,passLock:0,passes:0,
+ Object.assign(p,{threat:null,activeHits:0,
+  sip:0,usedDrink:0,flinch:0,hitDrink:0,laugh:0,laughDrink:0,hicJolt:0,yanked:0,tethered:0,strawSide:0,
+  safe:0,drag:0,stuck:0,hic:0,hiccups:0,passLock:0,passes:0,
   rewind:0,historyHead:0,historySize:0,aim:null,straw:null,strawTime:0,strawPop:0,
   bubble:0,itemWait:0,nextDrink:0,lastRack:null,highest:-Infinity,reflect:0,shot:0,hitBy:0,served:0})
  p.history??=Array.from({length:rewindFrames},()=>({}))
@@ -95,7 +97,7 @@ function blockDrink(o){
  if(p.straw===o){p.straw=null;p.strawTime=0}
  if(o.reflect){
   // A flip sends a harmless foam blast back, never a second full attack.
-  if(!p.guard){p.drag=max(p.drag,.41);drinkHit(p,7)}
+  if(!p.guard){p.drag=max(p.drag,.41);drinkHit(p,7,o)}
   flashDrink(p,p.guard?'FOAM BLOCK!':'SENT BACK!',ice)
   if(controlled(p))sound(722,.19,'triangle',116)
  }
@@ -111,6 +113,7 @@ function fizzFallback(p){
 function fire(p){
  if(!p.item||p.finish)return
  const id=p.item
+ p.sip=.36;p.usedDrink=id
  cue('use',p,id)
  items[id].use(p)
  // Even a drink whose target just crossed the line empties the pocket.
@@ -185,7 +188,9 @@ function flipTop(p){
 // Hiccups can spread to someone already being towed. Track each
 // victim effect independently, including reflected foam.
 const hitClock=[null,'spin','drag','hic','rewind','drag','stuck','drag']
-function drinkHit(p,id){
+function drinkHit(p,id,source){
+ p.flinch=.4;p.hitDrink=id
+ source.laugh=1.15;source.laughDrink=id
  p.activeHits|=1<<id
  cue('hit',p,id)
 }
@@ -229,18 +234,18 @@ function strike(o){
   impact='HIC! BUMP TO PASS'
  }else if(id===4){
   o.rewind=min(o.historySize,near?10:rewindFrames)
-  o.contact=null
+  o.contact=null;o.yanked=.52
   impact='BACK YOU GO!'
  }else if(id===5){
   // The timer of the warning has just run out and let go of the rival. Hold on for the pull.
-  p.straw=o;p.strawTime=.96;p.strawPop=0;o.drag=.88
+  p.straw=o;p.strawTime=.96;p.strawPop=0;o.drag=o.tethered=.88
   popBoost(p,1.02)
   impact='PULLED!'
  }else if(id===6){
   o.stuck=near?.17:.49
   impact='0 BPM'
  }
- drinkHit(o,id)
+ drinkHit(o,id,p)
  if(id!==6&&controlled(p))alertHUD(p,items[id].short.toUpperCase()+' HIT!',.67)
  flashDrink(o,impact,items[id].color,.68)
  if(controlled(o)){
@@ -252,8 +257,8 @@ function strike(o){
 function passHiccup(a,b){
  if(!a.hic||a.passLock||b.hic||b.guard||b.threat||b.stuck||b.rewind||b.finish)return
  b.hic=min(3,a.hic+.56);b.nextHic=b.hic;b.hiccups=0;b.passLock=.62;b.safe=max(b.safe,b.hic)
- a.hic=0;a.hiccups=0;a.passes++;a.safe=max(a.safe,1.05)
- cue('pass',a,3);endHits(a);drinkHit(b,3)
+ a.hic=a.hicJolt=0;a.hiccups=0;a.passes++;a.safe=max(a.safe,1.05)
+ cue('pass',a,3);endHits(a);drinkHit(b,3,a)
  flashDrink(a,'PASSED IT!',ice);flashDrink(b,'HIC! BUMP TO PASS',items[3].color)
  sound(132,.18,'triangle',764,.13)
 }
@@ -266,7 +271,7 @@ function rememberLane(p){
  p.historySize=min(rewindFrames,p.historySize+1)
 }
 function drinkStep(p,dt){
- for(const key of ['bubble','safe','drag','passLock','reflect','shot','strawPop'])p[key]=max(0,p[key]-dt)
+ for(const key of ['bubble','safe','drag','passLock','reflect','shot','strawPop','sip','flinch','laugh','hicJolt','yanked','tethered'])p[key]=max(0,p[key]-dt)
  if(p.strawTime){
   p.strawTime=max(0,p.strawTime-dt)
   if(!p.strawTime)p.straw=null
@@ -281,6 +286,7 @@ function drinkStep(p,dt){
   if(p.stuck)return true
  }
  if(p.rewind){
+  p.yanked=.52
   p.historyHead=mod(p.historyHead-1,rewindFrames)
   const sample=p.history[p.historyHead]
   p.s=sample.s;p.x=sample.x;p.turn=sample.turn;p.air=sample.air;p.slide=sample.slide
@@ -293,7 +299,7 @@ function drinkStep(p,dt){
   p.hic=max(0,p.hic-dt)
   if(p.hic>0&&p.hic<=p.nextHic){
    p.nextHic=p.hic-.94
-   p.hiccups++;p.hop=.22;p.v*=.89
+   p.hiccups++;p.hop=p.hicJolt=.22;p.v*=.89
    if(controlled(p))sound(153+p.hiccups*45,.14,'triangle',735,.14)
    burst(p,items[3].color,9)
   }
@@ -305,6 +311,11 @@ function drinkStep(p,dt){
   if(!controlled(p)&&hit.left<=.16&&hit.left+dt>.16&&p.pressure>=.38&&raceRandom()<.38+.21*raceClass().skill)p.guard=.61
  }
  return false
+}
+// Snapshot the hand holding the straw, never a reference to a live rival.
+function strawHand(p){
+ if(!p.strawTime)return 0
+ return p.straw?(p.straw.x>p.x?1:-1):p.railSide
 }
 function checkAim(p,old){
  if(!p.aim)return

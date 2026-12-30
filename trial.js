@@ -69,6 +69,7 @@ function trialStep(dt){
  }
  const from=p.s
  tickCar(p,dt)
+ p.strawSide=strawHand(p)
  if(splitTimes.length<2&&p.s>=lengthM*(splitTimes.length+1)/3){
   const before=bottle?.splits?.[splitTimes.length]
   const stamp=crossedAt(from,p.s,lengthM*(splitTimes.length+1)/3,dt)

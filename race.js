@@ -33,7 +33,8 @@ function raceRandom(){
 // Keep only the final two seconds leading up to the first crossing.
 // Record poses, never a texture or an input stream. Nothing goes to disk.
 const tape={frames:[],next:0,stamp:0,winner:0}
-const poseKeys='s x v vx meters turn drift slide pressure air land hop bump kick boost jet pulse surf spin guard deflect braking hic stuck rewind strawTime strawPop shot drag'.split(' ')
+const poseSteps=new Set(['usedDrink','hitDrink','laughDrink','strawSide'])
+const poseKeys='s x v vx meters turn drift slide pressure air land hop bump kick boost jet pulse surf spin guard deflect braking hic stuck rewind strawTime strawPop shot drag sip flinch laugh hicJolt yanked tethered'.split(' ').concat(...poseSteps)
 function recordRunIn(){
  if(tape.stamp||chase||!cars.some(p=>p.s>=finishLine-211))return
  const frame=tape.frames[tape.next]??=cars.map(()=>({}))
@@ -361,8 +362,6 @@ function raceStep(dt){
    if(p.human&&!finishTimer){hero=p.i;finishTimer=10}
   }
  }
- recordRunIn()
- for(const p of cars)if(p.finish&&p.v)p.v=p.vx=p.drift=p.slide=p.pressure=p.boost=p.surf=p.jet=0
  for(let a of cars)for(let b of cars){
   if(a.stuck||b.stuck||a.rewind||b.rewind||a.finish||b.finish||a.i>=b.i||a.bump||b.bump||a.spin||b.spin||abs(a.s-b.s)>2.78||abs(a.x-b.x)>2.36)continue
   let d=a.x>b.x?1:-1
@@ -374,6 +373,9 @@ function raceStep(dt){
   if(a.human){shake=.062;noise(.12,.22,750);sound(114,.16,'triangle',45)}
  }
  rivalDrink(dt)
+ for(const p of cars)p.strawSide=strawHand(p)
+ recordRunIn()
+ for(const p of cars)if(p.finish&&p.v)p.v=p.vx=p.drift=p.slide=p.pressure=p.boost=p.surf=p.jet=0
  if(chase)return chaseStep(dt)
  standingCues()
  if(finishTimer>0&&((finishTimer-=dt)<=0||cars.slice(0,seats).every(p=>p.finish))){

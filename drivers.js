@@ -18,7 +18,7 @@ function buildToon(parent,id){
  return {head,grip,wave,toon:drawing}
 }
 // Translate a car into acting. Nothing is written back to it.
-function acting(p,title,film,kick,k){
+function acting(p,title,film,kick){
  const done=state==='won'||state==='over'
  let mode='race'
  if(!film){
@@ -26,19 +26,14 @@ function acting(p,title,film,kick,k){
   if(title)mode=!done?'idle':state==='won'||!cars[hero].human?'win':'lose'
   else if(p.finish)mode=rankOf(p)*2<=cars.length?'win':'lose'
  }
- // The drinks. A rewind is over in .3 s, so its acting runs on a little. A landed hit earns a laugh.
- const live=!film&&!title&&!p.finish,beset=p.stuck||p.rewind||p.hic||p.spin
- if(live&&p.hitCount>k.hits)k.gloat=1.15
- k.hits=p.hitCount
- if(p.rewind>0&&!title)k.yanked=.52
- const hauled=p.drag>.05&&cars.some(o=>o.straw?.i===p.i&&o.strawTime>0)
- const to=p.straw?p.straw.x-p.x:p.railSide
+ // All reactions come from the same clock as the car, including a frozen finish frame.
+ const live=film||!title&&!p.finish,beset=p.stuck||p.rewind||p.hic||p.spin
  return {mode,speed:clamp(p.v/58),steer:p.turn,drift:film?abs(p.slide)>.4&&p.pressure>0?Math.sign(p.slide):0:p.drift,pressure:p.pressure,
   boost:p.boost>0||p.jet>0||p.surf>0,pop:kick,hit:p.spin>0?max(.01,1-p.spin/.4):0,air:glideLift(p.air),
   under:clamp((-p.obj.position.y-1.5)/3),back:!film&&!title&&lookingBack(p),bump:p.bump/.33,
-  hiccups:!title&&p.hic>0,hic:!title&&p.hic>0&&p.hop>0?max(.01,1-p.hop/.22):0,
-  yank:title?0:p.rewind>0||k.yanked>0?1:hauled?.65:p.drag>.05?.3:0,still:!title&&p.stuck>0,
-  rope:!title&&p.strawTime>0&&!p.rewind?to>0?1:-1:0,gloat:live&&k.gloat>0&&!beset?1:0}
+  hiccups:!title&&p.hic>0,hic:!title&&p.hic>0&&p.hicJolt>0?max(.01,1-p.hicJolt/.22):0,
+  yank:title?0:p.rewind>0||p.yanked>0?1:p.tethered>0?.65:p.drag>.05?.3:0,still:!title&&p.stuck>0,
+  rope:!title&&!p.rewind?p.strawSide:0,gloat:live&&p.laugh>0&&!beset?1:0}
 }
 function poseToon(k,p,dt,title,poseTime,kick){
  // The finish film sends copies of the cars, dt 0 and a clock of its own that can stand still or
@@ -48,8 +43,7 @@ function poseToon(k,p,dt,title,poseTime,kick){
  if(film){step=poseTime-from;k.filmed=poseTime}
  else if(dt)k.filmed=undefined
  toon.lamp.value.set(...tone([1,1,1],[1.03,.97,.90],[.88,.86,1.02]))
- const act=acting(p,title,film,kick,k)
- if(step>0){k.gloat=max(0,(k.gloat||0)-step);k.yanked=max(0,(k.yanked||0)-step)}
+ const act=acting(p,title,film,kick)
  if(film&&!(step>=0&&step<.3))k.toon.settle(act)
  else if(step>0)k.toon.update(act,step)
 }

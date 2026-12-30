@@ -32,7 +32,10 @@ function reviewFinish(dt){
  const a=frame(Math.floor(ticks)),b=frame(Math.ceil(ticks))
  const poses=cars.map(p=>{
   const q={...p,anim:0}
-  for(const key of poseKeys)q[key]=mix(+a[p.i][key],+b[p.i][key],ticks%1)
+  for(const key of poseKeys){
+   const u=+a[p.i][key],v=+b[p.i][key],f=ticks%1
+   q[key]=poseSteps.has(key)?(f<.5?u:v):mix(u,v,f)
+  }
   return q
  })
  const focus=poses[winner.i]

@@ -35,7 +35,7 @@ HASH='#seed=5&podium=0' browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :1.5 'assert
 # The drivers act the drinks, victim and culprit, by the same rules that hit them. Hold a hiccup,
 # a pull and a freeze long enough to be seen, and keep hold of the straw while it pulls.
 nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 \
- '=const victim=cars[1],plays=p=>acting(p,false,false,0,{...p.kart.pilot});function serve(id){
+ '=const victim=cars[1],plays=p=>acting(p,false,false,0);function serve(id){
  reset();countdown=0;botReady=Infinity;for(const p of cars){p.s=40-p.i*15;p.x=p.vx=0;p.v=44;p.safe=p.i>1?10:0}
  player.s=72;victim.s=89;player.item=id;return true};serve(3)' ArrowUp+KeyW+KeyX:.1 ArrowUp+KeyW:1.2 \
  'assert=plays(victim).hiccups&&plays(player).gloat' ArrowUp+KeyW:1 'assert=victim.hiccups>1&&!plays(player).gloat' \
@@ -45,4 +45,17 @@ nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  ArrowUp+KeyW:1.2 'assert=player.straw===victim&&plays(victim).yank===.65&&plays(player).rope' \
  'assert=player.fx.straw.tube.geometry.attributes.position.array.every(Number.isFinite)' \
  ArrowUp+KeyW:1 'assert=!plays(player).rope&&!plays(victim).yank' \
- '=serve(6)' ArrowUp+KeyW+KeyX:1.25 'assert=victim.stuck&&plays(victim).still&&!plays(player).still' ArrowUp+KeyW:.7 'assert=!plays(victim).still'
+ '=serve(6)' ArrowUp+KeyW+KeyX:1.25 'assert=victim.stuck&&plays(victim).still&&!plays(player).still' ArrowUp+KeyW:.7 'assert=!plays(victim).still' \
+ '=serve(5);time=25;player.s=finishLine-27;victim.s=finishLine-20
+ player.x=-2;victim.x=2;fire(player);strike(victim)
+ const filmActs=[],readAct=acting
+ acting=(p,title,film,kick)=>{
+  const pose=readAct(p,title,film,kick)
+  if(film)filmActs[p.i]=pose
+  return pose
+ };true' ArrowUp+KeyW:1 \
+ 'assert=tape.stamp&&tape.frames.some(f=>f[0].laughDrink===5&&f[0].laugh>0&&f[0].strawSide===1&&f[1].hitDrink===5&&f[1].tethered>0)' \
+ '=player.straw=null;player.strawSide=player.laugh=victim.tethered=0;true' KeyC:.43 \
+ 'assert=filmActs[0].gloat&&filmActs[0].rope===1&&filmActs[1].yank===.65' \
+ KeyC:4 'assert=filmActs[0].gloat&&filmTime===1.65' \
+ Enter:.18 'assert=cars.every(p=>!p.laugh&&!p.tethered&&!p.usedDrink&&!p.hitDrink&&!p.strawSide&&!p.hicJolt&&!p.yanked)'
