@@ -1,51 +1,40 @@
 # Fizz Fenders
 
-[Play Fizz Fenders](https://h0bb3.github.io/fizz-fenders/)
+[**Play in your browser**](https://h0bb3.github.io/fizz-fenders/) · 1–4 players on one screen · Keyboard, gamepads or [phones](#four-phones-one-screen)
 
-Six soda mascots, a soda fountain running at full pressure and one big screen. Drift to shake up a boost. The rival who slips past you leaves a trail of fizz you can surf straight back into the lead.
-
-Race Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo. The Pop Rocket balances cornering and speed. The heavier Chunk GT shrugs off bumps and reaches the highest top speed. The light Seltzer Dart launches fastest and turns on a dime.
-
-Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the seabed and back into the air. Highpour Falls is the fourth, where the road climbs beside two syrup lines, leaves through a spout and flies a long glide over a stream of cherry soda, circles a giant glass on a banked ring and dives through the falls. The cup ends at Midnight Pop, the last lap of the year: ten gates count the road down to the line, it runs through the zero of a lit 2027 and leaps the face of a clock that is about to strike twelve, with fireworks over the bay. Cap Chase has a ring of its own, Twist-Off: a figure of eight at night where the upper road leaps the lower one over a span of glass, so you always see who has the cap.
+Shake your can in a drift, pop the tab for speed and surf the fizz of the friend who just passed you. The computer fills the six-kart grid.
 
 ## First race
 
-The drink seal above a kart marks the automatic target. Match it to the portrait and action under your pocket. Move closer to switch targets. In Cap Chase the carrier has priority within reach. Still Soda marks the whole eligible pack and counts actual freezes.
+1. Press **Enter** and hold **↑** for gas. Steer **← →** and brake with **↓**.
+2. At the first right turn on Splashcap Bay, hold **Space** and **tap →**. Release Space when the gauge turns pink for a boost, gold for a longer one. Hit a rail? Steer away at once.
+3. Pick up a can. Match the symbol over a kart to your drink. Check the portrait and verb, then fire with **X**. Get closer to change targets.
+4. Red warning? Save your pop. Release a charged drift just before the warning runs out to block the attack.
 
-Press **Enter**, hold **↑** and steer right into the first bend. Hold **Space** and tap the steering key. Let the kart drift between taps. Release Space when the soda reaches the pink stage, or build pressure until the can swells and the gauge turns gold for a bigger pop. In an S-bend, keep holding drift and reverse your steering at the link prompt. Aim for the gold pull tab in the air.
-
-Watch for the sparkling trail behind a boosting kart and line up your wheels with it. Brush the rail and you can recover quickly. Lean on it and the friction builds.
-
-## Drinks
-
-Pick up a can and press **X** to use it. Your pocket shows the target. Each view shows the cans that driver can collect. The second lap changes the flavours. The back of the pack gets stronger attacks and the leader gets more defence.
-
-| Drink | What to do |
-| --- | --- |
-| Cap Quake | Spin one rival or save it to cancel a warning. A hit can steal the gold cap. |
-| Straw Jets | Boost and line up with your target for a second burst. If the road is clear, aim for the blue ring. |
-| Hic-Hop | Give another driver the hiccups. If you catch them, bump a rival to pass them on. |
-| Rewind Root | Wind the next kart backwards through the lane it just took. |
-| Bendy Straw | Hook the kart ahead for a tow. In front, swing off the rail. |
-| Still Soda | Freeze the pack in sepia. Tap Drink to escape early without using your can. |
-| Flip Top | Turn an incoming hit into a puff of foam that slows the attacker. |
-
-When the red warning sounds, charge a drift and release just before the bar runs out. A gold pop protects you longer. You can also dodge jets by changing lanes. Attacks with no valid target give a short shield and boost, so your pocket always clears.
+In an S-bend, keep holding drift and switch steering at the link arrow. In the air, steer for the gold pull tab.
 
 ## Garage
 
-A title card introduces the course before a race. Press any key to skip it.
+Pick Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo with **← →**. Press **V** to change karts. Pop Rocket is the all-rounder, Chunk GT is heavy and fastest on the straight, and Seltzer Dart launches and turns quickest.
 
-Use **Tab** to change course. **Z** cycles through Easy Pop, Full Fizz and Geyser. Each step raises top speed and rival skill. Winning times and ghosts are separate for each class. Pick **1–4** players before starting. The computer fills the remaining positions on the six-kart grid. Each player can use their steering keys to choose a driver and their kart key to change vehicles.
+**Z** changes speed and rival skill together. Try **Easy Pop**, **Full Fizz** (default) or **Geyser**. **Tab** changes course outside the cup. Press a mode key again to return to Race.
 
 | Mode | Key | Goal |
 | --- | --- | --- |
-| Race | Default | Cross the line first after two laps. |
-| Grand Prix | P | Win the Fizz Cup on points over one sprint per course. |
-| Cap Chase | G | Keep the cap longest in 45 seconds. Bump the carrier, surf their gold trail or land a Quake to steal it. After a grab, Cap Quake can steal again after 0.85 s. Bumps, gold foam and a 50 m lead unlock after 1.95 s. Stay on gold foam for 0.21 s to steal. Frozen or rewinding karts cannot grab or score. |
-| Time Trial | T | Beat your ghost on a solo lap without drinks. Earlier times with drinks stay stored separately. |
+| Race | Default | Win over two laps. |
+| Grand Prix · Fizz Cup | P | Score the most points in five one-lap heats. |
+| Cap Chase | G | Hold the cap longest in 45 seconds. |
+| Time Trial | T | Beat your ghost in one solo lap without drinks. |
 
-Press a mode key again to return to Race. Press **Enter** to start, advance or race again. **Esc** pauses and resumes. **Q** returns to the garage from pause or results. **R** restarts the current race, **M** toggles sound, **−** and **+** change the volume and **/** opens tips in the garage or while paused. The shared finish shot shows each player’s result. Hold the rear-view key after a race or cup heat to see the finish in slow motion.
+The cup order is **Splashcap Bay → Boilworks → Moonjuice Marina → Highpour Falls → Midnight Pop**. The sixth course, **Twist-Off**, is the figure-eight ring for Cap Chase. Start there or cycle through all six.
+
+**Steal the cap** with a bump, 0.21 s surfing gold fizz or a Cap Quake hit. In first? Pull 50 m ahead of the carrier. After a grab, Quake unlocks at 0.85 s and other steals at 1.95 s. Keep moving to score.
+
+## Controls
+
+**Enter** starts, advances or plays again. **Esc** pauses or resumes. **R** restarts. Press **Q** from pause or results to return to the garage. **/** opens Pit Tips in the garage, on pause or at results. Hold a rear-view key after a race or heat for a slow-motion replay.
+
+Press **1–4** in the garage to reserve keyboard seats before adding phones or gamepads. Each player uses their steering keys to choose a driver.
 
 | Seat | Gas | Brake | Steer | Drift | Drink | Rear | Kart |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -54,40 +43,71 @@ Press a mode key again to return to Race. Press **Enter** to start, advance or r
 | P3 | I | K | J L | U | O | Y | N |
 | P4 | Num 8 | Num 5 | Num 4 6 | Num 0 | Num Enter | Num 1 | H |
 
+**Gamepad** · Press **A** to join. Pick a driver with left or right and a kart with **X**. Steer with the stick or D-pad. Use **A** or **RT** for gas, **LT** to brake, **X** to drift, **B** for a drink and **Y** to look back. P1 uses **Start** to race, pause or resume.
+
+**Sound** · Press a key or click **Enable sound** on the big screen. **M** toggles the records, pit band and effects. **−** and **+** adjust volume. There’s also a slider on pause.
+
 ## Four phones, one screen
 
-On the website, the garage shows a QR code as soon as the room opens. If the service is unavailable, you can still play on the keyboard, with gamepads or on a LAN. An unused invitation closes after one minute. Select **Join with phones** to reopen it. For sound, select **Enable sound** on the big screen. Scan the QR code or open the displayed address on a phone and enter the six-character room code. Each player needs a separate phone. Keep the code in the room and the game and phone pages in the foreground.
+1. On the big screen, choose **Join with phones** if the QR code isn’t already up. Scan it on each phone or enter the six-character room code at the address shown.
+2. Pick **Driver** and **Kart**. The first phone chooses mode, course and speed. Tap **Ready** on each phone, then **Race!** on the first.
+3. Hold **Gas** or use **Auto gas**. Slide to steer, or choose **Tilt** on a compatible HTTPS device. Slide from Gas to Drift or Drink to keep accelerating. Pop at **38%** or hold for **100%**.
+4. Keep the pages in the foreground. If a phone drops out, the computer takes over after two seconds. Reopen the same page in the same browser to reclaim the seat. Hold **Finish cam** after a race or heat to replay the finish.
 
-- Tap **Driver** and **Kart** to cycle through choices. P1 chooses the track and mode. In mixed groups the first phone handles the menus. The cup runs every course in order.
-- Tap **Ready** on each phone. P1 taps **Race!**, then **Gas** or **Auto gas**. Slide to steer or select **Tilt** on a compatible HTTPS device. Slide from Gas onto Drift or your drink to keep accelerating. Release Drift at cyan or gold for a pop.
-- P1 can pause, resume, start another race or return to the garage. Hold **Finish cam** after a race to watch the finish. If a phone drops out its controls release, then the computer drives after two seconds. Reopen the same page in the same browser to reclaim the seat.
-- To mix controls, reserve keyboard positions first with **1–4**. Press **A** on a standard gamepad to join. Pick a driver with left or right and a kart with **X**. Drive with **A** or the right trigger, brake with the left trigger, steer with the stick or D-pad, drift with **X**, drink with **B** and look back with **Y**. P1 can start or pause with **Start**. Computers fill the remaining positions.
+Keep the code private. The website pairs phones via Cloudflare and [Kart Link](link/README.md). Input travels directly between browsers when possible, with a WebSocket relay as backup. Keyboard and gamepad play work independently.
 
-The website pairs through Cloudflare and the game's own [Kart Link server](link/README.md). Input travels directly between browsers when possible. A WebSocket relay carries it if the network blocks direct play. Keyboard and gamepad play work independently of the phone service.
+## Seven drinks
 
-### Offline LAN
+Lap two changes the flavours. The back of the pack gets stronger attacks and the leader gets more defence. In Cap Chase the targeting favours the carrier.
 
-Download and extract the [game files](https://github.com/h0bb3/fizz-fenders/archive/refs/heads/main.zip). With Node 20 or later, install the server dependency once while online, in the folder containing the game.
+| Drink | What to do |
+| --- | --- |
+| Cap Quake | Spin one rival or save it to cancel a warning. A hit can steal the gold cap. |
+| Straw Jets | Boost, then line up with your target or thread the blue ring for a second burst. |
+| Hic-Hop | Give a rival the hiccups. Catch them? Bump someone to pass them on. |
+| Rewind Root | Wind a rival backwards along their own tracks. |
+| Bendy Straw | Hook the kart ahead for a tow. With no target, swing off the rail. |
+| Still Soda | Freeze the pack in sepia. Tap Drink to escape early and keep your can. |
+| Flip Top | Turn an incoming hit into a puff of foam that slows the attacker. |
+
+## Options and records
+
+Append a switch to the game address and reload. Join switches with `&`, as in [this seeded game with the original drivers](https://h0bb3.github.io/fizz-fenders/#look=classic&seed=5).
+
+| Switch | Effect |
+| --- | --- |
+| `#look=classic` | Use the original drivers in place of the ink cartoons. |
+| `#veil=0` | Keep your driver opaque even when they obscure the road. |
+| `#sound=synth` | Use the early synthesized effects. M still works. The volume controls belong to the recorded soundtrack. |
+| `#seed=5` | Repeat a starting field with a numeric seed. Leave saved records untouched. |
+
+Your browser saves audio settings, best solo wins and best unassisted trial laps under three minutes. Records follow the course and class across karts. GoatCounter counts visits, first and second starts, modes and phone counts at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
+
+## Run locally
+
+Download and extract the [game files](https://github.com/h0bb3/fizz-fenders/archive/refs/heads/main.zip). For keyboard and gamepad play, serve the folder with any static server. For example, run the following command and [open the game](http://127.0.0.1:8640/) in a WebGL 2 browser. No build is needed.
+
+```sh
+python3 -m http.server 8640 --bind 127.0.0.1
+```
+
+### Offline LAN with phones
+
+On the computer hosting the game, use Node 20 or later. In the game folder, install the server dependency once while online.
 
 ```sh
 npm ci --prefix link --omit=dev
 ```
 
-Start the local game and controller server.
+Start the game and controller server.
 
 ```sh
 node link/server/server.js
 ```
 
-A static server alone supports keyboard and gamepad play. The included LAN server also accepts phones. If you already proxy the same-origin `/ws` endpoint yourself, append `#lan=1` to the game URL.
+Open the printed Wi-Fi address on the big screen and choose **Join with phones**. Use a trusted network where devices can reach each other. Keep this server off the public internet. Plain HTTP supports touch. Stop with **Ctrl+C**.
 
-Open the printed Wi-Fi address on the big screen and select **Join with phones**. Use a trusted network where devices can reach one another. Keep the server off the public internet. Plain HTTP supports touch controls. Stop the server with Ctrl+C.
-
-## Run locally
-
-For keyboard play, serve this directory with any static web server. For example, run `python3 -m http.server 8640 --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8640/). Use a browser with WebGL 2. There is no build or dependency installation.
-
-The browser stores your sound setting and volume, winning times and time trial ghosts locally. The game page uses GoatCounter for visits, first and second starts, mode choices and the number of phones connected at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
+If you proxy the same-origin `/ws` endpoint yourself, append `#lan=1` to the game address.
 
 ## Credits and licences
 
