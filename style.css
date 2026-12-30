@@ -320,3 +320,6 @@ h2{font-size:5vw;color:var(--sun)}
 [data-field="charge"]:is(.linkLeft,.linkRight) div{outline:.12em solid var(--ink)}
 [data-field="charge"].linkLeft label::before{right:104%;transform:translateY(-50%) scaleX(-1)}
 [data-field="charge"].linkRight label::before{left:104%;transform:translateY(-50%)}
+
+[data-field="seamHint"]:not(:empty){position:absolute;left:50%;bottom:calc(4% + 5.85vw);transform:translateX(-50%) rotate(-3deg) skew(-7deg);border:.12em solid var(--cream);background:#d31055;color:white;padding:.16em .7em;border-radius:1em;font:1.55vw Lilita;box-shadow:0 .2em var(--ink);white-space:nowrap}
+.split [data-field="seamHint"]:not(:empty){font-size:min(1.3vw,2.4vh);bottom:calc(4% + 4.65vw)}

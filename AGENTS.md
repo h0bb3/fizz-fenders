@@ -113,6 +113,22 @@ In Race and Cup the first local crossing starts a ten-second cutoff. Once all lo
 
 `clearSight()` in `drivers.js` measures what a player's own driver hides: a can, a rival or the inside of a bend. Only the bend is considered in Time Trial. `seeThrough()` then turns that head to glass for that camera only, with its ink line kept. Tobias approved the glass heads on 30 December 2026, from a before-and-after picture and the live game. Tinted glass with the ink line is the approved look, so changes to it go to him first. `#veil=0` keeps every head solid.
 
+### Experimental handling
+
+The default has no apex bonus, heading carry or straight lift. `#seams=1` adds the first two, `#seams=2` also adds up to 2.4 m/s to the unboosted target on straights and climbs. Easy Pop stays on stock rules, including its record keys. Select on page load. Keep both variants separate from ordinary records and ghosts. No changes to wake speed, guard timing or CPU logic.
+
+`seams.js` maps each scenery key to [metres from start, distance inside the centre line]. Recheck stations with `node tools/apex.mjs` after route changes. Place a short pink bubble dash along the lane at a real peak, sometimes deeper at the next tightening. Leave the start, ramps, drink racks, gaps, full-width strips and countdown numerals clear. The paint and hit test share a 14 × 3.5 m footprint. A matching drift with at least 16% adds up to 44 percentage points once per station and lap, with the usual release and guard rules. New steering or braking cancels the 0.30 s carry. Leave the road mesh with its cached world when active and detach before a course or class switch.
+
+Run `nice -n 19 bash tools/seams.sh`. Compare the six matrices with the same seeds. `LOCK=0.65` caps each held steering input at 65% after the controller dead zone. Throttle remains full. `straight` and `uphill` sum speeds in m/s over eligible ticks. Divide by the corresponding N columns and multiply by 3.6 for km/h. The windows exclude the first 65 m, active boosts, wake surfing, spins and flight. They include residual speed after boosts.
+
+```sh
+for rules in 0 1 2; do
+  for lock in 1 0.65; do
+    nice -n 19 env MATRIX=1 SEAMS=$rules LOCK=$lock node tools/pace.mjs > ".work/corners-$rules-$lock.csv"
+  done
+done
+```
+
 ### Vehicle
 
 Append `{name,tag,trait,heavy,speed,accel,response,grip,turnRate,scrub,bump,driftRate,driftGrip,kick,thrust,peak,falloff}` to `vehicles` in `vehicles.js`. The strings label the solo picker and shared garage. `heavy` selects the wide body and tyre tracks. Optional `dart:true` selects the tapered chassis. Speed is m/s, acceleration m/s², response and grip are steering and lateral easing rates, turnRate is lateral speed, scrub multiplies wall loss, and bump is lateral collision speed. Each seat's `carChoice` indexes this array. Tune those numbers before changing shared physics.
@@ -173,7 +189,7 @@ Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GP
 Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). `SOFA_PORT` moves the separate local phone test server (default 8646). Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
 
 ```sh
-for suite in fenders line review check extensions visits drinks duel cues sofa cadence reel sound; do
+for suite in fenders line review seams check extensions visits drinks duel cues sofa cadence reel sound; do
   nice -n 19 bash "tools/$suite.sh" || exit 1
 done
 nice -n 19 bash tools/profile.sh

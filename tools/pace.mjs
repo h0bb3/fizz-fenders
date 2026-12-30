@@ -1,22 +1,29 @@
 // Sweep held-key strategies against the same field without a GPU.
 // Physics, course samples and kart defs come from the game. The renderer and sound are stubs.
-import {readFileSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {runInThisContext} from 'node:vm'
 const source=name=>readFileSync((process.env.COURSE||'.')+'/'+name,'utf8')
 globalThis.window=globalThis
 runInThisContext(source('three.min.js'))
-const scenario=new Function('strategy','seed','heavy','trace',[
+// The samples are read-only. Reuse them across identical courses in the
+// matrix, including when comparing a build from before the experiment.
+const maps=[]
+const steering=Number(process.env.LOCK??1)
+if(!(steering>0&&steering<=1))throw Error('LOCK must be in (0,1]')
+const scenario=new Function('strategy','seed','heavy','trace','maps','steering',[
+ `const FIXED_SEED=true,launchParam=name=>name==='seed'?seed:name==='seams'?process.env.SEAMS:null
+ function sample(i){return maps[i]??=plotCircuit(circuits[i])}`,
  source('art.js').split('function group(')[0],
  source('roster.js'),
  source('tracks.js'),
  source('modes.js'),
  source('items.js'),
  source('classes.js'),
- source('bay.js').split('function post(')[0],
- `if(process.env.ZONE){zone=+process.env.ZONE;({frames,lengthM,diveIn,diveOut,jumpS}=plotCircuit(circuits[zone]))}`,
+ source('bay.js').split('function post(')[0].replace('=plotCircuit(circuits[0])','=sample(0)'),
+ `if(process.env.ZONE){zone=+process.env.ZONE;({frames,lengthM,diveIn,diveOut,jumpS}=sample(zone))}`,
+ existsSync((process.env.COURSE||'.')+'/seams.js')?source('seams.js'):'',
  source('chase.js'),source('race.js'),
  String.raw`
-const FIXED_SEED=true,launchParam=()=>seed
 const delay=Number(process.env.CHASE_DELAY||0),partners=[]
 const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=delay?4:1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy,1,2,0]
 const noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
@@ -27,16 +34,26 @@ if(process.env.ZONE){
 }
 let score=0,finishTimer=0,hero=0,shake=0, held={}
 function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-const input=(p,action)=>!!(delay&&p.i?partners[p.i]:held)[action]
+const input=(p,action)=>{
+ const down=(delay&&p.i?partners[p.i]:held)[action]
+ return down&&(action==='left'||action==='right')?steering:!!down
+}
 const fleet=roster.map(()=>vehicles.map(()=>({rig:null})))
 for(let i=0;i<fieldSize;i++)cars.push({obj:{add:noop}})
 stockDrinks((s,x,item,rack,lane)=>drinks.push({s,x,item,rack,alt:drinkRacks[rack][2]?.[lane]}))
 reset()
 countdown=0
+let straight=0,straightN=0,uphill=0,uphillN=0
 let wall=0,edge=0,impacts=0,near=0,n=0,lead=0,passes=0,rank=fieldSize,drifts=0,steps=0,dishes=0,arm=0,tonic=0,slip=0,peakX=0
 let alone=0,joined=0,log=[],routeS=-Infinity,closest=Infinity,scrub=0,pops=0,full=0,blocked=0,attacked=0
 for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
- const p=player,s=p.s,k=track(s+9).k,curve=track(s).k
+ const p=player,s=p.s,k=track(s+9).k,here=track(s),curve=here.k
+ // Entry and exit speeds include momentum from a previous pop. Exclude
+ // launch and active assists, plus jumps and spins.
+ if(s>65&&!p.boost&&!p.surf&&!p.jet&&!p.spin&&!p.air){
+  if(abs(curve)<.004){straight+=p.v;straightN++}
+  if(here.f.y>.08){uphill+=p.v;uphillN++}
+ }
  if(j%12===0){
   held=time<delay?{}:strategy({frame:j,player,time,k,curve,lap:mod(s,lengthM),cars,rand:random})
   if(delay)for(let i=1;i<4;i++){
@@ -77,8 +94,9 @@ const second=sortedCars()[1]
 // Once the trailing CPUs run through, compare crossing times at the
 // same nominal speed used for a loss. A timed-out field has no runner-up time.
 const margin=player.finish&&rank===1?(second.finish?55*(second.finish-player.finish):finishLine-second.s):55*(sortedCars()[0].finish-player.finish)
-return {alone,joined,finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
+return {straight,straightN,uphill,uphillN,seams:player.seams||0,gain:player.seamGain||0,alone,joined,finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
 `].join('\n'))
+const run=(fn,seed,kart,trace)=>scenario(fn,seed,kart,trace,maps,steering)
 
 const strategies={
  link:({time,k})=>({up:true,left:k<-.004,right:k>.004,drift:true}),
@@ -112,13 +130,13 @@ if(process.env.CHASE_DELAY){
  for(const zone of [4,0,3])for(const name of ['novice','coast','flow']){
   process.env.ZONE=zone
   for(let i=0;i<Number(process.env.RUNS||3);i++){
-   const seed=i*153+34,r=scenario(strategies[name],seed,0,false)
+   const seed=i*153+34,r=run(strategies[name],seed,0,false)
    console.log([zone,name,seed,r.joined?r.joined.toFixed(2):'',r.alone.toFixed(2),r.grabs,r.kept.toFixed(2)].join(','))
   }
  }
 }else if(process.env.MATRIX){
  // Long-form CSV makes two builds comparable down to the kart and seed.
- console.log('course,class,kart,strategy,seed,time,rank,scrape,edge,pops,near,wall,finished')
+ console.log('course,class,kart,strategy,seed,time,rank,scrape,edge,pops,near,wall,finished,lock,seams,gain,full,straight,straightN,uphill,uphillN')
  const courses=runInThisContext(source('tracks.js')+'\ncircuits.map(c=>!c.arena)')
  const classes=runInThisContext(source('classes.js')+'\nfizzClasses.length')
  for(const [zone,race] of courses.entries())if(race)for(let level=0;level<classes;level++){
@@ -126,13 +144,13 @@ if(process.env.CHASE_DELAY){
   for(const [model] of vehicles.entries())for(const [name,fn] of Object.entries({novice:strategies.novice,flow:strategies.flow,ideal:strategies.line,gas:strategies.coast})){
    for(let i=0;i<Number(process.env.RUNS||3);i++){
     const seed=i*153+34
-    const r=scenario(fn,seed,model,false)
-    console.log([zone,level,model,name,seed,r.seconds.toFixed(4),r.rank,r.scrub.toFixed(2),r.edge.toFixed(2),r.pops,r.near.toFixed(2),r.wall,+r.finished].join(','))
+    const r=run(fn,seed,model,false)
+    console.log([zone,level,model,name,seed,r.seconds.toFixed(4),r.rank,r.scrub.toFixed(2),r.edge.toFixed(2),r.pops,r.near.toFixed(2),r.wall,+r.finished,steering,r.seams,r.gain.toFixed(3),r.full,r.straight.toFixed(2),r.straightN,r.uphill.toFixed(2),r.uphillN].join(','))
    }
   }
  }
 }else if(process.argv[2]){
- const row=scenario(strategies[process.argv[2]],9,0,+process.argv[3]||8)
+ const row=run(strategies[process.argv[2]],9,0,+process.argv[3]||8)
  console.log('time\ts\tm/s\tx\tvx\tcurve\tcharge\tstate\tturn\tslide')
  console.log(row.log.join('\n'))
 }else{
@@ -144,7 +162,7 @@ if(process.env.CHASE_DELAY){
    if(process.env.ONLY&&!process.env.ONLY.split(',').includes(name))continue
    const row={}
    for(let i=0;i<samples;i++){
-    const result=scenario(fn,i*153+34,heavy,false)
+    const result=run(fn,i*153+34,heavy,false)
     for(let [k,v] of Object.entries(result))if(k!=='log')row[k]=(row[k]||0)+v/samples
    }
    for(let k in row)row[k]=+row[k].toFixed(1)

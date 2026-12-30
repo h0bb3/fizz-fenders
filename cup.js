@@ -45,6 +45,8 @@ function captureScenery(){
  try{captureBay()}finally{for(const o of hide)o.visible=true}
 }
 function cupReset(){
+ // Leave cached scenery clean for a new class and its chrome probe.
+ if(seamMode)world.userData.seamRoad?.removeFromParent()
  if(!cup||state==='title'){heat=0;totals.fill(0)}
  else if(state==='won'||state==='over'){
   heat=(heat+1)%cupIds.length

@@ -66,6 +66,7 @@ function reset(){
  clearLineFilm()
  tape.frames.length=tape.next=tape.stamp=0
  cupReset()
+ if(seamMode)resetSeams()
  fieldSeed=FIXED_SEED?Number(launchParam('seed'))>>>0:(random()*4294967296)>>>0
  time=score=0;countdown=1.86;hero=finishTimer=shake=0;remoteFire.fill(false)
  freezeReady=botReady=0
@@ -78,6 +79,7 @@ function reset(){
    notice:'',noticeTime:0,finish:0,parked:false,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
    strips:[],contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
+  if(seamMode)Object.assign(p,{seams:0,seamGain:0,lastSeam:-Infinity,seamFlash:0,seamPercent:0,carry:0,carryUntil:0,exitUntil:0})
   resetDrinks(p)
   if(p.kart)p.obj.remove(p.kart.rig)
   p.kart=fleet[id][model];p.obj.add(p.kart.rig)
@@ -160,7 +162,10 @@ function human(p,t,dt){
    }
    const old=p.pressure,correct=t.k*p.drift
    const rate=.30+clamp(correct*46,-.30,.72)
-   if(!p.scrape&&!p.air)p.pressure=min(1,p.pressure+dt*rate*clamp(p.v/32))
+   if(!p.scrape&&!p.air){
+    p.pressure=min(1,p.pressure+dt*rate*clamp(p.v/32))
+    if(handling)cutSeam(p)
+   }
    if(correct>.006&&p.pressure>=.38&&!p.air)p.loaded=true
    if(old<.38&&p.pressure>=.38||old<1&&p.pressure===1){
     const full=p.pressure===1
@@ -182,7 +187,8 @@ function human(p,t,dt){
  // Unbalanced cornering load scrubs speed at the front tyres. A tap into
  // the turn, a drift, or leaving the bend frees them immediately.
  const slip=p.drift||p.air||p.boost||p.surf?0:clamp((abs(t.k)-.003)*103)*clamp(1-p.turn*Math.sign(t.k)*1.8)
- let top=(drive+gravity)*(1-.32*slip)
+ const lift=handling===2&&!p.boost&&!p.surf&&!p.jet&&!p.air?roadLift(t):0
+ let top=(drive+gravity+lift)*(1-.32*slip)
  const tow=chase?capTow(p):0
  if(chase)top=chaseSpeed(p,top)
  if(tow)top=mix(top,89*raceClass().pace,tow)
@@ -217,6 +223,7 @@ function human(p,t,dt){
  if(p.drift&&p.x*p.drift>3&&t.k*p.drift>.004&&p.x*lateral>0){
   lateral*=1-.88*clamp((abs(p.x)-3)/3.65)
  }
+ if(handling)lateral=coastExit(p,t.k,turn,lateral)
  // Only the distant part of a Cap Chase gets tow assistance. The
  // wheel still works and chooses the lane for the final approach.
  if(tow)lateral=mix(lateral,p.turn*7-p.x*.75,tow)

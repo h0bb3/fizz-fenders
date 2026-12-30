@@ -150,6 +150,11 @@ function build(){
  for(let m of [fxMesh,wakesMesh]){scene.add(m);m.frustumCulled=false;m.count=0}
 }
 function resetView(){
+ if(seamMode){
+  paintSeams()
+  $('apexTip').hidden=!handling
+  for(const $ of huds)setText($('seamHint'),'')
+ }
  $('board').replaceChildren()
  for(let p of cars){p.camX=p.x;p.fov=60}pool.length=marks.length=0
  // Split-screen controls already live under each kart. Use this
@@ -541,6 +546,7 @@ function hud(p,$){
  $('pop').classList.toggle('tally',tally)
  setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):tally?(p.frozenCount?'FROZE ×'+p.frozenCount:'ALL ESCAPED!'):p.noticeTime>0?p.notice:!p.v&&time>1?(phones[p.i]?'TAP GAS':gamepads[p.i]?'A GAS':['↑ GAS','W GAS','I GAS','8 GAS'][p.i]):finishTimer>0?Math.ceil(finishTimer)+' s':'')
  driftGauge(p,$('charge'),cue)
+ if(handling)seamHint(p,$('seamHint'))
  $('mirror').classList.toggle('under',chase||!!p.threat)
  chaseHUD(p,$)
  modes[modeId].hud?.(p,$)
