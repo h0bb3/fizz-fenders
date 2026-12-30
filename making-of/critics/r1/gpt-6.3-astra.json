@@ -1,0 +1,66 @@
+{
+  "critic": "GPT-6 (Codex)",
+  "minutes_played": 25,
+  "fps": "60 frames per second solo, 60 frames per second two-way, 59 frames per second four-way",
+  "scores": {
+    "fun": 8,
+    "again": 8,
+    "feel": 7,
+    "looks": 9,
+    "clarity": 7,
+    "party": 8
+  },
+  "speed": {
+    "best": 9,
+    "straight": 6
+  },
+  "answers": {
+    "1": "Fizz Fenders is a fruit kart sprint. The title taught me Enter to race, Up for gas, arrows to steer, Space to drift and X for drinks. I really got it 13 seconds in when releasing a drift blocked an attack. I needed / Tips for several drinks.",
+    "2": "At the first right I held Right and Space for 0.9 s. Pip leaned in next to Lulu, stayed on the road and shot forward at 204 km/h on release. I expected to have to unwind the steering more.",
+    "3": "Yes. POP on try one. On try two I watched the turquoise RELEASE TO POP bar fill and waited for gold. MAX POP took me from fourth to first past the cherries, hitting 248 km/h on the dive. Taking the speed now or holding for a block is my favourite decision. Tips taught me to link turns.",
+    "4": "I used all seven. Cap Quake's bullseye said attack. The delayed spin surprised me. It stole Bram's cap, and X also countered incoming Jet Spray when I held Quake. Hic-Hop was a mystery until I saw BUMP TO PASS as a victim. I hit the cherries while passing for first. Watching the hiccups change hands made me laugh. A charged pop can block them. Bendy Straw's HOOK was clear. It reeled me up to Lulu, helped turn fourth into a win at the line and swung me round the HEAT bottle when leading. Victims get a TETHER warning and can counter. Flip Top said RETURN A HIT. I waited for X TO COUNTER, flipped Zing's Rewind and kept first. I saw the cost of ignoring the same icon when my own attack came back. From Tips I knew Rewind Root would pull someone back. I went third to fifth on the reflected shot, then landed one on Zing by the jump and moved up to third with a tab boost. Straw Jets said LINE UP. A miss still blasted me into first. Aimed at Nubbs in the neon hoops, it hit at 266 km/h and took me past him. Dodge, Quake or a timed pop can save the target. Still Soda annoyed me. FREEZE THE PACK made sense, but I used two from sixth at Highpour and stayed sixth with no clear count of who froze. As a victim I loved the sepia 0 BPM gag. I tapped X to escape and spent my next drink too.",
+    "5": "I raced them. I led underwater, fell to fourth and won in 41.76 with two rivals 4 m short. Lulu stole Boilworks in the last five seconds despite my three blocks. Up alone got Pip through Splashcap in sixth with four surfs in 49.29 on Full Fizz, fifth in 59.126 on Easy Pop. Repeating right drifts on a fixed beat without drinks earned seven pops and a block but still placed sixth in 46.269. Steering is heavily assisted. Reading bends and attacks still pays.",
+    "6": "Splashcap Bay's best turn is the plunge through the ring into a submerged left with fish. The stretch over the water after the jump is quieter. I scraped the outside at the first daylight right, late switching direction over a blind crest. Boilworks is best swinging left around the HEAT bottle and reversing the drift uphill under the gauge. The last run down to the banner is uneventful. I steered wide of the gold tab and hung over the lava on lap two. Moonjuice Marina's submerged right-left under the jellyfish is lovely, and the neon hoops set up a great Jets shot. The run under the finish banner feels empty. I rode up the outside wall switching left underwater, late on my part. Highpour Falls has a glorious leap over pink fizz into a banked spiral. The last part of that long right drags. I went wide on landing, distracted by the pack and missing the hanging tab. The last dive echoes Splashcap.",
+    "7": "All modes started and reached clear results. Single race is an instant rematch for the bottle-cap podium, sad cherries and slow-motion finish cam. Fizz Cup is my sofa pick. Four one-lap sprints, clear points and Enter for next heat. I won three in Seltzer Dart, came sixth at Highpour and won 31–29 over Nubbs. Cap Chase earned a second game. I stole the cap off Bram with Quake and sprinted onto it with Jets in the last three seconds. Third with 6.69 s to Zing's 14.54. In two-player Nubbs won with 13.48 to P2's 6.92. Hard to judge that gap while playing. Time trial gave me GHOST BOTTLED at 19.282 on Marina, then my translucent rival and a live distance gap. Lost the retry by 0.18 s. I'd play again solo. In two-player racing Pip won and P2 beat P1 by 0.310 s. Four-player gave stragglers 10 s after P2 won Highpour and ranked P3 with 204 m left.",
+    "8": "Yes. Nubbs' hat on the left and Mo & Jo's twin heads on the right, big ranks, P1/P2 names, separate maps and speeds. I held both sets of gas, steering and drift keys together and used both drinks. The arrows player looks left and the WASD player looks right. I also drove all four quadrants by keyboard. Ranks and gauges stayed readable. Target portraits get tiny and map dots merge. Party is an estimate. I couldn't try phones or hear audio.",
+    "9": "9 on a boosted dive, 6 cruising straight. Low camera, bank, blue jets and the sudden waterline sell it. Pop Rocket was easy to place, Chunk GT slower off the line and Seltzer Dart felt quick. At full boost the differences faded."
+  },
+  "faults": [
+    {
+      "severity": "minor",
+      "did": "Compared the times and gap on the Boilworks results screen.",
+      "saw": "Lulu 41.52 and Bram 41.92 with a displayed gap of +0.39. Likely independent rounding by a hundredth."
+    },
+    {
+      "severity": "minor",
+      "did": "Won the cup as Zing while finishing the final heat sixth.",
+      "saw": "ZING WINS! with HEAT 4 · HIGHPOUR FALLS · 1ST 0:24.70 below it. The table shows Nubbs won that heat. Name the heat winner alongside the time."
+    },
+    {
+      "severity": "moderate",
+      "did": "Took the cap for the second time on Moonjuice Marina.",
+      "saw": "STOLEN! sounded like a loss even as YOUR CAP and the grab count confirmed a gain. The HUD showed my time and rank but no leader time or gap in seconds."
+    },
+    {
+      "severity": "moderate",
+      "did": "Drove Mo & Jo close behind Nubbs on lap two of Moonjuice Marina in two-player split screen while Bram hooked Nubbs.",
+      "saw": "The striped straw passed through the other player's camera. P2 saw a peach tunnel over almost the whole road just before the dive. Brief but disorienting at 190 km/h. See 099.jpg and the first frames of worst.mp4."
+    },
+    {
+      "severity": "minor",
+      "did": "Won four-player Highpour Falls with the two cherries.",
+      "saw": "MO & JO WINS! reads oddly for a pair. MO & JO WIN! fits the two characters."
+    },
+    {
+      "severity": "moderate",
+      "did": "Followed cap holder Bram's gold trail from 7 m back as Pip with Hic-Hop in two-player Cap Chase.",
+      "saw": "The cap prompt named Bram while the drink targeted Nubbs. I couldn't tell how to change targets or how long to surf to steal. The garage says 'use pink' without naming Cap Quake."
+    }
+  ],
+  "too_close": false,
+  "too_close_why": "Charged drifts, glider wings, underwater roads and a points cup together strongly recall Mario Kart 8. The rubber-hose faces and gloves recall Cuphead. I didn't spot a copied character, course, item design or name. The fruit, pull tabs, straw swings and soda-cap podium belong together.",
+  "to_a_friend": "I was fourth with a second left, fired a bendy straw and won by four metres.",
+  "change_first": "Mark the target kart with the drink's symbol and put a verb like REWIND or STEAL beside its portrait. I want to know who will get hit and how before the next bend.",
+  "best_moment": "best.mp4 (15.1 s), Splashcap Bay. Sixth in the scrum, a POP BLOCK and a boosted dive into first among the fish.",
+  "worst_moment": "worst.mp4 (14.3 s). Watch the right half at the very start as P1 gets pulled. P2's camera goes inside a straw. Then I fired Rewind at a protected kart and got sent back. Still 099.jpg shows the obstruction."
+}

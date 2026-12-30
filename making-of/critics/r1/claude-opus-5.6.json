@@ -1,0 +1,102 @@
+{
+  "critic": "claude-opus-5-6",
+  "minutes_played": 19,
+  "fps": "60 frames per second, measured on the title, on a results screen and in four-way split screen",
+  "scores": {
+    "fun": 8,
+    "again": 7,
+    "feel": 7,
+    "looks": 9,
+    "clarity": 7,
+    "party": 8
+  },
+  "speed": {
+    "best": 8,
+    "straight": 5
+  },
+  "answers": {
+    "1": "A cartoon kart racer in a world of fizzy drinks: fruit people driving soda cans. The title screen lists every key, so I knew what it was at once and how it plays by the first corner, where 'HOLD → + SPACE' and a two-part bar appear exactly when needed. The words on the road (POP!, WAKE SURF!, CAP POP) took about a race to learn.",
+    "2": "Yes. Right + Space for about 0.9 s, let go: POP!, blue flames, 165 to 231 km/h and 4th to 3rd. It did what I expected on the first try.",
+    "3": "The short (cyan) boost: yes, first try, and the game told me how. The gold one: not until my fourth race. The bar and tips say gold is longer, but holding the arrow all the way pulls you into the inner wall, where you drop to 130-170 km/h. The trick, which the game never tells, is to keep Space down and tap the arrow. Then 'MAX! RELEASE' gives MAX POP: 191 to 273 km/h on Geyser. Well worth it, and the best skill in the game. I did not manage a clean link from one bend into the next, though the prompt '← LINK OR RELEASE' came up at the right moment.",
+    "4": "Each can shows its own colour, icon, name, key and target, so most were clear before use. CAP QUAKE: red shock ring, clear, hits spin people with spiral eyes; Nubbs's dizzy face made me laugh. BENDY STRAW: reels a rival in, clear and strong; in the lead it becomes HOOK RAIL / RAIL SWING, which I only understood after using it. HIC-HOP: hiccups you must bump on to someone else ('BUMP TO PASS', 'PASSED IT!'): the best party idea. FLIP TOP: a shield that returns a hit; 'X TO COUNTER' worked first time. REWIND ROOT: pulls a target back; it put me in the lead on the last straight of race 1. STRAW JETS: 260-280 km/h, clear and fast; 'AIM FOR RING' less so. STILL SODA: I never got one in hand on purpose (I aimed for the can twice and missed), but it hit me at least twice: the picture turns into a scratched sepia silent film, 0 KM/H, '0 BPM', 'X TO ESCAPE'. The funniest and best-looking effect in the game. The victim can always do something: every attack gives a named warning with a countdown. The other side of that is that hits rarely hurt: the freeze lasted under a second and I left it at 240. Annoying: the straw drawn right across the camera, and getting a SHIELD instead of the attack when there is no target.",
+    "5": "They really race: they use drinks all the time, block, and pass back. Finishes were very tight (I lost one by 0.10 s, and five karts came in within 0.71 s). Rewind blocks and a freeze while I led surprised me. Gas only, no steering: on Full Fizz always last, about 5 s behind over two laps. On Easy Pop I finished 3RD of 6 on Highpour Falls with one key held down, never turning, never drifting, never using a drink. That is too kind. On Geyser they are properly hard (6th, 1.05 s behind).",
+    "6": "SPLASHCAP BAY: best is the dive under water and up over the ramp through the gold tab; dullest the long right-hander before the start line. BOILWORKS: best the S-bend with ramp and tab; dullest the long right sweeps at the bottom. MOONJUICE MARINA: the prettiest (night, jellyfish, neon arches); best the ramp left with the whole course spread out below; no really dull part, but fish swim across the view at the water exit. HIGHPOUR FALLS: best stretch in the game, flying down a pink soda waterfall; dullest the double spiral, about five identical right drifts in a row. I never lost the road anywhere: the walls carry you round. What I lost was speed on the inside wall, half my fault, half the camera, since a tall driver's head hides the inside line.",
+    "7": "RACE: a quick countdown, about 40 s, very clear podium; yes, twice. GRAND PRIX: four one-lap sprints, points after each; I was level 17-17 with Lulu after two, won 37-29, trophy and sulking loser. Best solo mode; yes. CAP CHASE: hold the cap longest in 45 s; 17 grabs in one round, I lost 9.08 s to 10.48 s. Four people would play it more than twice. But while playing you cannot see anyone else's seconds, so who is winning is a surprise at the end. TIME TRIAL: one lap, 'GHOST BOTTLED!', then a ghost with the gap in metres and '+0.62 s' at the end: made me want one more. The drinks in it add luck where I want none. In every single-player mode the end is a hard cut from the line to the podium in about a third of a second: you see the result before you feel you have won.",
+    "8": "Yes, mostly. Each half has its own place, name, speed and prompt with that player's own keys (HOLD D + SHIFT), and the drivers are so different that you find yours at once. Numbers are big. Four on one keyboard still ran at 60 fps, and players standing still were told 'I GAS' and '8 GAS'. What fails: a rival just behind can sit between camera and kart and cover your own kart completely (I had it in the very first corner). The other human is not marked on the map or on the road, so you cannot easily see whom to beat.",
+    "9": "At best 8: MAX POP or Straw Jets on Geyser, and the waterfall, with speed lines, wide view and the tilting road. On a straight without boost 5: 165-180 km/h looks calm, most of all uphill on Highpour."
+  },
+  "faults": [
+    {
+      "severity": "major",
+      "did": "Full race on Highpour Falls, Easy Pop, holding only the gas key.",
+      "saw": "Finished 3rd of 6 without steering, drifting or using a drink. The outer wall carries the kart round every bend at 140-175 km/h and the pack stays within reach. A podium for nothing takes away the reason to learn."
+    },
+    {
+      "severity": "major",
+      "did": "Crossed the finish line in single-player races, cup heats and time trials.",
+      "saw": "A hard cut to the podium within about 0.35 s. No FINISH, no moment on the line, even when it was won by 3 metres. Split screen does show 'FINISHED!'. The lovely slow-motion finish cam is hidden behind holding C on the results."
+    },
+    {
+      "severity": "major",
+      "did": "Two-player split screen, first corner, a rival right behind player 1.",
+      "saw": "The rival filled the space in front of the camera and hid player 1's kart completely (picture 168). In single player close rivals also cover the map and a big part of the road (236)."
+    },
+    {
+      "severity": "moderate",
+      "did": "Held drift with the arrow down through long bends to reach gold.",
+      "saw": "The kart slid into the inner wall and scraped along at 130-170 km/h, losing the lead on Boilworks. Nothing says to ease the arrow while keeping Space down, which is what makes gold work."
+    },
+    {
+      "severity": "moderate",
+      "did": "Used Bendy Straw in a crowd on Boilworks (Geyser).",
+      "saw": "The straw passed right by the camera and covered about a third of the screen in the middle of a bend (picture 214)."
+    },
+    {
+      "severity": "moderate",
+      "did": "Played Cap Chase as holder and as hunter.",
+      "saw": "Only my own seconds are shown. '1ST' stays up while someone else holds the cap, and the texts 'SPRINT 28 m' and 'BRAM · 4 m BACK' do not say what to do. Nobody knows who is winning until the end."
+    },
+    {
+      "severity": "moderate",
+      "did": "Drove Bram, Nubbs and Zing.",
+      "saw": "The tall heads and hats sit in the middle of the view and hide the cans and the inside of the next bend."
+    },
+    {
+      "severity": "minor",
+      "did": "Came to the water's edge on Highpour Falls.",
+      "saw": "Large pale see-through blocks stand in the view (pictures 130, 226)."
+    },
+    {
+      "severity": "minor",
+      "did": "Drove the spiral on Highpour Falls.",
+      "saw": "Small red shards stick up through the road (pictures 126, 127)."
+    },
+    {
+      "severity": "minor",
+      "did": "Saw '0 BPM' while driving at about 200 km/h.",
+      "saw": "No explanation; I only understood that it belongs to Still Soda several races later, when I was frozen myself."
+    },
+    {
+      "severity": "minor",
+      "did": "Scraped along the wall on Boilworks.",
+      "saw": "'DODGED!' in big letters at that very moment, which read as praise for the scrape."
+    },
+    {
+      "severity": "minor",
+      "did": "Looked at the signs and the start arch.",
+      "saw": "The black-and-white posts stand in front of the letters of POP!, FIZZ! and SURF; signs on the inside read mirrored; the back of the start arch is a blank yellow board (picture 232)."
+    },
+    {
+      "severity": "minor",
+      "did": "Finished 2nd in the Boilworks cup heat.",
+      "saw": "The result was headed '1ST 0:21.60', which was the winner's time, not mine; confusing for a moment."
+    }
+  ],
+  "too_close": false,
+  "too_close_why": "The fruit drivers, soda-can karts, drinks, courses and names are its own, and hiccups you bump on to others and the silent-film freeze are ideas I would remember it by. The frame is the Mario Kart one: item pick-ups in rows across the road, big place number, blue then gold drift boost, glider wings, driving under water. The 1930s look with pie-cut eyes, white gloves and film grain will make people say 'Cuphead'. Both are shared styles, not copies: no character, item or course looked taken. Keep an eye on the wings plus water plus drift colours together.",
+  "to_a_friend": "It's a 40-second kart race between furious fruit in soda cans, right in the browser, and I went from last to first in the final three seconds.",
+  "change_first": "Give the finish a moment: hold on the line for a second or two with FINISH, your place and a bit of the slow-motion finish cam before the podium. The races are decided by metres and the game cuts away just as you win.",
+  "best_moment": "Last lap on Moonjuice Marina: 2nd, then 6th after the ramp, then a gold drift under the neon arches, a Rewind Root and a last short drift, and 1st over the line by 3 metres with a new best time. best.mp4, 20 s.",
+  "worst_moment": "Last half lap of Boilworks on Geyser: up to 2nd after a gold boost, then I scraped the inner wall at 172 km/h while everyone else was boosting, found no drink and came last, 1.05 s behind. worst.mp4, 10 s.",
+  "notes": "Played: six whole two-lap races on four courses (one of them split screen for two, one gas-only on Easy Pop, one mostly gas-only on Full Fizz), a gas-only race I quit in lap 2, the whole cup, Cap Chase, two time trial laps, and a few seconds of four-player Cap Chase. All three karts, all three speeds. I pressed the keys for both players at the same moments, so split screen was not tested by two minds. Still Soda was never used by me on purpose. Phones and gamepads not tried. No sound heard."
+}

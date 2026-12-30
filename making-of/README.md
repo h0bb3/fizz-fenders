@@ -251,6 +251,9 @@ Who does what, from 17:40 on 30 December:
 | 18:53 | The reviewer's second look at the phone layer: the fixes hold, one major left (a short loss of the meeting point could still end a race that no longer needed it), fixed within the hour. |
 | 19:00 | The drivers act the drinks: a hiccup throws the head off the shoulders, Rewind Root leaves the arms and legs behind, Still Soda freezes the driver mid-gesture in sepia, "and whoever lands a hit laughs over the shoulder for about a second". |
 | 19:02 | **First critique round.** Three critics, three model families (Claude Opus 5.6, Gemini 4 Neon, GPT-6.3 Astra), each alone with a frozen copy of the game and [the brief](critics/brief.md): 45 minutes, every mode, every kart, every drink, two clips. The number that counts: "do you want one more race?" |
+| 19:19 | The lead's second package: the hooks the others waited for (battle-only courses, a glide per course, boost strips, sound events, the drinks' acting in the finish film). Cap Chase with six: the shortest time anybody kept the cap goes from 0.26 s to 1.09 s over the same 90 seeded matches. |
+| 19:25 | The first critic is done after 19 of its 45 minutes: "want one more race" 7. |
+| 19:45 | All three critics are in: 7, 8, 8. The goal was 7. |
 | 19:05 | The reviewer's third look at the phone layer: no critical or major finding open. Two edge cases are left on purpose. Nobody has yet held a real phone. |
 | 19:06 | Highpour Falls, second layout. The builder's own simulated beginner hit the rail seven times a lap in the bowl; widening the road did not help. "The real cause was that the course turned right all the way round: a driver who steers in bursts is carried to the outside of every bend and nothing brings them back." Now the climb turns left, the ring turns right once, and the road comes back under the gap, through the falling stream it just flew over. Beginner's rail hits: 0. |
 
@@ -271,6 +274,51 @@ Who does what, from 17:40 on 30 December:
 ![The glide at Highpour Falls: the road ends and a stream of cherry soda falls across the gap](media/build/highpour-glide.jpg)
 
 ## Critique rounds
+
+### Round 1 (19:02–19:45, 30 December)
+
+Three critics, each alone with a frozen copy of the game ([the brief](critics/brief.md)): the title screen, a keyboard, 45 minutes. What they played: commit 1e415e8, with seven drinks, six karts on the road, four courses (Highpour Falls in its first layout) and the ink-and-paint cast. Their full answers: [critics/r1/](critics/r1/).
+
+| | Claude Opus 5.6 | GPT-6.3 Astra | Gemini 4 Neon |
+|---|---|---|---|
+| Fun | 8 | 8 | 8 |
+| **Want one more race** | **7** | **8** | **8** |
+| Driving feel | 7 | 7 | 7 |
+| Looks | 9 | 9 | 8 |
+| Clarity | 7 | 7 | 8 |
+| Party | 8 | 8 | 9 |
+| Speed at its best | 8 | 9 | 8 |
+| Speed on a plain straight | 5 | 6 | 6 |
+| Too close to another game | no | no | no |
+
+All three measured 60 frames per second, also in four views. No critical fault. Three major ones, all from the Claude critic.
+
+**To a friend**
+- "It's a 40-second kart race between furious fruit in soda cans, right in the browser, and I went from last to first in the final three seconds." (Claude)
+- "I was fourth with a second left, fired a bendy straw and won by four metres." (GPT)
+- "Way smarter and funnier than a typical browser racer." (Gemini)
+
+**What worked**
+- The drinks, which were the winner's weak point in the jury four hours earlier. Still Soda: "the whole picture turned into a sepia silent film while everyone drove past. It's the best idea in the game." Hic-Hop: "made me laugh out loud on Boilworks when I hit Pip and Pip immediately rammed me to pass the hiccups right back."
+- The pop that is also a block: "Taking the speed now or holding for a block is my favourite decision."
+- The pack: "five karts came in within 0.71 s"; a cup that ended 23, 22, 21, 20.
+- The cup: "four people on a sofa would pick this over and over."
+
+**The majors**
+1. The finish has no moment: "A hard cut to the podium within about 0.35 s. No FINISH, no moment on the line, even when it was won by 3 metres."
+2. The easiest class gives a podium for nothing: "Finished 3rd of 6 without steering, drifting or using a drink. The outer wall carries the kart round every bend."
+3. Your own kart can vanish: "The rival filled the space in front of the camera and hid player 1's kart completely."
+
+**The lowest score, and the same from all three: driving feel, 7.** They agree on why. "Normal cornering shouldn't feel quite as rail-guided." "Steering is heavily assisted." "The walls carry you round." A kart that brushes a wall is held there "at 105 km/h with a dead drift bar … while all five rivals vanish ahead". And a plain straight feels 5 or 6 of 10.
+
+**What each would change first**
+- Claude: "Give the finish a moment."
+- GPT: "Mark the target kart with the drink's symbol and put a verb like REWIND or STEAL beside its portrait. I want to know who will get hit and how before the next bend."
+- Gemini: "Fix sticky wrong-way rail grinding and give regular steering a bit more bite away from the outer barriers."
+
+**On originality**, the question every critic is asked. None found a copied character, item, course or name. Two said the same thing about the frame: "Charged drifts, glider wings, underwater roads and a points cup together strongly recall Mario Kart 8. The rubber-hose faces and gloves recall Cuphead." "Both are shared styles, not copies … Keep an eye on the wings plus water plus drift colours together."
+
+**What happened next.** The findings went to the builders in the critics' own words within minutes of each critique: the finish, the walls, the camera and the targets to the lead builder; the blind crest at the Moonjuice Marina tunnel, the dull stretches and the signs to the track builder.
 
 ## Bloopers
 

@@ -1,0 +1,66 @@
+{
+  "critic": "Gemini 3.1 Pro",
+  "minutes_played": 35,
+  "fps": "60 frames per second (title screen, 2-player and 4-player split screen); 61 frames per second (6-kart solo race)",
+  "scores": {
+    "fun": 8,
+    "again": 8,
+    "feel": 7,
+    "looks": 8,
+    "clarity": 8,
+    "party": 9
+  },
+  "speed": {
+    "best": 8,
+    "straight": 6
+  },
+  "answers": {
+    "1": "Within 30 seconds on the title screen alone it is unmistakably a 1930s rubber-hose cartoon, soda-themed party kart racer (Fizz Fenders). The bottom strip lays out every keyboard control cleanly (Arrows to drive/brake, Space to drift and release to boost, X Drink, C Rear, R Restart, ESC Pause, / Tips), and the main card shows course selection (TAB), character selection (Left/Right), vehicle class (V), speed/difficulty (Z), Quick Race (ENTER), Grand Prix (P), Cap Chase (G), Time trial (T), 2-4 Split screen, and phone/gamepad join. Pressing / opens a concise one-page Tips overlay explaining all 7 Drinks and the 4 core verbs (Shake it, Link it, Surf it, Block it). I truly understood the game's rhythm within the first 10 seconds of Race 1 when live HUD prompts coached me through my first drift ('HOLD -> + SPACE' -> 'SHAKE IT' -> 'RELEASE TO POP') and then walked me through my first defensive block ('DRIFT + POP' -> 'HOLD DRIFT' -> 'RELEASE NOW!' -> 'POP BLOCK!').",
+    "2": "Entering Splashcap Bay's sweeping right first corner at 143 km/h, the HUD flashed 'HOLD -> + SPACE'. I held Right + Space; Pip hopped immediately into a banked right slide, raised one striped arm, kicked cyan foam from the rear tires, and filled a bottom charge gauge. I expected either wide understeer into the outer rail or spinning into the inside apex, so the kart's tight, forgiving inside carve felt pleasantly responsive. Counter-steering left briefly adjusted the line, and releasing Space fired a cartoon 'POP!' boost from 163 to 229 km/h with squash-and-stretch animation.",
+    "3": "Yes—I executed a cyan drift boost on the very first corner, a gold 'MAX POP!' boost (to 249 km/h) on the second corner, and a defensive 'POP BLOCK!' against Bram's Cap Quake on the third corner. Feedback is outstanding across three synced channels: the bottom gauge ('SHAKE IT' -> cyan 'RELEASE TO POP' -> gold 'MAX! RELEASE', plus 'SWING LEFT/RIGHT' cues for linked S-bends and 'HOLD DRIFT' -> 'RELEASE NOW!' under attack), matching tire sparks, and a glowing soda-can pull-tab rear exhaust. The payoff is massive and essential: boosts leap ~65-85 km/h over cruising speed and releasing a charged drift doubles as a protective bubble shield.",
+    "4": "Drinks appear as color-coded floating cans on the road so you can pick the one you want by steering into it. All 7 tested on purpose: (1) Cap Quake (red target)—clearly readable; fires an expanding red ring that pops the targeted rival airborne. Victims get a countdown banner ('DRIFT + POP') and can cleanly block it with a drift release or Flip Top, which feels fair and thrilling. (2) Bendy Straw (orange straw)—context-aware: from behind ('HOOK') it lassos and reels in a rival ('BENDY HIT!'); out front ('HOOK RAIL') it latches a striped straw onto the outer barrier to swing you through a turn at ~235 km/h with a bubble shield, giving 1st place a genuinely fun tool. (3) Hic-Hop (green bubbles)—inflicts rhythmic hiccup hops ('BUMP TO PASS') that noticeably slow the victim; made me laugh out loud on Boilworks when I hit Pip and Pip immediately rammed me to pass the hiccups right back. (4) Flip Top (teal shield)—changes incoming attack warnings to 'X TO COUNTER' ('RETURN A HIT'), wrapping you in a protective bubble with a speed kick. (5) Straw Jets (blue chevron)—straps twin jet thrusters onto your kart (up to 256-313 km/h) with an 'AIM LEFT/RIGHT' cue to spray a rival, or spawns a floating blue ring ('AIM FOR RING' -> 'BULLSEYE!') when no target is ahead or in Time Trial; the spray aim window is tight at high speed so it misses often, though the jet surge alone swung me from 5th to 1st. (6) Rewind Root (purple rewind)—shows 'GUARDED' if the kart ahead is shielded so you don't waste it; when unblocked, victims see 'DRIFT + POP' and then 'BACK YOU GO!' as it yanks them backward along their tracks (verified from both P1 attacker and P2 victim perspectives in split screen). (7) Still Soda (yellow pause)—'HOLD THAT POSE!' briefly freezes unshielded rivals in the pack (can be blocked by drift-pop or tapped out of); it annoyed/underwhelmed me slightly because its freeze effect on rivals is harder to read visually in a tight pack than Quake or Rewind.",
+    "5": "You genuinely race the AI pack rather than coasting past rolling obstacles. On Full Fizz, packs stay fierce and close (Race 1 ended 2nd by +0.21s with all 6 karts within 19m; the 4-heat Fizz Cup finished with 1st through 4th separated by only 3 points: 23, 22, 21, 20). Rivals surprised me by glancing backward when passing, rail-swinging with Bendy Straws, popping bubble shields to block attacks, and deliberately bumping me to pass Hic-Hop back. Holding gas and nothing else cannot win: in a full 2-lap Splashcap Bay test holding only ArrowUp, the outer guardrails smoothly rail-slid the kart all the way around at 150-180 km/h without ever getting stuck, but it finished dead last in 6th (0:53.97, +10.34s behind 1st and +6.17s behind 5th, with 0 pops/surfs/hits).",
+    "6": "Splashcap Bay: Best stretch is hitting MAX POP downhill into the underwater glass tube tunnel surrounded by cartoon fish and straw coral, followed by gliding off the jump ramp through the floating gold soda-tab ring; dullest stretch is the brief start/finish straight; never lost the road. Boilworks: Distinct molten-sunset soda-factory look with giant PSI pressure gauges over bubbling orange vats; best section is diving under the PSI arches and hitting the lava-bridge glider jump to the gold tab; dullest stretch is the opening climb; nearly lost the line on the abrupt right-to-left switchback right after the first PSI gauge (my fault for holding right drift too long, though the switch hits fast). Moonjuice Marina: Striking neon twilight harbor with bobbing jellyfish and glowing NITE bottles; best stretch is the nocturnal jump ramp into the gold tab; lost the road/rhythm exiting the dark underwater 'MOON DIVE' tunnel where an uphill crest with bright blue tunnel glare immediately flips from right bend to sharp left switchback—partly my mistimed drift, partly obscured sightline on the crest. Highpour Falls: Visually dullest in originality because it reuses Splashcap Bay's daytime tropical sky and bottles, yet drives the best of all four: its pipe skybridge climb, pink waterfall glider jump past a giant lime-garnished soda cup, and multi-story corkscrew spiral are the track highlight of the game.",
+    "7": "Quick Race: Starts with a charming Looney Tunes-style iris-wipe title card, runs 2 brisk laps (~42s), and finishes cleanly on a bottle-cap podium with gaps, action stats, and a 0.4x slow-motion Finish Cam; great quick pick. Fizz Cup (Grand Prix): Brilliant 4-sprint cup (one lap across all 4 courses in ~2 minutes, 10/7/5/3/2/1 points) culminating in a trophy podium—four people on a sofa would pick this over and over. Cap Chase (Battle): Starts, runs a frantic 45-second circuit-based King-of-the-Cap match where the holder trails gold fizz to surf and steal, and ends with clear hold-time/grab standings (I won 8.99s vs 8.22s); huge sofa replay value, docked only by unclear 'use pink' menu wording. Time Trial: Runs a clean 1-lap hot-lap with Straw Jets blue rings ('BULLSEYE!') and saves your run ('GHOST BOTTLED!', 0:22.723), then tracks distance against the ghost on retry; fun solo, though four people on a sofa would mostly stick to Fizz Cup and Cap Chase. Split Screen (2P and 4P): Both launch seamlessly and end with clear P1/P2 tagged podium results; definite repeat pick.",
+    "8": "Yes—at a glance. Two-player split screen divides cleanly side-by-side with a crisp border, bold placement badges ('2ND', '5TH'), 'P1 · Mo & Jo' / 'P2 · Pip' labels, dedicated speedometers, drift gauges, tailored key prompts ('X' vs 'E', 'HOLD A + SHIFT'), separate incoming-attack banners that don't collide with the drink badge, and individual minimaps with color-coded dots. Even 4-player 2x2 split screen stayed completely legible at 60 fps and helpfully prompted idle players ('I GAS', '8 GAS'). The only small caveat in 2-player vertical split is slightly tighter horizontal framing around wide bends.",
+    "9": "At its best: 8/10—on Geyser speed, chaining a gold MAX POP into Straw Jets off Highpour Falls' pink waterfall jump hit 272-313 km/h with speed lines, stretching karts, and thrilling corkscrew drops. On a straight without boost or wake-surfing: 6/10—cruising around 155-175 km/h on Full Fizz feels brisk and readable, though you quickly itch to draft or drift-pop to bring the rush back."
+  },
+  "faults": [
+    {
+      "severity": "moderate",
+      "did": "Selected Cap Chase (G) on the title screen and read the rules prompt.",
+      "saw": "The prompt reads 'Surf gold fizz or use pink to steal the cap.' On keyboard, Drink is X and nothing labels a button or item as 'pink', making the instruction ambiguous."
+    },
+    {
+      "severity": "moderate",
+      "did": "Entered Moonjuice Marina's 'MOON DIVE' underwater tunnel and held drift across the uphill exit.",
+      "saw": "The uphill crest and bright blue underwater glare partly hide how abruptly the exit snaps from a right curve to a sharp left switchback ('SWING LEFT <-'); staying on the wrong drift direction pins the kart along the barrier down to ~103-115 km/h with the drift gauge frozen at zero."
+    },
+    {
+      "severity": "minor",
+      "did": "Cycled characters on the title screen to Bram.",
+      "saw": "The top of Bram's tall blackberry head is slightly cropped by the top edge of the 1440x900 viewport."
+    },
+    {
+      "severity": "minor",
+      "did": "Completed a Boilworks Time Trial ('GHOST BOTTLED!') and pressed Enter ('Race again').",
+      "saw": "Retry skips the intro title card so the countdown starts faster than the initial launch, and while a distance gap ('-204 M') displays in the corner, no ghost pin appears on the minimap."
+    },
+    {
+      "severity": "minor",
+      "did": "Finished Cap Chase as Mo & Jo and finished Time Trial on Boilworks.",
+      "saw": "End screens show minor template text slips: 'MO & JO WINS!' uses a singular verb for twin cherries, and both Cap Chase and Time Trial show 'ENTER Race again' instead of 'Play again' or 'Try again'."
+    },
+    {
+      "severity": "minor",
+      "did": "Clicked 'Join with phones' on the title screen.",
+      "saw": "The page logged a 404 console error for ws://127.0.0.1:8720/ws (expected without a phone relay), though the UI recovered cleanly with 'Phones offline · Retry'."
+    }
+  ],
+  "too_close": false,
+  "too_close_why": "Nothing crosses the line into copying Mario Kart or any specific game's characters, names, courses, or items—all 7 Drinks (Cap Quake, Bendy Straw, Hic-Hop, Rewind Root, Still Soda, Flip Top, Straw Jets) have fresh soda-themed mechanics and active drift-pop counterplay, with only standard kart-genre grammar (cyan/gold drift tiers, pop-out jump wings, underwater tubes). The closest aesthetic kinship is to Cuphead and 1930s Fleischer/Looney Tunes cartoons: the pie-cut eyes, striped rubber-hose limbs, white gloves, anthropomorphic fruit/root cast (especially ginger-root Nubbs and twin cherries Mo & Jo), and sunburst iris-wipe title cards live firmly in that Cuphead-revival lane, though the soda-can karts, bottle-cap podiums, and character designs stand on their own.",
+  "to_a_friend": "It's a 60 fps rubber-hose cartoon soda kart racer where you literally pop-block incoming attacks with drift boosts and steal a golden bottle cap in 45-second sprints—way smarter and funnier than a typical browser racer.",
+  "change_first": "Fix sticky wrong-way rail grinding and give regular steering a bit more bite away from the outer barriers—brushing a wall on an abrupt switchback (like exiting Moonjuice Marina's tunnel) shouldn't glue you at 105 km/h with a dead drift bar, and normal cornering shouldn't feel quite as rail-guided.",
+  "best_moment": "Recorded in best.mp4 (17.3s): racing Highpour Falls on Geyser speed in Seltzer Dart—charging a gold drift up the pipe skybridge, popping Cap Quake, soaring off the pink waterfall jump past a dizzy, star-ringed Lulu while firing Straw Jets at 313 km/h, and chaining POP boosts down the multi-story corkscrew spiral.",
+  "worst_moment": "Recorded in worst.mp4 (13.4s): diving into Moonjuice Marina's 'MOON DIVE' underwater tunnel in 1st place and misjudging the glare-obscured uphill right-to-left switchback—grinding the outer barriers down to 103 km/h with a stuck zero drift meter while all five rivals vanish ahead, then passively rail-sliding around the next bend."
+}
