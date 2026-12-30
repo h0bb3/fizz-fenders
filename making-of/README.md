@@ -257,6 +257,7 @@ Who does what, from 17:40 on 30 December:
 | 19:19 | The first critic is done after 19 of its 45 minutes: "want one more race" 7. |
 | 19:24 | The owner has listened: "I would say mix A and B", the old records and the pit band, and the music louder. The answer reaches the producer a quarter of an hour late again, found in the task's notes. |
 | 19:36 | All three critics are in: 7, 8, 8. The goal was 7. |
+| 19:40 | Cap Chase gets a home: Twist-Off, a figure of eight at night, 807 metres, three laps to a round. Where the two roads cross, the upper one leaps the lower over a span of glass, "so you see through it who passes below". A giant gold bottle cap spins above the crossing like a coin. Highpour's glide is now 2.1 seconds over the stream. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -269,6 +270,8 @@ Who does what, from 17:40 on 30 December:
 ![The drinks, acted: Hic-Hop, Rewind Root, Bendy Straw (thrown and caught), Still Soda, and the podium for six](media/build/drinks-acted.jpg)
 
 ![Highpour Falls, second layout: the road dives through the stream it flew over](media/build/highpour-falls-ahead.jpg)
+
+![Twist-Off, the ring made for Cap Chase](media/build/twist-off-overview.jpg)
 
 ![Highpour Falls from above: the tower, the glass it keeps filling, the bowl round it](media/build/highpour-overview.jpg)
 
