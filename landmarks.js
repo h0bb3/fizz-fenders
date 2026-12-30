@@ -293,6 +293,8 @@ function falls(frame){
  veil.renderOrder=1;thinFog(veil,.5)
  for(const side of [-1,1])for(let s=gapIn;s<gapOut;s+=4.4){
   const a=track(s,side*(9.6+2.2*sin(s*3)),0).p
+  // No foam in the road that dives through the falls.
+  if(frames.some((f,j)=>j%4===0&&f.p.y<3&&Math.hypot(f.p.x-a.x,f.p.z-a.z)<13.5))continue
   pod(frame,cream,a.x,-3.9,a.z,3.2+1.3*sin(s*7),1.5,3.2+1.3*cos(s*5))
  }
  const m=new T.Matrix4()
@@ -385,10 +387,10 @@ function falls(frame){
   collar.quaternion.setFromUnitVectors(V(0,0,1),aim)
   orb(frame,color,gun.x,gun.y+3.6,gun.z,2.3)
  }
- // Ice floats where the road comes up out of the bay.
+ // Ice cubes bob where the road meets the bay, small and well clear of the view down the road.
  const floes=new T.InstancedMesh(unitBox,paint(0xc4f4ff),6)
  world.add(floes);floes.frustumCulled=false
- const berths=[[diveOut+2,27,12],[diveOut+18,-25,9.5],[diveOut-22,-30,11],[diveOut-28,31,8.5],[diveIn-4,-31,10.5],[diveIn+26,-27,9]].map(([s,x,size],i)=>({p:track(s,x).p.setY(-4.6),size,i}))
+ const berths=[[diveOut+2,38,6.5],[diveOut+18,-36,5.5],[diveOut-22,-40,6],[diveOut-28,42,5],[diveIn-4,-40,6.5],[diveIn+26,-37,5.5]].map(([s,x,size],i)=>({p:track(s,x).p.setY(-4.6),size,i}))
  landmarks.push(t=>{
   for(const [j,{samples}] of lines.entries())for(let i=0;i<9;i++){
    const at=mod(t*5.2+i*samples.length/9+j*3,samples.length-1),k=Math.floor(at),a=samples[k],b=samples[k+1]
