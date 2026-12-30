@@ -1,0 +1,81 @@
+{
+ "critic": "Claude (Opus)",
+ "minutes_played": 23,
+ "fps": "60-61 frames per second in all three builds",
+ "builds": {
+  "A": {
+   "noticed": "Pink bubble patches are painted near the inside of most bends, with a pink tag 'DRIFT ON BUBBLES'. Crossing one while drifting writes 'APEX! +N%' and tops up the drift meter; I saw +44, +44, +44, +27 and +16. Best use, Splashcap race 2, right bend after the underwater dip: short pop, start the drift again, cross the patch, gold at once, MAX POP at 233 km/h. In the Chunk GT on Boilworks a patch took the meter from pale to gold in about 0.3 s and I went from 6th to 3rd. With the meter already gold, or when not drifting, the patch did nothing. Straights as in B and C.",
+   "straight": 6,
+   "feel": 8,
+   "again": 8
+  },
+  "B": {
+   "noticed": "No patches and no tag. One recipe works in every bend: hold drift, tap in, wait about 1.1 s for gold, let go. Inside or outside line gave the same meter; the line only decided whether I touched a rail. Clean and easy to read, but by the second race each bend was the same bend. Straights as in A and C.",
+   "straight": 6,
+   "feel": 7,
+   "again": 6
+  },
+  "C": {
+   "noticed": "The same patches, tag and message as A; I saw +44 and +34. With the same key presses as in A, speeds, meter and near misses matched, mostly to within a few km/h. I could not find a driving difference between A and C.",
+   "straight": 6,
+   "feel": 8,
+   "again": 8
+  }
+ },
+ "answers": {
+  "1": "Just steering (first long bend of Splashcap, all builds): stays on the road but slow, about 110-165 km/h, and the pack drives past. Holding the drift all the way: gold after about 1.1-1.3 s, then a pop to about 229 km/h. With identical key presses this was the same in A, B and C to within about 11 km/h, usually far less. Aiming at the inside: in B it changed nothing on the meter; in A and C, crossing the patch while drifting filled 16-44% of it. A drift started at the entry was often gold before the patch, so the patch was wasted. It pays to start late, or to pop once and drift again. Speed falls while drifting (223 to 161 km/h in the underwater left bend in C), so reaching gold sooner is worth something. Straights: no difference between builds.",
+  "2": "Steering mattered most in A and C, equally. In the first bend of Splashcap, steering in for 0.2 s put me outside the patch and 0.4 s put me inside it (rivals also nudged me). B lets you hold one rhythm through every bend. You can do that in A and C too: you lose nothing against B, you just miss the bonus.",
+  "3": "A and C show the pink patches, 'DRIFT ON BUBBLES' and 'APEX! +44%'. I understood 'drift over this' at once. I did not understand from the screen that a full meter makes the patch worthless, or that a wheel on the paint is not enough. The road paint helps: it gives the eye a target in the bend. The tag is borderline clutter: it sits on top of the drift meter's own prompt, often with a red warning, a drink and a yellow shout on screen too, and it still shows when the meter is almost full.",
+  "4": "6 for all three. Without boost all settle at about 160-170 km/h, and on Highpour's first straight they looked the same. Between the courses Highpour felt clearly faster: pipes close to both rails, arches overhead, the steep drop, the curtain of pink water and the converging underwater road all rush past. Splashcap's short straights have open water and far-off bottles, so less passes close by. Highpour's long underwater straight does sag once the boost is gone (207 down to 166 km/h in A).",
+  "5": "No build was twitchier or harder to keep on the road. The patches in A and C can feel unfair: I visibly had wheels on the paint in the first bend of Splashcap and got nothing, with no sign of why. Going for the patch also pulls you towards the inside rail and into rivals. In all builds a hit from behind in the last half lap often dropped me from 1st to 5th or 6th; that swung results far more than the build did.",
+  "6": "They would notice the pink patches at once, but probably not a difference in pace. It should not hurt them: missing every patch gives the same drive as B. It helps by showing where to drive. The risk is a beginner who drives over the bubbles without drifting, or with a full meter, sees nothing happen and decides they are decoration.",
+  "7": "1. A: the patches give each bend something to aim for and cost nothing if you ignore them. 2. C: the same as A as far as I could tell, so the order between A and C is a coin toss. 3. B: solid and readable, but every bend has the same answer. How sure: 7 that patches beat no patches, 1 that A beats C."
+ },
+ "ranking": [
+  "A",
+  "C",
+  "B"
+ ],
+ "sure": 7,
+ "no_difference_that_matters": false,
+ "faults": [
+  {
+   "severity": "moderate",
+   "build": "A and C",
+   "did": "Started the drift at the bend entry and held it over the patch (Splashcap, first bend and the right bend after the dip).",
+   "saw": "The meter was already gold, so the patch gave nothing and wrote nothing. The most natural way to drive gets no reward."
+  },
+  {
+   "severity": "moderate",
+   "build": "A and C",
+   "did": "Drifted with the wheels on the edge of the patch in the first bend of Splashcap.",
+   "saw": "No APEX and no sign on the screen that it was a near miss. The painted area looks larger than what counts."
+  },
+  {
+   "severity": "minor",
+   "build": "A and C",
+   "did": "Drove over a patch without drifting.",
+   "saw": "No reaction at all from the patch."
+  },
+  {
+   "severity": "minor",
+   "build": "A and C",
+   "did": "Approached patches while under attack.",
+   "saw": "'DRIFT ON BUBBLES' stacks on the drift prompt while a red warning, the drink panel and a yellow shout are also up."
+  },
+  {
+   "severity": "moderate",
+   "build": "all",
+   "did": "Followed 'STEER RIGHT TO LINK' with four short taps of about 0.2 s after the underwater left bend (tried in A).",
+   "saw": "Nothing for over a second; a steady hold of 0.5 s then gave LINKED! Elsewhere the game says to tap, so the prompt should say hold. I only tested this in A; the prompt itself also appears in C and B."
+  },
+  {
+   "severity": "minor",
+   "build": "all",
+   "did": "Led late in several races.",
+   "saw": "One or two item hits dropped me from 1st to 5th or 6th, which hides whatever good driving earned."
+  }
+ ],
+ "limits": "Played in short steps with the game frozen between them, so reaction pressure is understated. The A/C comparison with identical key presses never landed on a patch; that a patch hit works the same in both rests on hits during races (+44% in each). In C I hit patches only on Splashcap, not on Highpour. I started one extra Splashcap race in B by mistake and left it. I did not see the final result of every race, so finishing places are not used as evidence.",
+ "one_sentence": "Ship the build with the bubble patches (A, or C, which I could not tell apart from it): they turn a bend you hold into a bend you aim at, but make the patch worth something when the meter is already full."
+}

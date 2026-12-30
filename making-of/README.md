@@ -296,7 +296,8 @@ Who does what, from 17:40 on 30 December:
 | 23:04 | Sounds in the phone, for the player who holds it: a drink picked up, a hit, a wall, a boost, the drift's spark, a lap. Eight sounds the owner had already approved, 48 kB, no music. Building them, the sound builder finds that games on a home network had been silent since the band went in: that server refused to hand out the sound files. |
 | 23:25 | Both of the owner's changes are live, 24 minutes after he wrote them. The phone's first card now asks "How do you steer?": tilt, or a stick that is a whole joystick, and under which thumb. In the same push a leak is closed that the reviewer had found in the menu: a second tap within a sixth of a second of opening the menu went through it, and could throw a drink. |
 | 23:39 | The lead builder's answer to "you hardly steer" is on the main branch, switched off: pink bubbles painted on the inside of a bend, which fill the drift's pressure sooner for whoever aims at them, a kart that carries its heading out of a bend for a third of a second, and, as a second variant, a little more speed on the plain straights. 3,240 simulated races say it rewards aiming and leaves the comfortable line alone. Whether a player feels that is another question, so two critics from the other two model families now drive three builds called A, B and C, without being told which is which or what was changed ([their brief](critics/brief-round-3.md)). |
-| 23:55 | The reviewer reads the new first card and finds one more way into a wall: a phone locked upright that reloads in the middle of a race steered full left for a quarter of a second, while the card asking to turn the phone still covered the controls. Fixed and read again within twenty minutes. Every fault the reviewer found in the phone tonight was found with a simulated hand; what a real hand finds is the owner's to say. |
+| 23:50 | The reviewer reads the new first card and finds one more way into a wall: a phone locked upright that reloads in the middle of a race steered full left for a quarter of a second, while the card asking to turn the phone still covered the controls. Fixed and read again within twenty minutes. Every fault the reviewer found in the phone tonight was found with a simulated hand; what a real hand finds is the owner's to say. |
+| 00:35 | The blind comparison is in: both critics rank the two builds with bubbles above the game as it stood, and want one more race 8 and 8 or 9 against 6 and 7. See Round 3 below. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -416,6 +417,27 @@ Three new critics who had seen neither the game nor the first round ([their brie
 - Gemini: "Make base driving punchier and less on-rails … and hold the 3-2-1 countdown until the vintage title card clears."
 
 **The best moments** of two of the three were on Midnight Pop, the course the owner had asked for an hour before the round: "6th to 1st in a second off one max pop, over the clock face, then down the countdown to win by 0.3 m."
+
+### Round 3: three builds, no names (23:45–00:35, 30 to 31 December)
+
+All three critics of the second round had said the same thing about the driving: "one drift rhythm works in nearly every bend, so you hardly steer." The lead builder's answer was on the main branch behind a switch. Simulations said it rewarded aiming. To find out whether a player feels it, two critics from the two model families that had not written it drove three builds called A, B and C, the same programme in each, without being told which was the game as it stood or what had been changed ([their brief](critics/brief-round-3.md), [their answers](critics/r3/)). B was the game as it stood, C the bubbles, A the bubbles with a little more speed on the straights.
+
+| | Stock (B) | Bubbles (C) | Bubbles and speed (A) |
+|---|---|---|---|
+| Driving feel (Claude, Gemini) | 7, 7 | 8, 8 | 8, 8 |
+| Want one more race | 6, 7 | 8, 8 | 8, 9 |
+| A plain straight | 6, 6 | 6, 6 | 6, 7 |
+| Ranked | last, last | second, second | first, first |
+
+- Both found the bubbles in the first bend and understood them without being told. "They turn a bend you hold into a bend you aim at." "The pads act like a friendly painted racing line showing where to aim … never punishing them if they miss."
+- Of the game as it stood: "by the second race each bend was the same bend."
+- Between the two experiments one critic could not find a difference in 23 minutes of trying, with identical key presses ("a coin toss"); the other measured it, "+3–4 km/h flat, +8–9 km/h climbing", and preferred it.
+- And what the simulation could not have said: "Started the drift at the bend entry and held it over the patch: the meter was already gold, so the patch gave nothing and wrote nothing. The most natural way to drive gets no reward."
+- An answer nobody asked the builds for: both said the straights of Highpour Falls feel faster than those of Splashcap Bay at the same speed, because pipes, arches and water pass close by. The lamp stakes tried on the Bay that evening were not mentioned by either.
+
+The switch stays off until the faults are mended and the owner has seen it: it paints every road.
+
+![The bubbles on Splashcap Bay](media/build/seams-bay.jpg)
 
 ### The phone, second try (22:09, 30 December)
 

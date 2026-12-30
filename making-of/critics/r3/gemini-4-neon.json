@@ -1,0 +1,58 @@
+{
+  "critic": "Gemini",
+  "minutes_played": 44,
+  "fps": "60 fps across all three builds (A: 60 fps, B: 60 fps, C: 60 fps)",
+  "builds": {
+    "A": {
+      "noticed": "Has pink bubble pads painted on the inside apex of bends, the 'DRIFT ON BUBBLES' HUD pill, and the 'Pink bubbles' Pit Tip, plus measurably livelier plain-straight and uphill speed than B and C. Drifting across a bubble pad spikes charge rate sharply (e.g. ~45% to ~70% in 0.25 s on Splashcap Bay bend 1) so aiming inside lets you chain early MAX POPs (~231-246 km/h). Plain straights ran ~4 km/h faster flat (167-168 km/h solo bend-1 approach on Splashcap Bay; 159 km/h at 0:02.82 off the start) and +8-9 km/h stronger uphill (165->164->163->161 km/h up Highpour Falls's arches straight; 168 km/h exiting the underwater straight).",
+      "straight": 7,
+      "feel": 8,
+      "again": 9
+    },
+    "B": {
+      "noticed": "Clean asphalt in every bend—no pink bubble pads, no 'DRIFT ON BUBBLES' pill, and no 'Pink bubbles' Pit Tip. Drift charge builds at a steady uniform rate (~1.1 s to MAX FIZZ) regardless of lane, so holding one drift rhythm through a bend works well, though sitting at MAX FIZZ (~164-178 km/h on Splashcap Bay bend 1) wastes corner length versus releasing early. Just steering round bend 1 turns sharply onto the inside curb (164 km/h dropping to 122 km/h on rail brush) with no boost. Plain straights settled at 162-164 km/h on Splashcap Bay (157 km/h at 0:02.83 off the start) and sagged to 155->155->154 km/h climbing Highpour Falls's uphill arches straight.",
+      "straight": 6,
+      "feel": 7,
+      "again": 7
+    },
+    "C": {
+      "noticed": "Adds the same inside-apex pink bubble pads, 'DRIFT ON BUBBLES' pill prompt, and 'Pink bubbles' Pit Tip as A, while matching B's base straight/uphill speed. Crossing a pink bubble pad while drifting more than doubles meter fill with sparkle bursts (e.g. ~50% to ~75% in 0.18 s on Splashcap Bay's second bend-1 pad), whereas driving over bubbles without drifting gives zero charge. Holding drift past MAX FIZZ sits capped at ~168-179 km/h with no penalty, making deliberate inside-apex hits plus early MAX POP releases (~231-247 km/h) clearly faster. Plain straights matched B: 164 km/h solo bend-1 approach on Splashcap Bay (155 km/h at 0:02.81), 155->154->152 km/h up Highpour Falls's arches straight, and 162->160 km/h on Highpour Falls's underwater straight.",
+      "straight": 6,
+      "feel": 8,
+      "again": 8
+    }
+  },
+  "answers": {
+    "1": "Build C: Introduces pink bubble pads hugging the inside apex of every major bend (both parts of Splashcap Bay's first long right bend, the underwater left dip, the right hairpin, and the final left; plus Turn 1, the cresting left, and the 270-degree loop on Highpour Falls), paired with a 'DRIFT ON BUBBLES' pill and an extra Pit Tip. Just steering round Splashcap Bay bend 1 (no Space) pulled cleanly into the inside rail (164 km/h dropping to 122 km/h) and got zero reward from the bubbles. Holding drift all the way through bend 1 reached MAX FIZZ in ~1.1 s and stayed capped at 168-179 km/h with no penalty, wasting exit pace compared to aiming inside over the bubbles (which spiked charge from ~50% to ~75% in 0.18 s) and releasing early for chained MAX POPs (231-247 km/h). Plain straights ran 164 km/h flat on Splashcap Bay, 155-152 km/h climbing Highpour Falls's arches straight, and 162-160 km/h on its underwater straight. Build A: Has the exact same pink bubble pads, 'DRIFT ON BUBBLES' prompt, Pit Tip, and drift-charge/handling feel as C, but carried measurably more plain-straight and uphill speed in identical tests: 167-168 km/h solo approaching Splashcap Bay bend 1 (159 km/h at 0:02.82 off the start), 165->164->163->161 km/h climbing Highpour Falls's uphill arches straight (+8-9 km/h faster than B and C), and 168 km/h climbing out of Highpour Falls's underwater tunnel. Drift holding (165->168->172 km/h before Wake Surf) and MAX POP bursts (230-246 km/h) felt crisp and stable. Build B: Clean road with no bubble pads or bubble prompts. Identical solo just-steer (164->122 km/h) and drift-hold (164->178 km/h) tests on Splashcap Bay bend 1 matched C's off-bubble behavior and base straight speed (162-164 km/h flat; 155-154 km/h up Highpour Falls's arches straight), with uniform drift charge across the width of the road. (Note: I completed both Splashcap Bay races and Highpour Falls in C and A, both Splashcap Bay races and Lap 1 through both straights of Highpour Falls in B, and recorded 10.9-11.3 s clips of Splashcap Bay's first bend in all three builds; time ran out before a bonus kart race.)",
+    "2": "Steering and line choice mattered most in A and C. Because the pink bubble pads sit tightly against the inside curb of each bend, drifting lazily in the center or outside lane leaves you on the base charge rate (~1.1 s to gold), whereas steering tightly onto the inside apex across the bubbles cuts charge time sharply and lets you pop two MAX POPs through Splashcap Bay's long first bend (and get quicker pops out of the underwater dip, hairpin, and Highpour Falls's cresting left and 270-degree loop). Between A and C, A's slightly higher corner-entry and straight speed makes lining up the inside apex feel slightly more rewarding. In B, without bubble pads, charge builds at the same pace anywhere on the road, so you can hold one comfortable drift rhythm through every bend.",
+    "3": "Builds A and C showed rounded pink bubble pads painted on the inside of bends, a bright pink 'DRIFT ON BUBBLES' pill above the drift gauge near bends, and an extra Pit Tip ('Pink bubbles: Drift across them on the inside of a bend to fill your can sooner.'). Build B showed none of these. Even without reading the tip, it was immediately understandable: the bright pink pad on the inside apex matches the pink 'DRIFT ON BUBBLES' label, and touching it while drifting triggers visible sparkle bursts and a sudden surge in the charge bar. Overall it helped rather than cluttered—it doubles as a clear visual apex target that teaches players to hug the inside line—though the 'DRIFT ON BUBBLES' pill occasionally stacks right over the drift bar during busy Wake Surf / item counter banners, adding slight temporary HUD crowding.",
+    "4": "Plain-straight speed feel (1-10): A = 7, B = 6, C = 6. Unboosted straights feel lively and pleasant rather than blistering (true speed thrills come from Wake Surf at 200+ km/h and MAX POPs at 230-248 km/h), with A feeling noticeably punchier because it doesn't bog down on climbs (+8-9 km/h faster up Highpour Falls's arches straight and +3-4 km/h faster flat than B and C). Apart from the builds, plain straights felt much faster on Highpour Falls than on Splashcap Bay even at identical ~160-167 km/h speeds. What made Highpour Falls's straights feel faster: (1) tight overhead framing—black-and-white arches, colored jump-approach hoops, and a segmented yellow pipeline right beside the rail whoosh rapidly past the camera on the uphill straight; (2) enclosed tunnel compression and rich peripheral parallax—punching through the pink waterfall curtain into the long underwater straight puts a shimmering ceiling overhead with tall coral stalks, paired FIZZ!/SURF/POP! signs, dense rail posts, and streaming bubbles flashing past both sides; and (3) longer straight chutes with elevation changes, compared to Splashcap Bay's shorter, wide-open start/finish straight where distant soda bottles over the open bay give much slower parallax.",
+    "5": "None of the three builds felt unfair, twitchy, or hard to keep on the road. Pop Rocket's plain steering (without drifting) turns tightly enough across all three builds that holding full steer into Splashcap Bay's first bend quickly pulls you into the inside curb/rail (dropping speed from ~164 to ~122 km/h), and brushing any rail saps momentum noticeably (down to ~111-125 km/h), especially on the tight exit from Splashcap Bay's underwater dip into the hairpin or over Highpour Falls's cresting left bend. In A and C, hunting the tight inside pink bubble pads puts your kart right next to the inside curb—especially when rivals crowd the inside of Splashcap Bay's first bend—raising the risk of a curb brush, but that feels like fair risk-reward rather than twitchiness.",
+    "6": "A beginner on a sofa would immediately notice the pink bubble pads and 'DRIFT ON BUBBLES' cue in A and C compared to B's bare bends, and it would help them. The pads act like a friendly painted racing line showing where to aim in corners and nudging beginners to hold Space through bends, rewarding them with faster mini-turbo pops while never punishing them if they miss. Beginners probably would not consciously notice the ~4-9 km/h straight/uphill speed bump between A and C, though they would still enjoy A feeling slightly peppier up Highpour Falls's climbs.",
+    "7": "1. A — Best overall: pairs the inside-apex pink bubble pads with noticeably livelier plain-straight and uphill speed so the kart stays brisk even between boosts. 2. C — Strong runner-up: the pink bubble pads and 'DRIFT ON BUBBLES' cue add real line-choice depth over B, though plain straights and uphills lose a little punch compared to A. 3. B — Clean and predictable, but without bubble pads every bend settles into one uniform drift rhythm with less reward for hunting the apex, and climbs feel slightly flatter than A. Confidence: 8/10 (10/10 that A and C beat B via the bubble pads; ~7-8/10 on A over C based on consistent +4 km/h flat and +8-9 km/h uphill straight measurements while steering and off-bubble drifting felt very close)."
+  },
+  "ranking": ["A", "C", "B"],
+  "sure": 8,
+  "no_difference_that_matters": false,
+  "faults": [
+    {
+      "severity": "minor",
+      "build": "A",
+      "did": "Approached pink bubble pads on Splashcap Bay bend 1 and underwater dip while Wake Surf and item target/counter banners were active.",
+      "saw": "The 'DRIFT ON BUBBLES' pill stacks directly above the drift charge bar at bottom-center, adding brief HUD crowding when multiple prompts are already on screen."
+    },
+    {
+      "severity": "minor",
+      "build": "C",
+      "did": "Approached pink bubble pads on Splashcap Bay bend 1 and Highpour Falls cresting left while rivals and item warnings were on screen.",
+      "saw": "Same slight bottom-center HUD stacking of 'DRIFT ON BUBBLES' over the drift bar as in A."
+    },
+    {
+      "severity": "minor",
+      "build": "all",
+      "did": "Held plain steering without drift into Splashcap Bay bend 1, or grazed the inside rail while chasing tight apex lines.",
+      "saw": "Brushing the rail sheds speed steeply (from ~164 km/h down to ~115-122 km/h with sparks), which feels slightly sticky if you clip the curb while aiming for tight inside lines."
+    }
+  ],
+  "one_sentence": "Ship build A: its inside-apex pink bubble pads make steering lines genuinely matter for both veterans and sofa beginners, and its stronger plain-straight and uphill pace (+4-9 km/h over B and C) keeps the kart lively between boosts."
+}
