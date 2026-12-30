@@ -31,6 +31,12 @@ browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :2.2 \
  :.1 KeyC:.1 :.1 Enter:.1 :.1 Enter:.1 ArrowUp:2 'assert=state==="playing"&&!raised' "=$line" :2.2 'assert=raised&&podiums.size===1&&actors.size===6'
 browser KeyP:.1 Enter:.1 KeyM:.1 '=heat=cupIds.length-1;switchCircuit(cupIds[heat]);true' ArrowUp:2 "=$line" :2.2 \
  'assert=playing[0].line.act==="lift"&&prize.visible&&prize.scale.x===.91' .work/champion
+# Where midnight strikes they raise their cans and sway to one clock. The last one sulks for a while first.
+browser '=circuits[0].midnight=true;true' Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :3.1 \
+ 'assert=raised&&playing.slice(0,5).every(a=>a.line.act==="toast"&&a.line.sing===sung)&&playing[5].line.act==="sulk"' \
+ :1.5 'assert=playing.every(a=>a.line.act==="toast"&&a.line.sing===sung)&&playing[5].line.seated' .work/toast
+browser KeyP:.1 Enter:.1 KeyM:.1 '=heat=cupIds.length-1;circuits[cupIds[heat]].midnight=true;switchCircuit(cupIds[heat]);true' ArrowUp:2 "=$line" :3.1 \
+ 'assert=playing[0].line.act==="lift"&&playing[0].line.sing===sung&&prize.visible&&playing[1].line.act==="toast"'
 HASH='#seed=5&podium=0' browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :2.2 'assert=state==="over"&&!raised&&cars[hero].obj.visible'
 # The drivers act the drinks, victim and culprit, by the same rules that hit them. Hold a hiccup,
 # a pull and a freeze long enough to be seen, and keep hold of the straw while it pulls. Whoever is

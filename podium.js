@@ -35,7 +35,8 @@ function castPodium(){
  for(let i=0;i<=last;i++){
   const p=order[i],bottom=i===last&&!alone
   const [x,z,steps]=bottom?[last>3?-3.05:-3.72,last>3?-2.7:-1.5,0]:spots[i]??[(i%2?1:-1)*4.45,.5,0]
-  const act=alone?beaten?'wait':'bow':bottom?'sulk':i===0?final?'lift':'bow':['','clap','wave'][i]??'wait'
+  const party=circuits[zone].midnight&&!alone
+  const act=party&&!bottom&&!(final&&!i)?'toast':alone?beaten?'wait':'bow':bottom?'sulk':i===0?final?'lift':'bow':['','clap','wave'][i]??'wait'
   if(!actors.has(p.id))actors.set(p.id,toon.make(p.id))
   const drawing=actors.get(p.id),high=beaten?0:steps*.36
   if(!built){
@@ -48,24 +49,33 @@ function castPodium(){
   drawing.group.rotation.y=bottom?.28:-x*.07
   stage.add(drawing.group)
   const line={act,look:act==='wave'?0:Math.sign(x)}
+  if(party&&!bottom)line.sing=0
   drawing.settle(line,.4)
-  playing.push({drawing,group:drawing.group,line})
+  playing.push({drawing,group:drawing.group,line,joins:party&&bottom?1.9:0})
  }
  stage.scale.setScalar(alone?.94:last>3?.64:.76)
  // Half the way from the first to the last of them, so the picture is centred.
  stage.userData.lean=alone||last>3?0:-1
  if(!built){finish(caps);if(kartLine)penLine(caps,'podium '+layout)}
 }
-let raised=false
+let raised=false,sung=0
 // Draws the podium instead of the race. False when there is none to draw.
 function celebrate(dt){
  const now=state==='help'?_helpFrom:state
  const show=podiumOn&&(now==='won'||now==='over')
  if(!show){raised=false;return false}
- if(!raised){raised=true;castPodium()}
+ if(!raised){raised=true;sung=0;castPodium()}
  const spot=track(cars[hero].s)
  stage.position.copy(spot.p);stage.quaternion.copy(spot.q);stage.visible=true
- for(const a of playing)a.drawing.update(a.line,dt)
+ sung+=dt
+ for(const a of playing){
+  // On the course where midnight strikes they all sing. The sulker holds out for a while
+  // and then joins in from the ground, where nobody is hidden.
+  if(a.joins&&sung>a.joins){Object.assign(a.line,{act:'toast',seated:true,cheer:true,sing:0});a.joins=0;a.turning=true}
+  if(a.line.sing!==undefined)a.line.sing=sung
+  if(a.turning)a.group.rotation.y=ease(a.group.rotation.y,-.25,dt*7)
+  a.drawing.update(a.line,dt)
+ }
  for(const p of cars)p.obj.visible=false
  for(const d of drinks)d.base.visible=false
  for(const g of tabs)g.visible=false

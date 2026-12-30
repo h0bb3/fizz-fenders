@@ -19,6 +19,7 @@ browser Enter:.15 ArrowUp:3.6 "$line" ArrowUp:1.75 \
 browser Digit4:.1 KeyP:.1 Enter:.15 ArrowUp:3.6 "$line" ArrowUp+KeyW+KeyI+Numpad8:1.85 \
  'assert=cup&&!$("finishCall").hidden&&$("finishCall").querySelectorAll("footer div").length===4&&cars.slice(0,4).every(p=>p.finish)' .work/finishFour \
  'assert=(()=>{lineFilm.elapsed=lineFilm.arrive+.36;return cars.slice(0,4).filter(p=>lineCue(p).cheer).length===1&&cars.slice(0,4).filter(p=>lineCue(p).beaten>0).length===3})()' \
+ 'assert=(()=>{const course=circuits[zone],was=course.midnight;course.midnight=true;const all=cars.every(p=>lineCue(p).cheer);course.midnight=was;return all})()' \
  :2 'assert=raised&&$("finishCall").hidden' Enter:.16 'assert=heat===1&&state==="playing"'
 browser KeyT:.1 Enter:.15 ArrowUp:3.6 '=player.s=lengthM-35;true' ArrowUp:1.41 \
  'assert=trial&&!player.item&&!drinks.some(d=>d.base.visible)&&!$("finishCall").hidden&&$("finishCall").innerText.includes("TIME TRIAL")' .work/finishTrial \

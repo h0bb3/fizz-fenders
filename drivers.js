@@ -51,6 +51,8 @@ function lineCue(p){
  if(!me||(duel?me<order.indexOf(other):leading&&me<3))return {mode:'win',cheer:true}
  // Every player's own driver takes it to heart, one after the other in the order they came in.
  const late=since-(duel||leading?0:min(.45,.16*(me-1)))
+ // At midnight nobody loses. A moment of dismay, and then it is a new year for all of them at once.
+ if(!chase&&circuits[zone].midnight&&since>=.45)return {mode:'win',cheer:true}
  if((duel||leading||p.human)&&late>=0)return {mode:late<.36?'race':'lose',beaten:max(.01,late),lineSide:other.x>p.x?-1:1}
  return chase?undefined:{reach:true}
 }
