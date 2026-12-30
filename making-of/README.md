@@ -274,6 +274,10 @@ Who does what, from 17:40 on 30 December:
 | 20:50 | Midnight Pop is live, about half an hour after it was asked for: the sixth course and the cup's fifth heat. |
 | 20:51 | The owner says yes to one new sound, a camera shutter for whoever catches somebody with a Still Soda, and it goes in. Whoever is caught still hears nothing at all: "the output after it is exactly zero for as long as a player is caught". |
 | 21:00 | Fireworks, the stroke of twelve and a tick for the ten gates are on the listening page for the owner's ear. Until he says yes, the new year arrives in silence. |
+| 21:04 | The lead's package on driving feel is live, the answer to the first round's lowest score. "Walls now rebound and charge speed once. Turning away wins immediately, steering has more bite." Measured over 540 seeded sprints for each build: a driver who holds the drift through a bend laps in 22.1 s where the same driver took 28.2, and scrapes a rail for 2.6 % of the lap where it was 13.8 %. Holding only the gas finishes sixth in 135 races of 135. The clumsy beginner's lap is unchanged. All eight findings of the code review are answered in the same push. |
+| 21:06 | The glass heads are on. |
+| 21:10 | The track builder checks the lead's numbers from outside with its own three drivers on all six courses: "No trap anywhere: every strategy finishes every lap." The seven seconds a lap that Highpour's ring cost a driver who held the stick are gone (34.0 s → 25.0 s). |
+| 21:17 | The second critique round starts: three fresh critics, one from each model family, on main as it stands, with six courses, the new walls, the finish, the glass heads. None of them has seen the game or the first round. Their brief has two questions more: what a wall costs, and what happens in the seconds after the line. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
