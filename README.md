@@ -52,7 +52,7 @@ The browser stores your sound setting, winning times and time trial ghosts local
 
 ## Credits and licences
 
-Fizz Fenders © 2026 Tobias Olsson. Original game code and artwork are released under the [MIT licence](LICENSE). The scenery, vehicles and drivers are built from geometry in the browser. Sound effects are synthesized with Web Audio.
+Fizz Fenders © 2026 Tobias Olsson. Original game code and artwork are released under the [MIT licence](LICENSE). The scenery, vehicles and drivers are built from geometry in the browser. Sound effects are synthesized with Web Audio. See [third-party notices](THIRD_PARTY.md) for bundled libraries, fonts and template credits.
 
 - [three.js](https://threejs.org/) by the three.js authors, [MIT](three-LICENSE.txt).
 - Barlow by the Barlow Project Authors, [SIL Open Font License 1.1](Barlow-OFL.txt).
