@@ -2,7 +2,7 @@
 
 ## Hard rule
 
-Make a game of its own. Only genre mechanics may carry over from Mario Kart or any other game. Every character, silhouette, vehicle, track, drink, name, sound and visual identity must be original. No look-alikes, copied scenes, borrowed items, music, brand references or reskins. Build ideas out of the soda fountain. The driver art direction is original 1930s rubber-hose cartoon mascots with ink lines, pie-cut eyes, gloves and expressive squash and stretch. Tobias approved the ink and paint drivers on 30 December 2026. Later changes of their look go to him first.
+Make a game of its own. Only genre mechanics may carry over from Mario Kart or any other game. Every character, silhouette, vehicle, track, drink, name, sound and visual identity must be original. No look-alikes, copied scenes, borrowed items, music, brand references or reskins. Build ideas out of the soda fountain. The driver art direction is original 1930s rubber-hose cartoon mascots with ink lines, pie-cut eyes, gloves and expressive squash and stretch. Tobias approved the ink and paint drivers on 30 December 2026. He said yes to Zing's goggles up on the forehead on 31 December 2026, from a before-and-after picture. Later changes of their look go to him first.
 
 ## Working here
 

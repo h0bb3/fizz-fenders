@@ -201,11 +201,11 @@ function sculptHead(S, index, A) {
     // Exactly one leaf. It is enormous, it is ironed, and it doubles as a wind vane.
     S.tube(h, 0x6b7f22, [[0, -.10, 0], [.0, .05, 0], [.02, .16, .0]], .055, { ...F, seg:4 })
     S.leaf(h, c.leaf, [[.02, .08, 0], [-.02, .42, .06], [.10, .80, .10], [.42, 1.10, .16]], .30, { ...F, side:[1, .1, .12], vein:0xd8f58a, seg:12, thick:.05, taper:.62 })
-    // Goggles pushed up, strap round the back.
-    const y = A.c[1] + .30, loop = Array.from({ length:14 }, (_, i) => { const a = i / 14 * TAU, p = A.surf(...unit(a, .40 - .10 * cos(a))); return [p[0] * 1.02, p[1], p[2] * 1.02] })
+    // Goggles pushed up above the brows, strap round the back.
+    const y = A.c[1] + .30, loop = Array.from({ length:14 }, (_, i) => { const a = i / 14 * TAU, p = A.surf(...unit(a, .60 + .10 * cos(a))); return [p[0] * 1.02, p[1], p[2] * 1.02] })
     S.tube(H, 0x9a4a1e, loop, .062, { closed:true, seg:28, sides:6, up:[0, 1, 0], flat:1.25, gloss:.3 })
     S.ball(H, 0xffd34a, A.surf(...unit(PI, .5)).map((v, i) => i === 2 ? v + .05 : v), [.10, .085, .05], { gloss:1 })
-    for (const d of [-1, 1]) { const p = A.surf(...unit(d * .36, .63)), o = { at:[p[0] * 1.06, p[1] + .02, p[2] * 1.12], rot:[-PI / 2 + .62, 0, -d * .30] }
+    for (const d of [-1, 1]) { const p = A.surf(...unit(d * .50, .84)), o = { at:[p[0] * 1.06, p[1] + .02, p[2] * 1.12], rot:[-PI / 2 + .95, 0, -d * .42] }
       S.lathe(H, 0xffd34a, [[.135, -.05], [.175, -.04], [.185, .02], [.165, .06], [.13, .05]], { ...o, linear:true, seg:8, sides:16, gloss:1 })
       S.lathe(H, 0x8fe6ea, [[0, .045], [.08, .04], [.145, .02]], { ...o, seg:4, sides:14, gloss:1, ink:0 }) }
   }
