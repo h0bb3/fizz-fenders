@@ -255,6 +255,7 @@ Who does what, from 17:40 on 30 December:
 | 19:06 | Highpour Falls, second layout. The builder's own simulated beginner hit the rail seven times a lap in the bowl; widening the road did not help. "The real cause was that the course turned right all the way round: a driver who steers in bursts is carried to the outside of every bend and nothing brings them back." Now the climb turns left, the ring turns right once, and the road comes back under the gap, through the falling stream it just flew over. Beginner's rail hits: 0. |
 | 19:17 | The lead's second package: the hooks the others waited for (battle-only courses, a glide per course, boost strips, sound events, the drinks' acting in the finish film). Cap Chase with six: the shortest time anybody kept the cap goes from 0.26 s to 1.09 s over the same 90 seeded matches. |
 | 19:19 | The first critic is done after 19 of its 45 minutes: "want one more race" 7. |
+| 19:24 | The owner has listened: "I would say mix A and B", the old records and the pit band, and the music louder. The answer reaches the producer a quarter of an hour late again, found in the task's notes. |
 | 19:36 | All three critics are in: 7, 8, 8. The goal was 7. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
