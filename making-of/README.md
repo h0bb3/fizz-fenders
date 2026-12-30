@@ -279,7 +279,7 @@ Who does what, from 17:40 on 30 December:
 | 21:10 | The track builder checks the lead's numbers from outside with its own three drivers on all six courses: "No trap anywhere: every strategy finishes every lap." The seven seconds a lap that Highpour's ring cost a driver who held the stick are gone (34.0 s → 25.0 s). |
 | 21:17 | The second critique round starts: three fresh critics, one from each model family, on main as it stands, with six courses, the new walls, the finish, the glass heads. None of them has seen the game or the first round. Their brief has two questions more: what a wall costs, and what happens in the seconds after the line. |
 | 21:27 | The owner says "Yes to all three" of the new-year sounds and "Good as it is" of the whole mix. The sound is done: 78 sounds in 1.8 MB, each one heard by him before it went in. |
-| 21:30 | The owner plays, on his own laptop and with a real phone, and reports twice. The sound "comes and goes" and went on after he closed the tab. And the phone: "It is basically really hard to steer, gas, drift and throw stuff at the same time. I propose steering by tilting, move drift and throw to left thumb, stick on right thumb which manages gas and brake." It is the first time anybody has held a real phone to the game, and it took him minutes to find what forty simulated phones had not. |
+| 21:30 | The owner plays, on his own laptop and with a real phone, and reports twice. The sound "comes and goes" and went on after he closed the tab. And the phone: "It is basically really hard to steer, gas, drift and throw stuff at the same time. I propose steering by tilting, move drift and throw to left thumb, stick on right thumb which manages gas and brake." It is the first time anybody has held a real phone to the game, and it took him minutes to find what the simulated phones had not. |
 | 21:31 | The first critic of the second round, after 15 of its 45 minutes: "want one more race" 8. And a rock in the road. |
 | 21:45 | The noise is ours. The lead builder and the phone maintainer run their test suites on the owner's laptop, and no browser the tests started was muted: he was hearing races nobody was watching. One commit mutes every browser the tools start; a helper on his machine mutes what is already running, and finds two such browsers within the minute. A second commit follows: a test killed hard left its browser running with nobody to end it, which is how a sound goes on after the tab is closed. Whether the game's own sound is clean too is still being measured. |
 | 21:50 | A new builder (Claude Fable 5.2) starts on the phone controller the owner asked for: tilt to steer, drift and drink under the left thumb, an analog stick for gas and brake under the right, sounds and choices on the phone, all in landscape. The phone layer's maintainer (GPT-6.3 Astra) becomes its reviewer. |
@@ -391,7 +391,7 @@ Three new critics who had seen neither the game nor the first round ([their brie
 3. The walls, which the brief now asked about: "a brush sparked, 109 to 92 km/h, back to 108 about half a second after letting go." "Never stuck: steering away freed me in under half a second. Fair."
 4. Nobody lost sight of their own kart behind a rival or a head. What hid the road this time was scenery (below).
 
-**The one major: a rock in the road.** "On Highpour Falls a rock pillar stands through the road in the bend after the waterfall. You drive through it and the view goes flat pink for a moment." It came with the course's second layout, which no critic had driven before. Every suite passed over it, because a suite asks whether the kart gets round, not what the player sees.
+**The one major: a rock in the road.** "On Highpour Falls a rock pillar stands through the road in the bend after the waterfall. You drive through it and the view goes flat pink for a moment." No critic had driven this layout of the course before. Every suite passed over it, because a suite asks whether the kart gets round, not what the player sees.
 
 ![A critic's picture: the pink rock on Highpour Falls](media/build/critic-rock-in-road.jpg)
 
@@ -402,7 +402,7 @@ Three new critics who had seen neither the game nor the first round ([their brie
 - GPT: "Fade overhead objects as soon as they come between the chase camera and the kart" (the countdown boards of the new-year course, built an hour before the round).
 - Gemini: "Make base driving punchier and less on-rails … and hold the 3-2-1 countdown until the vintage title card clears."
 
-**The best moments** of two of the three were on Midnight Pop, the course the owner asked for at a quarter to nine and that went live at ten to: "6th to 1st in a second off one max pop, over the clock face, then down the countdown to win by 0.3 m."
+**The best moments** of two of the three were on Midnight Pop, the course the owner had asked for an hour before the round: "6th to 1st in a second off one max pop, over the clock face, then down the countdown to win by 0.3 m."
 
 ## Bloopers
 
