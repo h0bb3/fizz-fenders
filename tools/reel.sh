@@ -4,14 +4,15 @@ set -eu
 cd "$(dirname "$0")/.."
 export REEL=1 HZ=30
 browser() { nice -n 19 node tools/drive.mjs "$@"; }
-# Left alone: shut, card with the race standing still, open, race. Nothing of it stays in the race.
+# Left alone: shut, card with the race standing still, open, race. The 3 waits for the iris, so all of
+# the countdown is seen. Nothing of the reel stays in the race.
 browser 'assert=!$("grain").hidden&&$("reel").hidden' Enter:.1 'assert=reel.act==="shut"&&state==="title"' \
  :1 'assert=reel.act==="card"&&state==="playing"&&time===0&&countdown===1.86&&$("grain").hidden' .work/card \
- :2.4 'assert=reel.act==="open"&&countdown<1.86' :.7 'assert=!reel.act&&$("reel").hidden' ArrowUp:3 'assert=player.v>25' \
+ :2.4 'assert=reel.act==="open"&&countdown===1.86' :.7 'assert=!reel.act&&$("reel").hidden&&countdown<1.86&&countdown>1.24' ArrowUp:3 'assert=player.v>25' \
  KeyR:.1 'assert=!reel.act&&time===0&&countdown>1.5' ArrowUp:4 Escape:.1 'assert=state==="paused"&&!$("grain").hidden' \
  KeyQ:.1 'assert=state==="title"' KeyP:.1 Enter:.1 KeyM:.1 'assert=state==="playing"&&reel.act==="open"' \
  '=show("over");true' :.1 Enter:1.1 'assert=reel.act==="card"&&heat===1&&cardLine()==="HEAT 2 OF "+cupIds.length' \
- '=show("paused");true' :.1 'assert=state==="paused"&&reel.act==="open"' Escape:.1 ArrowUp:3 'assert=player.v>20' \
+ '=show("paused");true' :.1 'assert=state==="paused"&&reel.act==="open"' Escape:.1 ArrowUp:3.5 'assert=player.v>20' \
  Escape:.1 KeyR:.1 'assert=state==="playing"&&heat===1&&!reel.act'
 # A rematch gets the iris without the card, and a second start during it only hurries it on.
 browser Enter:.1 KeyM:.1 ArrowUp:2 '=show("over");true' :.1 Enter:.1 'assert=reel.act==="shut"&&!reel.card' \
@@ -20,7 +21,7 @@ browser Enter:.1 KeyM:.1 ArrowUp:2 '=show("over");true' :.1 Enter:.1 'assert=ree
 # Four players share a card. Each switch works alone.
 browser Digit4:.1 Enter:1.2 'assert=reel.act==="card"&&reel.faces.length===4' .work/card4
 HASH='#seed=5&iris=0' browser Enter:.1 'assert=reel.act==="card"&&state==="playing"' :2.5 'assert=!reel.act&&countdown<1.86'
-HASH='#seed=5&cards=0' browser Enter:1.1 'assert=reel.act==="open"&&countdown<1.86'
+HASH='#seed=5&cards=0' browser Enter:1.1 'assert=reel.act==="open"&&countdown===1.86' Escape:.1 'assert=state==="paused"' :.1 Escape:.1 'assert=state==="playing"' :.6 'assert=!reel.act&&countdown<1.86&&countdown>1.24'
 HASH='#seed=5&weave=0' browser :.2 'assert=$("grain").hidden&&!renderer.domElement.style.translate'
 # The podium: winner first, last one on the ground, no copy per result, and out of the way of the
 # finish film, the help and the next race. Then the cup final, where the champion holds the cup.
@@ -95,3 +96,5 @@ for ahead in 9 -9; do
 done
 # Same camera in a clean trial. Unused actors and cans must not trigger the effect.
 HASH="#seed=5&iris=0&cards=0" browser ArrowRight:.1 KeyT:.1 Enter:.1 ArrowUp:2.4 "$veil" '=cars[1].s=d.s;cars[1].x=d.x;true' :.65 'assert=trial&&!d.base.visible&&player.kart.pilot.glass<.1'
+# The phones choose from baked pictures, one for each driver and one for each kart in each driver's paint.
+browser '=Promise.all(roster.flatMap((r,d)=>["driver-"+d,...vehicles.map((v,k)=>"kart-"+k+"-"+d)]).map(async n=>{const i=new Image();i.src="pad/cast/"+n+".webp";await i.decode();return i.naturalWidth>=256})).then(all=>window.pictures=all.filter(Boolean).length)' 'assert=pictures===roster.length*(1+vehicles.length)'

@@ -14,6 +14,8 @@ document.body.append(reelGrain,reelSheet)
 // act is what the film does now: shut, card, open or nothing. `then` starts the round in the dark.
 const reel={act:'',t:0,then:null,card:false,centre:[0,0],tick:-1}
 const reelBusy=()=>reel.act==='shut'||reel.act==='card'
+// The countdown waits for the iris, or its 3 would pass behind the ink. The keys work meanwhile.
+const irisOpening=()=>reel.act==='open'&&reel.t<reelTimes.open*.8
 
 // startRound() asks before it does anything. True means the iris has the call and will repeat it
 // once it has shut. A restart in the middle of a race never waits.

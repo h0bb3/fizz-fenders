@@ -84,7 +84,8 @@ function frame(timestamp) {
   } else if(wasPressed('restart')) { startRound() } else if (wasPressed('pause')) {
     show('paused');
   }
-  if (state === 'playing' && !waiting) {
+  if (irisOpening()) _stepPressed.clear();
+  else if (state === 'playing' && !waiting) {
     _accumulator += dt;
     for (let steps = 0; _accumulator + 1e-9 >= STEP && steps < 12 && state === 'playing'; steps++) {
       _inStep = true;
