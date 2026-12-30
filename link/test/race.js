@@ -114,6 +114,13 @@ async function race(transport){
     }
     await tap(1,'driver')
     await wait(()=>crew[1]===2)
+    for(const id of [4,5]){
+      const name=await tv.evaluate(i=>roster[i].name,id)
+      await tap(3,'driver')
+      await wait(i=>crew[3]===i,id)
+      await pads[3].waitForFunction(n=>document.querySelector('#driver span').textContent===n,name)
+      await pads[3].waitForTimeout(100)
+    }
     await tap(3,'kart')
     await wait(()=>carChoice[3]===(1+1)%vehicles.length)
     assert.ok(await pads[1].locator('#track').isDisabled())
