@@ -2,6 +2,7 @@ import {connect} from './connection.js'
 import {neutral} from './transport.js'
 import {skin} from './config.js'
 import {grip} from './grip.js'
+import {play, follow, volume, nextVolume} from './sound.js'
 
 const $ = id => document.getElementById(id)
 const input = neutral()
@@ -45,6 +46,7 @@ function status({text,slot,mode,rtt,ended}) {
 function event(data) {
   if (data.race) gauges(data.race)
   if (data.rumble && navigator.vibrate) navigator.vibrate(Math.min(500,Math.max(0,Number(data.rumble))))
+  if (data.fx) play(data.fx)
   if (typeof data.item === 'string') $('icon').textContent = data.item.slice(0,3)
   if (typeof data.message === 'string') toast(data.message.slice(0,48))
   if (typeof data.menu === 'boolean') menu(data.menu)
@@ -212,9 +214,15 @@ function sheet(open) {
   reset()
   send()
   $('sheet').hidden = !open
+  // It opens as the finger lifts, and the click of that same tap would press
+  // whatever setting now lies under ☰.
+  $('sheet').inert = open
+  if (open) setTimeout(() => { $('sheet').inert = false },350)
 }
 tap('gear', () => sheet($('sheet').hidden))
 tap('done', () => sheet(false))
+$('volume').lastElementChild.textContent = volume()
+tap('volume', () => { $('volume').lastElementChild.textContent = nextVolume() })
 $('swap').lastElementChild.textContent = classic ? 'Slider and pedals' : 'Tilt and stick'
 tap('swap', () => {
   try { localStorage.setItem('layout',classic ? 'grip' : 'classic') } catch {}
@@ -372,6 +380,7 @@ function startCorner(action) {
   if (action) cornerTimer = setTimeout(()=>{ button.disabled = false },550)
 }
 function gauges(g) {
+  follow(g)
   const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
   if (phase !== g.phase) {
     // Until the first screen arrives, Ready is a generic controller bit.

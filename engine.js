@@ -96,7 +96,11 @@ document.addEventListener('mousedown', event => { if (event.target.closest('butt
 // One sound provider for all seats. The synth remains the default until
 // a provider installs onCue, defines soundFrame and turns synth off.
 let onCue=null,synth=true
-function cue(name,p=null,x=0){if(!settlingGrid)onCue?.(name,p,x)}
+function cue(name,p=null,x=0){
+ if(settlingGrid)return
+ onCue?.(name,p,x)
+ if(typeof phoneCue==='function')phoneCue(name,p,x)
+}
 function musicState(p=player){
  const playing=state==='playing'||state==='paused'
  const lastLap=playing&&!chase&&!trial&&laps>1&&p.lap===laps

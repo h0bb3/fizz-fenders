@@ -164,6 +164,16 @@ function phoneAction({pad,action,phase}){
  }
  publishPhones()
 }
+// A player's own moments also sound in that player's phone. They leave at once, ahead of the
+// gauges, and are lost rather than late. A Still Soda is silent there as it is on the big screen.
+const phoneSounds={pickup:'pickup',pop:'boost',strip:'strip',tab:'strip',lap:'lap'}
+function phoneCue(name,p,x){
+ if(!room||!p?.human||p.autopilot)return
+ const entry=phones[p.i]
+ if(!entry||!fresh(entry.pad))return
+ const fx=name==='hit'?x!==6&&'hit':name==='wall'?x>.4&&'wall':name==='tell'?x===2?'full':'spark':phoneSounds[name]
+ if(fx)entry.pad.send({fx})
+}
 function publishPhones(){
  if(!room)return
  const now=performance.now()
