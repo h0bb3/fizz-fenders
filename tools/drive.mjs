@@ -6,10 +6,12 @@ import {once} from 'node:events'
 const profile=process.cwd()+'/.work/chrome-'+process.pid
 mkdirSync(profile,{recursive:true})
 const live=process.env.LIVE==='1'
-const web=live?null:spawn('python3',process.env.RELAY?['tools/relay.py','--ip','127.0.0.1','--port','8640']:['-m','http.server','8640','--bind','127.0.0.1','-d',process.env.ROOT||'.'],{stdio:'ignore'})
+// Two harnesses on one machine need their own pair of ports. Some GPUs need another ANGLE backend, e.g. gl-egl.
+const port=+process.env.PORT||8640,debugPort=+process.env.DEBUG_PORT||port+1,angle=process.env.ANGLE||'gl'
+const web=live?null:spawn('python3',process.env.RELAY?['tools/relay.py','--ip','127.0.0.1','--port',String(port)]:['-m','http.server',String(port),'--bind','127.0.0.1','-d',process.env.ROOT||'.'],{stdio:'ignore'})
 const browser=spawn(process.env.CHROMIUM||'chromium',[
  '--host-resolver-rules=MAP gc.zgo.at ~NOTFOUND,MAP goatcounter.com ~NOTFOUND,MAP *.goatcounter.com ~NOTFOUND',
- '--headless=new','--enable-gpu','--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--disable-dev-shm-usage','--no-first-run','--disable-background-networking','--no-default-browser-check','--remote-debugging-port=8641','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore',process.env.VERBOSE?'inherit':'ignore']})
+ '--headless=new','--enable-gpu','--use-gl=angle','--use-angle='+angle,'--ignore-gpu-blocklist','--disable-dev-shm-usage','--no-first-run','--disable-background-networking','--no-default-browser-check','--remote-debugging-port='+debugPort,'--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore',process.env.VERBOSE?'inherit':'ignore']})
 let socket,seq=0,pending=new Map()
 function close(){socket?.close();browser.kill();web?.kill()}
 process.on('SIGINT',()=>{close();process.exit(1)})
@@ -17,7 +19,7 @@ process.on('SIGTERM',()=>{close();process.exit(1)})
 try{
  let p
  for(let i=0;i<70;i++){
-  try{p=(await (await fetch('http://127.0.0.1:8641/json/list')).json()).find(p=>p.type==='page');if(p)break}catch{}
+  try{p=(await (await fetch('http://127.0.0.1:'+debugPort+'/json/list')).json()).find(p=>p.type==='page');if(p)break}catch{}
   await wait(100)
  }
  socket=new WebSocket(p.webSocketDebuggerUrl)
@@ -57,7 +59,7 @@ try{
  performance.now=()=>tick;
  window.step=n=>{while(n-->0){tick+=1000/${hz};const a=raf;raf=[];for(let f of a)f(tick)}}
  `})
- const base=live?'https://h0bb3.github.io/fizz-fenders/':'http://127.0.0.1:8640/'+(process.env.GAME||'')
+ const base=live?'https://h0bb3.github.io/fizz-fenders/':'http://127.0.0.1:'+port+'/'+(process.env.GAME||'')
  await call('Page.navigate',{url:base+(process.env.HASH||'#seed=5')})
  await wait(400)
  for(let i=0;i<80&&await js('document.readyState!=="complete"');i++)await wait(100)

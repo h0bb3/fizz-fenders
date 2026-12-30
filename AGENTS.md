@@ -79,6 +79,8 @@ Phase 0–4 means garage, racing, paused, results or inactive. Cue 0–5 means n
 
 Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GPU-enabled Chromium. Set `CHROMIUM` to an executable if necessary. No dependency install. The harness binds loopback ports 8640 and 8641, uses one temporary profile and closes its processes. Confirm the printed `UNMASKED_RENDERER_WEBGL` names a hardware GPU. Software rendering cannot establish frame rate.
 
+Three environment settings adapt `tools/drive.mjs`, and so every suite, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). Two people testing on one machine each take their own pair, e.g. `PORT=8650`. `tools/relay.py` accepts ports 8640–8699.
+
 ```sh
 for suite in check extensions visits duel sofa cadence; do
   nice -n 19 bash "tools/$suite.sh" || exit 1

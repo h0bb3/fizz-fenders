@@ -119,7 +119,7 @@ class Relay(BaseHTTPRequestHandler):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--ip',help='Address to show on TV. Use 127.0.0.1 for loopback only.')
-    parser.add_argument('--port',type=int,choices=range(8640,8650),default=8642)
+    parser.add_argument('--port',type=int,choices=range(8640,8700),default=8642)
     args=parser.parse_args()
     if not args.ip:
         try:
