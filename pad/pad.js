@@ -215,6 +215,17 @@ function command(action) {
 for (const el of document.querySelectorAll('[data-action]'))
   tap(el.id,()=>{ if (!el.disabled) command(el.dataset.action) })
 
+// The top corner changes from Race to Skip to Pause under the same
+// thumb. Ignore a trailing tap, including one held across the transition.
+let cornerTimer,cornerAction
+function startCorner(action) {
+  if (cornerAction === action) return
+  cornerAction = action
+  const button = $('pause')
+  clearTimeout(cornerTimer)
+  button.disabled = true
+  if (action) cornerTimer = setTimeout(()=>{ button.disabled = false },550)
+}
 function gauges(g) {
   const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
   if (phase !== g.phase) {
@@ -246,6 +257,7 @@ function gauges(g) {
   $('auto').hidden = !live
   $('rear').hidden = !live && !(finished && g.film)
   $('rear').textContent = finished ? 'Finish cam' : 'Rear'
+  startCorner(live && g.leader ? (g.card ? 'skip' : 'pause') : null)
   $('pause').hidden = !live || !g.leader
   $('pause').textContent = g.card ? 'Skip' : 'Pause'
   $('pause').dataset.action = g.card ? 'skip' : 'pause'

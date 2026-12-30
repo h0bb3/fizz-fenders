@@ -149,7 +149,10 @@ export function createServer({
   function reserve(room,pad,now) {
     // A race may last longer than the ordinary resume window. Only a
     // previously authenticated player may return while the room is locked.
-    pad.until = room.locked ? room.expires : now + (room.party ? Math.min(grace,8000) : grace)
+    // A party's direct input can still be active without signalling.
+    // The host monitors its pongs and asks for relay on a real link loss.
+    const active = room.party && pad.direct && pad.id
+    pad.until = room.locked || active ? room.expires : now + (room.party ? Math.min(grace,8000) : grace)
   }
   function finish(room,reason = 'Room closed') {
     if (rooms.get(room.code) !== room) return
@@ -188,11 +191,12 @@ export function createServer({
       }
       if (pad?.ws !== ws) return
       pad.ws = null
+      if (closeCode === 4010) detach(room,pad)
       reserve(room,pad,Date.now())
-      if (pad.direct && closeCode !== 4010) {
+      if (pad.direct) {
         // Only signalling disappeared. The host monitors the data channel
         // independently and requests relay if it stops carrying input.
-        pad.keepUntil = room.party && room.locked ? pad.until : Date.now() + 5000
+        pad.keepUntil = room.party ? pad.until : Date.now() + 5000
       }
       else detach(room,pad)
       if (!room.pads.some(p => p?.ws)) room.emptySince = Date.now()
@@ -234,7 +238,13 @@ export function createServer({
       for (const p of room.pads) {
         if (!p || keep.includes(p)) continue
         if (p.ws) pair(room,p)
-        else { p.id = null; p.direct = false }
+        else {
+          if (p.direct && room.party) {
+            p.direct = false
+            reserve(room,p,now)
+          }
+          p.id = null; p.direct = false
+        }
       }
     }
     function enter(m) {
@@ -313,7 +323,10 @@ export function createServer({
       const {type,data} = m
       if (type === 'relay') {
         peer.direct = false
-        if (!peer.ws) return detach(room,peer)
+        if (!peer.ws) {
+          if (room.party) reserve(room,peer,now)
+          return detach(room,peer)
+        }
       }
       if (!peer.ws) return
       if (!validPayload(type,data,host,raw.length)) {

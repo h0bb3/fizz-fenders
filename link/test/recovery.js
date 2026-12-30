@@ -67,8 +67,28 @@ try{
   await tv.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2)
   await tv.waitForTimeout(100)
   assert.ok(await tv.evaluate(()=>state==='title'&&!reelBusy()))
+  // A direct controller keeps its ready seat even when only the
+  // signalling socket is missing for longer than the old eight seconds.
+  await tv.evaluate(()=>{window.inGarage=room.pads[0]})
+  await pad.evaluate(()=>{window.delayRetry=true;window.oldSignal=signal;signal.close()})
+  await tv.waitForTimeout(12500)
+  await pad.waitForFunction(()=>signal!==oldSignal&&signal.readyState===1)
+  await pad.evaluate(()=>window.delayRetry=false)
+  assert.ok(await tv.evaluate(()=>room.pads[0]===inGarage&&phones[0].ready&&inGarage.age<350))
+  console.log('Garage kept the same active direct seat across a 12 second signalling outage')
+  const strayTap=async action=>{
+    const button=pad.getByText(action,{exact:true})
+    await button.waitFor()
+    const {x,y,width,height}=await button.boundingBox()
+    assert.ok(await button.isDisabled())
+    await pad.touchscreen.tap(x+width/2,y+height/2)
+  }
   await pad.locator('#start').tap()
+  await strayTap('Skip')
   await pad.getByText('Skip',{exact:true}).tap()
+  await strayTap('Pause')
+  await tv.waitForTimeout(620)
+  assert.ok(await tv.evaluate(()=>state==='playing'&&!reelBusy()))
   await pad.getByText('Pause',{exact:true}).waitFor()
   await pad.locator('#auto').tap()
   await tv.waitForFunction(()=>player.throttle)
