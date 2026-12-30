@@ -264,15 +264,24 @@ function tickCar(p,dt){
   else hitWall(p)
  }
  const old=p.s
+ const gap=circuits[zone].gap
+ // The stream carries even a braking kart. Time alone cannot tell us
+ // that it has reached solid ground, especially after a slow launch.
+ const fromLip=mod(old,lengthM)-jumpS
+ if(gap&&fromLip>=0&&fromLip<gap[1]+6)p.v=max(p.v,40*raceClass().pace)
  p.s+=p.v*dt*(p.drag?.84:1)*clamp(1+t.k*p.x*.69,.90,1.12)
  p.meters+=p.v*dt
  if((mod(old,lengthM)<diveIn&&mod(p.s,lengthM)>=diveIn)||(mod(old,lengthM)<diveOut&&mod(p.s,lengthM)>=diveOut)){
   burst(p,ice,35)
   if(p.human){noise(.49,.27,970);sound(191,.32,'sine',69,.11)}
  }
- if(p.s>p.highest&&mod(old,lengthM)<jumpS&&mod(p.s,lengthM)>=jumpS&&p.v>21){
+ if(p.s>p.highest&&mod(old,lengthM)<jumpS&&mod(p.s,lengthM)>=jumpS&&(gap||p.v>21)){
   p.air=1.12;popBoost(p,.54)
   if(p.human){p.noticeTime=0;noise(.22,.14,3400)}
+ }
+ if(gap){
+  const progress=(mod(p.s,lengthM)-jumpS)/(gap[1]+6)
+  if(progress>=0&&progress<1)p.air=max(p.air,1.12*(1-progress))
  }
  if(p.s>p.highest&&p.air&&mod(old,lengthM)<tabS&&mod(p.s,lengthM)>=tabS&&abs(p.x-tabLane(p))<=tabRadius){
   p.tabs++;popBoost(p,1.46);burst(p,gold,32)

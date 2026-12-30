@@ -65,4 +65,9 @@ browser Digit3:.1 KeyD:.1 Tab:.1 :.1 Tab:.1 Enter:.1 ArrowUp+KeyW+KeyI:4.15 size
 browser '=window.device={index:0,connected:true,mapping:"standard",buttons:[{pressed:true}],axes:[0]};Object.defineProperty(navigator,"getGamepads",{value:()=>[device]});true' \
  :.1 KeyT:.1 Enter:.1 :.2 '=device.connected=false;true' :37 \
  'assert=player.assisted&&state==="over"&&!bottle&&$("over-best").textContent.includes("No ghost")'
+# The stream must carry a braking kart across a physical break in the road.
+browser KeyZ:.1 :.1 KeyZ:.1 '=selected=circuits.findIndex(c=>c.gap);reset();true' Enter:.16 ArrowUp:3 \
+ '=player.s=jumpS-3;player.v=31;true' ArrowDown:1.55 \
+ 'assert=player.s-jumpS>35&&player.s-jumpS<circuits[zone].gap[1]&&player.air>0&&player.v>30' \
+ ArrowDown:1.4 'assert=player.s-jumpS>circuits[zone].gap[1]&&!player.air&&player.v===0'
 NO_GL=1 browser 'assert=!renderer&&$("graphicsHelp").offsetHeight>0&&$("graphicsHelp").innerText.includes("WebGL 2")&&!$("title").offsetHeight'
