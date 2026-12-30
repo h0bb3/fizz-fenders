@@ -60,11 +60,15 @@ Append a record to `items` in `items.js`. Keep zero empty. For example, a single
  call:'WARNING',tone:510,tip:'Short instruction for the garage.'}
 ```
 
-Export `function useDrink(p)` there. `fire(p)` calls it once and clears the slot. Add its ID to `drinkRacks`, where each row holds equal length arrays `[lateralOffsets,firstLapIDs,secondLapIDs]`. Tracks set longitudinal distances. `flavor(p,d)` is shared between the visible can and actual pickup. It handles position, lap and trial substitutions. Add the printed symbol to `seal(id)` in `fountain.js`. The pocket and help use the same art. Add a matching `.drinkN` background in `style.css`.
+Export `function useDrink(p)` there. `fire(p)` calls it once and clears the slot. Add its ID to `drinkRacks`, where each row holds equal length arrays `[lateralOffsets,firstLapIDs,secondLapIDs]`. Tracks set longitudinal distances. `flavor(p,d)` is shared between the visible can and actual pickup. It handles position and lap. Time Trial has no pickups. Its ghost record uses the `clean-lap` prefix so earlier boosted laps cannot set the new target. Add the printed symbol to `seal(id)` in `fountain.js`. The pocket and help use the same art. Add a matching `.drinkN` background in `style.css`.
 
 Set up timers in `resetDrinks(p)` and decay them in `drinkStep(p,dt)`. Use `drinkTarget(p,id)`, `warn(p,o,id)` and `strike(o)` for telegraphed hits. Include a counter and a fallback with no target. Respect immunity, the shortened effect near the finish and `p.highest` during rewind. `collectDrink` handles pickup and `rivalDrink` handles CPU timing. In `fountain.js`, build props in `buildFountain()`, pose them in `drawDrink()`, select visible props per camera in `showDrinks()` and expose instructions in `drinkHUD()`. Check controller labels and cues in `padGauges()` and `pad/pad.js`. Extend `tools/drinks.sh` and `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
 
 Cap Chase has six starters. `chase.js` protects a grab from all steals for .85 s. A Quake can then steal before contact and gold wake claims unlock at 1.95 s. Frozen and rewinding karts cannot grab or bank time. Test `bash tools/cues.sh` and compare cap turnover with `CHASE=1 ONLY=coast,hold,judge,novice,tour RUNS=5 nice -n 19 node tools/pace.mjs`.
+
+### Finish film
+
+Call `collectLine()` once per live tick after moving and scoring, before parking the field. The short `lineFilm` follows the first local crossing, the solo time-trial kart or the cap winner. `endRound()` calls `announceLine()` while the actual result becomes available. The shared shot plays for 1.42 s or 1.95 s for a close finish. Manual review still uses the separate winner's `tape`. Run `bash tools/line.sh` for the four modes, including a close loss and rematch.
 
 ### Sound provider
 
@@ -104,7 +108,7 @@ Run `tools/extensions.sh`. Cycle every face and kart, check the rear silhouette 
 
 Append `{name,tag,heavy,speed,accel,response,grip,turnRate,scrub,bump}` to `vehicles` in `vehicles.js`. The two strings label the menu. `heavy` selects the wide body and tyre tracks. Optional `dart:true` selects the tapered chassis. Speed is m/s, acceleration m/s², response and grip are steering and lateral easing rates, turnRate is lateral speed, scrub multiplies wall loss, and bump is lateral collision speed. Each seat's `carChoice` indexes this array. Tune those numbers before changing shared physics.
 
-For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{rig,body,pilot,wheels,jets,wings,dial,tab,lamps,detail}`. Wheels contain `{wheel,fork,d,q}` for side and axle signs. Wings contain `{wing,d}`. Jets are groups. Keep the pressure dial, brake lights, driver attachment and `detail(far,compact=false)` mesh switch usable by `view.js`, `trial.js` and `finish.js`. Run the extension suite, compare `ONLY=flow,coast,judge MARGIN=1 nice -n 19 node tools/pace.mjs`, and test keyboard and phone selection, drift, impact recovery and ghost playback.
+For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{rig,body,live,still,pilot,wheels,jets,wings,dial,tab,lamps,detail}`. The per-kart `still` uniform tints the metal at both detail levels. Wheels contain `{wheel,fork,d,q}` for side and axle signs. Wings contain `{wing,d}`. Jets are groups. Keep the pressure dial, brake lights, driver attachment and `detail(far,compact=false)` mesh switch usable by `view.js`, `trial.js` and `finish.js`. Run the extension suite, compare `ONLY=flow,coast,judge MARGIN=1 nice -n 19 node tools/pace.mjs`, and test keyboard and phone selection, drift, impact recovery and ghost playback.
 
 ### Phones
 

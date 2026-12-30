@@ -137,7 +137,7 @@ function human(p,t,dt){
    if(correct>.006&&p.pressure>=.38&&!p.air)p.loaded=true
    if(old<.38&&p.pressure>=.38||old<1&&p.pressure===1){
     const full=p.pressure===1
-    cue('tell',p,full?2:1);sound(full?1200:760,.21,'sine',full?1600:1000);burst(p,full?gold:ice,10)
+    cue('tell',p,full?2:1);sound(full?1200:760,.21,'sine',full?1600:1000);burst(p,vanilla,10)
    }
   }
  }else if(p.drift){

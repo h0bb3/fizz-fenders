@@ -7,7 +7,10 @@ line='=for(const p of cars){p.s=finishLine-53-p.i*3.7;p.next=99;p.boost=p.surf=0
 browser Enter:.15 ArrowUp:3.6 "$line" ArrowUp:1.75 \
  'assert=player.finish&&lineFilm.close&&!$("finishCall").hidden&&$("finishCall").innerText.includes(ordinal(rankOf(player)))&&!raised' .work/finishSolo \
  :.9 'assert=!$("finishCall").hidden' :.8 'assert=$("finishCall").hidden&&raised' KeyC:.25 'assert=!$("review").hidden' \
- :.2 Enter:.15 'assert=lineFilm.frames.length===0&&$("finishCall").hidden'
+ :.2 Enter:.15 'assert=lineFilm.frames.length===0&&$("finishCall").hidden' \
+ ArrowUp:3.6 "$line" '=cars[1].s=player.s+8.8;cars[1].x=0;true' ArrowUp:2.55 \
+ 'assert=rankOf(player)===2&&lineFilm.close&&lineFilm.stop<lineFilm.end&&cars[1].obj.visible&&player.obj.visible' \
+ 'assert=$("finishCall").innerText.includes("2ND")'
 browser Digit4:.1 KeyP:.1 Enter:.15 ArrowUp:3.6 "$line" ArrowUp+KeyW+KeyI+Numpad8:1.85 \
  'assert=cup&&!$("finishCall").hidden&&$("finishCall").querySelectorAll("footer div").length===4&&cars.slice(0,4).every(p=>p.finish)' .work/finishFour \
  :2 'assert=raised&&$("finishCall").hidden' Enter:.16 'assert=heat===1&&state==="playing"'

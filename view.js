@@ -344,7 +344,7 @@ function mapHUD($,self){
  }
  for(const [x,y,p] of spots.reverse()){
   c.beginPath();c.arc(x,y,seats===1?18:22,0,TAU)
-  c.fillStyle=seatTint[p.i];c.fill()
+  c.fillStyle=seats===1?'#ffcf1c':seatTint[p.i];c.fill()
   c.strokeStyle='#141232';c.lineWidth=5;c.stroke()
   if(holder===p||seats>1&&p===self){
    c.beginPath();c.arc(x,y,28,0,TAU)
@@ -356,7 +356,8 @@ function mapHUD($,self){
   }
  }
 }
-const seatTint=['#ffcf1c','#55ffe4','#ff829b','#c2a8ff']
+// Same seat colours as the phone badges in pad/config.js.
+const seatTint=['#41ffda','#ffc718','#ff7991','#bfacff']
 const markerPoint=V()
 function seatMarkers(p,cam,racing){
  const box=huds[p.i]('rivals')

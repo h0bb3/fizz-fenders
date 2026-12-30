@@ -30,7 +30,14 @@ function announceLine(){
  const gap=p=>chase?abs(p.kept-focus.kept):p.finish&&focus.finish?abs(p.finish-focus.finish):abs(p.s-focus.s)/max(1,p.v,focus.v)
  const beside=trial?null:order.filter(p=>p!==focus).sort((a,b)=>gap(a)-gap(b))[0]
  const close=beside&&gap(beside)<.36
- const margin=close&&(chase||beside.finish)?timeGap(gap(beside)).replace(/^\+/,'')+(gap(beside)>=.1?' s':''):''
+ const margin=!close||chase?'':beside.finish?timeGap(gap(beside)).replace(/^\+/,'')+(gap(beside)>=.1?' s':''):
+  abs(beside.s-focus.s).toFixed(1)+' m'
+ // A rival already over the line leaves the road on the very next
+ // simulation tick. End at their crossing when the local kart lost narrowly.
+ const earlier=close&&!chase&&beside.finish&&beside.finish<focus.finish
+ const back=earlier?clamp(Math.floor((f.end-beside.finish)/STEP),0,f.frames.length-1):0
+ f.stop=f.end-back*STEP
+ f.span=min(close?.47:.28,(f.frames.length-1-back)*STEP)
  const shot=$('finishCall')
  const label=trial?'TIME TRIAL':chase?'CAP CHASE':cup?'HEAT '+(heat+1):'RACE'
  shot.querySelector('strong').textContent=close&&!chase?'PHOTO FINISH'+(margin?'  ·  '+margin:''):label
@@ -54,7 +61,7 @@ function showLine(dt,over,manual){
   return false
  }
  const progress=clamp(f.elapsed/(f.close?1.28:.76))
- const stamp=f.end-(1-progress)*(f.close?.47:.28)
+ const stamp=f.stop-(1-progress)*f.span
  const scale=clamp(f.elapsed*6)
  $('finishCall').style.setProperty('--stamp',.7+.3*scale+.12*sin(PI*scale))
  renderFilm(f,stamp,progress,f.focus)
@@ -106,7 +113,7 @@ function renderFilm(strip,stamp,progress,lead){
  const frame=i=>strip.frames[mod(strip.next-1-i,n)]
  const a=frame(Math.floor(ticks)),b=frame(Math.ceil(ticks))
  const poses=cars.map(p=>{
-  const q={...p,anim:0,offRoad:a[p.i].offRoad}
+  const q={...p,anim:0,offRoad:frame(Math.round(ticks))[p.i].offRoad}
   for(const key of poseKeys){
    const u=+a[p.i][key],v=+b[p.i][key],f=ticks%1
    q[key]=poseSteps.has(key)?(f<.5?u:v):mix(u,v,f)
