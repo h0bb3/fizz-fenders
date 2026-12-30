@@ -12,7 +12,7 @@ const engines = []
 try {
   server.listen(8645,ip)
   await once(server,'listening')
-  for (let i=0;i<2;i++) engines.push(await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'}))
+  for (let i=0;i<2;i++) engines.push(await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',args:['--mute-audio']}))
   const host = await engines[0].newPage()
   const pad = await engines[1].newPage({viewport:{width:812,height:375},hasTouch:true})
   for (const p of [host,pad]) await blockAnalytics(p)

@@ -17,7 +17,7 @@ async function start(){
 try{
   await start()
   browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
-    args:['--disable-background-timer-throttling','--disable-renderer-backgrounding',
+    args:['--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding',
       '--enable-gpu','--use-gl=angle','--use-angle='+(process.env.ANGLE||'gl'),'--ignore-gpu-blocklist']})
   const tv=await browser.newPage()
   const pad=await browser.newPage({viewport:{width:740,height:320},isMobile:true,hasTouch:true})

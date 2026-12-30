@@ -15,7 +15,7 @@ try {
     await once(server,'listening')
   }
   browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
-    args:['--disable-background-timer-throttling','--disable-renderer-backgrounding',
+    args:['--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding',
       '--enable-gpu','--use-gl=angle','--use-angle='+(process.env.ANGLE||'gl'),'--ignore-gpu-blocklist',
       '--host-resolver-rules=MAP gc.zgo.at ~NOTFOUND,MAP goatcounter.com ~NOTFOUND,MAP *.goatcounter.com ~NOTFOUND']})
   for(const transport of ['rtc','relay'])await race(transport)

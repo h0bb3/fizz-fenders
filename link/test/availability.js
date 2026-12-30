@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url'
 
 const root='https://h0bb3.github.io/fizz-fenders/'
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
-  args:['--enable-gpu','--use-gl=angle','--use-angle='+(process.env.ANGLE||'gl'),'--ignore-gpu-blocklist']})
+  args:['--mute-audio','--enable-gpu','--use-gl=angle','--use-angle='+(process.env.ANGLE||'gl'),'--ignore-gpu-blocklist']})
 try{
   const tv=await browser.newPage()
   const errors=[]

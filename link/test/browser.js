@@ -11,7 +11,7 @@ try {
   server.listen(8642,'127.0.0.1')
   await once(server,'listening')
   browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
-    args:['--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+    args:['--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
   if (process.env.WEBKIT) safari = await webkit.launch({executablePath:process.env.WEBKIT})
   async function page(mobile = false, engine = browser) {
     const p = await engine.newPage({viewport:mobile ? {width:844,height:390} : {width:1366,height:768},
