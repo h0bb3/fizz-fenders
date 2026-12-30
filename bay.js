@@ -325,6 +325,7 @@ function islands(){
    cyl(l,vanilla,0,0,d*1.19,r*.12,.16,r*.12,9).rotation.x=PI/2
   }
  }
+ const box=new T.Box3()
  for(let i=0;i<68;i++){
   const s=i*lengthM/68,side=i%2?1:-1,a=track(s),v=a.r.clone().setY(0).normalize()
   const b=a.p.clone().addScaledVector(v,(23+random()*16)*side)
@@ -335,11 +336,33 @@ function islands(){
   const h=4+random()*max(10,a.p.y)
   pod(g,tone(0xf89659,0x642445,0x1b245e),0,0,0,14,h,12)
   pod(g,tone(0xffda73,0xa13d3e,0x6137b7),0,.54*h,0,12,h*.61,11)
-  let top=group(g,0,h,0)
-  if(i%4===0||i%5===1)bottle(top,22+random()*21,i%4)
-  else if(i%3===0)slice(top,8)
-  else palm(top,8+random()*9)
+  let top=group(g,0,h,0),stand=group(top)
+  if(i%4===0||i%5===1)bottle(stand,22+random()*21,i%4)
+  else if(i%3===0)slice(stand,8)
+  else palm(stand,8+random()*9)
   for(let j=0;j<5;j++)pod(top,leaves[j%3],random()*14-7,0,random()*12-6,3,2+random()*3,3)
+  // An island stands 19 m or more from every stretch of road, but a leaning bottle or a palm reaches further.
+  // Whatever would stand in the road or hang low over it, on this stretch or on one that passes nearby,
+  // steps back on its island, and goes if that is not enough.
+  let blame
+  const reaches=part=>{
+   blame=null
+   part.updateMatrixWorld(true)
+   part.traverse(m=>{
+    if(blame||!m.isMesh)return
+    box.setFromObject(m)
+    blame=frames.find((f,j)=>j%2===0&&f.p.y-2.6<box.max.y&&box.min.y<f.p.y+8&&
+     Math.hypot(max(box.min.x-f.p.x,0,f.p.x-box.max.x),max(box.min.z-f.p.z,0,f.p.z-box.max.z))<10.3)
+   })
+   return blame
+  }
+  g.updateMatrixWorld(true)
+  for(const back of [4,8,0]){
+   if(!reaches(stand))break
+   if(!back){top.remove(stand);break}
+   stand.position.copy(V(b.x-blame.p.x,0,b.z-blame.p.z).normalize().applyAxisAngle(V(0,1,0),-g.rotation.y).multiplyScalar(back))
+  }
+  for(const plant of top.children.slice(1))if(reaches(plant))top.remove(plant)
  }
  bakeSectors(islands,6)
  // Distant terraced syrup cliffs.
