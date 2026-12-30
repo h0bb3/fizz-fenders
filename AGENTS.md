@@ -67,7 +67,7 @@ Cap Chase has six starters. `chase.js` protects a grab from all steals for .85 s
 
 ### Sound provider
 
-- In a classic script after `engine.js` and before `main.js`, assign `onCue=(name,p,x)=>{...}` and define `soundFrame(dt,mix)`. Set `synth=false` to silence the current oscillators, noise and motor together. The game ships with `synth=true` until Tobias chooses a replacement. See Sound below for source and approval rules.
+- In a classic script after `engine.js` and before `main.js`, assign `onCue=(name,p,x)=>{...}` and define `soundFrame(dt,mix)`. Set `synth=false` to silence the current oscillators, noise and motor together. `sound.js` is the provider the game ships with. `#sound=synth` leaves it out and brings the oscillators back. See Sound below.
 - `cue(name,p=null,x=0)` reports simulation events once for every human and CPU. Filter by `p.i` (zero-based seat), `p.human` and `p.autopilot`. Read the car synchronously. A frame may contain several ticks. The finish camera never sends a second set of cues.
 - Global events are `start`, `select` (sometimes a car), `tick` (number remaining) and `go`. Driving events are `drift`, `swing`, `link` (chain), `tell` and `pop` (1 ready, 2 full), `wall` (severity 0–1), `bump` (each car), `surf`, `jump` (glide seconds), `tab`, `land`, `strip` (index), `splash` and `surface`. Scoring emits `lap` and `lastLap` (new lap), `cap`, `caplost`, `place` (changed rank) and `finish` (rank after same-tick crossings resolve).
 - Drink events carry the item ID in `x`. Collector gets `pickup`, user gets `use`, target gets `warn` then `hit` on strike, `block` or `miss`. Reflected foam hits the attacker as ID 7. A Hic-Hop handover sends `pass` and `off` to the old holder and `hit` to the new one. Each victim gets `off` when their effect ends, including early escapes. Stop remaining sounds on restart or leaving play.
@@ -115,6 +115,11 @@ A transport slot is distinct from a seat. In the garage, reserve keyboard positi
 
 ## Sound
 
+- Tobias chose the sound on 30 December 2026, from the listening page: a mix of A, the old records, and B, the pit band, with the music 4 dB louder against the effects than that page had it. The records play in the garage, on the title card, on the podium and in the time trial. The band plays the races, because its tunes can follow them. Effects are recorded objects and the band's own instruments. Go easy on brass and slide whistle.
+- `sound.js` holds the levels in dB, one table for tunes and one for shots. Each of the 63 sounds is one name in `sound/`, as `.ogg` and `.mp3`. Nothing is fetched before the first press. A missing file is silent. The old synth stays in `engine.js` behind `#sound=synth`, which `tools/cues.sh` uses.
+- The last lap starts on a bar line of the race tune, so the exact loop lengths and bar counts in `loops` belong to the files. Change both together. A `warn` sound is 2.1 s long and ends on the strike with a last call .4 s before it. The player starts it later when `threat.left` is shorter.
+- Seats differ by place between the speakers, by motor pitch and by the instrument of the drift tells (xylophone, banjo, clarinet, bell). Keep new per-kart sounds mono and send them to the seat's own bus.
+- `bash tools/sound.sh` runs the player at real speed and reads a meter on its output. Parts: `race`, `drinks`, `four`, `modes`, `fallback`.
 - Tobias judges sound himself. He hears a new sound before it replaces anything in the game. `making-of/listen/` is the page he listens on. Its clips are previews and the game does not load them.
 - Use only recordings that are CC0 or in the public domain in both the USA and the EU, the tune and the recording each, or make the sound here. List every file with address, author, licence and date in a credits file, as in `making-of/listen/CREDITS.md`. A CC0 label on an upload proves nothing unless the uploader made the recording or held the rights.
 - Codecs pad the start and end of a file. A loop therefore carries 150 ms of its own other end on both sides, with `loopStart` at 0.15 s and `loopEnd` at 0.15 s plus the exact loop length. This also holds for MP3.
@@ -127,7 +132,7 @@ Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GP
 Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). `SOFA_PORT` moves the separate local phone test server (default 8646). Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
 
 ```sh
-for suite in check extensions visits drinks duel cues sofa cadence reel; do
+for suite in check extensions visits drinks duel cues sofa cadence reel sound; do
   nice -n 19 bash "tools/$suite.sh" || exit 1
 done
 nice -n 19 bash tools/profile.sh

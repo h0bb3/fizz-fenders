@@ -3,7 +3,7 @@
 # with the simulation ticking ten times per render, including CPU recipients.
 set -eu
 cd "$(dirname "$0")/.."
-nice -n 19 env HZ=12 node tools/drive.mjs \
+nice -n 19 env HZ=12 HASH="#seed=5&sound=synth" node tools/drive.mjs \
  'assert=synth&&onCue===null&&musicState().scene==="menu"' \
  '=const heard=[],scenes=[]
  onCue=(name,p,x)=>heard.push([name,p?.i,x])

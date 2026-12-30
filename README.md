@@ -43,7 +43,7 @@ Use **Tab** to change course. **Z** cycles through Easy Pop, Full Fizz and Geyse
 | Cap Chase | G | Keep the cap longest in 45 seconds. Bump the carrier, surf their gold trail or land a Quake to steal it. Each grab is safe for 0.85 s. Frozen or rewinding karts cannot grab or score. |
 | Time Trial | T | Beat your best lap and its ghost. Solo only. |
 
-Press a mode key again to return to Race. Press **Enter** to start, advance or race again. **Esc** pauses and resumes. **Q** returns to the garage from pause or results. **R** restarts the current race, **M** toggles sound and **/** opens tips in the garage or while paused. Hold the rear-view key after a race or cup heat to see the finish in slow motion.
+Press a mode key again to return to Race. Press **Enter** to start, advance or race again. **Esc** pauses and resumes. **Q** returns to the garage from pause or results. **R** restarts the current race, **M** toggles sound, **−** and **+** change the volume and **/** opens tips in the garage or while paused. Hold the rear-view key after a race or cup heat to see the finish in slow motion.
 
 | Seat | Gas | Brake | Steer | Drift | Drink | Rear | Kart |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -83,14 +83,17 @@ Open the printed Wi-Fi address on the big screen and select **Join with phones**
 
 For keyboard play, serve this directory with any static web server. For example, run `python3 -m http.server 8640 --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8640/). Use a browser with WebGL 2. There is no build or dependency installation.
 
-The browser stores your sound setting, winning times and time trial ghosts locally. The game page uses GoatCounter for visits, first and second starts, mode choices and the number of phones connected at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
+The browser stores your sound setting and volume, winning times and time trial ghosts locally. The game page uses GoatCounter for visits, first and second starts, mode choices and the number of phones connected at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
 
 ## Credits and licences
 
-Fizz Fenders © 2026 Tobias Olsson. Original game code and artwork are released under the [MIT licence](LICENSE). The scenery, vehicles and drivers are built from geometry in the browser. Sound effects are synthesized with Web Audio. See [third-party notices](THIRD_PARTY.md) for bundled libraries, fonts and template credits.
+Fizz Fenders © 2026 Tobias Olsson. Original game code and artwork are released under the [MIT licence](LICENSE). The scenery, vehicles and drivers are built from geometry in the browser. The two tunes the band plays in the races are original. The rest of the sound comes from recordings in the public domain or under CC0 1.0, listed file by file in [sound credits](sound/CREDITS.md). See [third-party notices](THIRD_PARTY.md) for bundled libraries, fonts and template credits.
 
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, [MIT](pad/vendor/LICENSE.txt).
 - [three.js](https://threejs.org/) by the three.js authors, [MIT](three-LICENSE.txt).
+- "The Oriole" by James Scott, played by Fred Van Eps in 1923, and "12th Street Rag" by Euday L. Bowman, played by the All Star Trio in 1920. Both are in the public domain.
+- Instrument samples from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, CC0 1.0.
+- Cans and fizz by [muted.io](https://muted.io/soda), impacts by [Kenney](https://kenney.nl/), a few sounds shipped with [Sonic Pi](https://github.com/sonic-pi-net/sonic-pi), all CC0 1.0, and field recordings from [Wikimedia Commons](https://commons.wikimedia.org/), CC0 1.0 or public domain.
 - Barlow by the Barlow Project Authors, [SIL Open Font License 1.1](Barlow-OFL.txt).
 - Lilita by Juan Montoreano, [SIL Open Font License 1.1](Lilita-OFL.txt).
 - Game loop, input, storage and audio adapted from the Omarchy game template by David Heinemeier Hansson, [MIT](LICENSE).

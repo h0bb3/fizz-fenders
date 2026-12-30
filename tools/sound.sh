@@ -1,0 +1,63 @@
+#!/bin/bash
+# Music and effects in a real browser at real speed. The player counts what it played and a meter reads
+# the output, so the checks need no ears. Run one part with: bash tools/sound.sh race
+set -eu
+cd "$(dirname "$0")/.."
+export REAL=1 WIDTH=960 HEIGHT=600
+is() { echo "assert=(()=>{const c=soundFrame.check(),h=n=>c.heard[n]||0;return $1})()"; }
+ready='=(async()=>{for(let i=0;i<150;i++){const c=soundFrame.check();if(c.names.every(n=>c.buffers[n]))break;await new Promise(r=>setTimeout(r,100))}const c=soundFrame.check();return c.format+", missing: "+c.names.filter(n=>!c.buffers[n])+c.failed})()'
+whole="$(is 'c.names.every(n=>c.buffers[n])&&!c.failed&&!synth')"
+meter='=(()=>{const c=soundFrame.check();window.peak=0;window.power={trim:[],duck:[],effects:[]};for(const n in power){const m=c.ctx.createScriptProcessor(4096,2,1);c[n].connect(m);m.connect(c.ctx.destination);m.onaudioprocess=e=>{let q=0;for(const k of [0,1])for(const v of e.inputBuffer.getChannelData(k)){if(n==="trim")peak=Math.max(peak,Math.abs(v));q+=v*v}power[n].push(q/8192)}}return "meter on"})()'
+levels='=(()=>{const db=a=>(10*Math.log10(a.reduce((x,y)=>x+y,0)/a.length+1e-12)).toFixed(1);return "peak "+peak.toFixed(3)+", output "+db(power.trim)+" dB, music "+db(power.duck)+" dB, effects "+db(power.effects)+" dB"})()'
+drive() { nice -n 19 node tools/drive.mjs "$@"; }
+race() {
+drive 'assert=!_audio&&!performance.getEntriesByType("resource").some(r=>r.name.includes("/sound/"))' \
+ KeyV:.2 "$ready" "$whole" "$meter" :.6 "$(is 'c.tune==="menu"')" KeyV:.2 :.1 KeyV:.2 "$(is 'h("select:-1")>1&&player.vehicle===vehicles[0]')" \
+ Enter:.1 ArrowUp:2.2 "$(is 'h("tick:-1")===3&&h("go:-1")===1&&c.tune==="race"')" '=window.raceAt=soundFrame.check().started' \
+ ArrowUp:3 "$(is 'h("pickup:0")===1&&c.seat[0].loop.engine.g.gain.value>.05')" \
+ ArrowUp+ArrowRight+Space:1.6 "$(is 'h("tell1-0:0")===1&&c.seat[0].loop.drift.g.gain.value>.05')" ArrowUp:.3 "$(is 'h("pop:0")===1')" \
+ ArrowUp+KeyX:.3 "$(is '[1,2,3,4,5,6,7].some(i=>h("use"+i+":0"))')" ArrowUp:1.5 "$levels" \
+ '=player.s=diveIn-12;1' ArrowUp:.9 "$(is 'h("splash:0")===1&&c.wash.frequency.value<2500&&c.seat[0].water.frequency.value<4000')" \
+ '=player.s=diveOut-10;1' ArrowUp:1 "$(is 'h("surface:0")===1&&c.wash.frequency.value>9000')" \
+ Escape:.2 :.5 "$(is 'state==="paused"&&c.wash.frequency.value<6000&&c.effects.gain.value<.01')" \
+ Minus:.1 :.1 "$(is 'c.volume===.7&&saved.get("volume")===.7')" Equal:.1 :.1 Escape:.1 \
+ '=player.s=lengthM-8;1' ArrowUp:2.6 "$(is 'c.tune==="last"&&h("lap:-1")===1')" \
+ 'assert=(()=>{const bars=(soundFrame.check().started-raceAt)/(36.923083/32);return Math.abs(bars-Math.round(bars))<.002})()' \
+ '=player.s=finishLine-14;1' ArrowUp:1 '=if(finishTimer)finishTimer=.05;1' ArrowUp:.8 "$(is 'h("line:0")===1&&(h("win")||h("lose"))===1&&c.seat[0].loop.engine.g.gain.value<.01')" \
+ KeyM:.1 :.4 "$(is '_muted&&c.out.gain.value<.01')" KeyM:.1 :7.4 "$(is 'c.tune==="menu"&&h("sulk:-1")===1')" "$levels" 'assert=peak>.05&&peak<1' \
+ reload KeyV:.2 "$ready" "$(is 'c.volume===.8')"
+}
+drinks() {
+# Strike the player with each drink and look at the warning, the hit and what follows.
+stage='=window.hitMe=id=>{reset();countdown=0;time=10;botReady=Infinity;for(const p of cars){p.s=55+p.i*15;p.v=40;p.x=p.i?6:0;p.safe=p.i>1?99:0}for(let i=0;i<35;i++)rememberLane(player);player.safe=0;const p=cars[1];p.s=player.s-(id===4||id===5||id===2?20:-15);p.x=player.x;p.item=id;fire(p);if(player.threat)player.threat.from.v=player.v;return !!player.threat};1'
+set -- KeyV:.2 "$ready" "$meter" Enter:.1 ArrowUp:2.6 "$stage"
+for id in 1 3 4 5; do set -- "$@" "assert=hitMe($id)" ArrowUp:.5 "$(is "h('use$id:0')===1&&h('warn$id:0')===1&&!!c.seat[0].warning")" ArrowUp:2.5 "$(is "h('hit$id:0')===1&&!c.seat[0].warning")"; done
+set -- "$@" "$(is 'h("snap:0")===1')" '=hitMe(3);player.threat.left=.05;1' ArrowUp:2.4 "$(is 'h("hic:0")>=2')" \
+ 'assert=hitMe(6)' ArrowUp:.8 "$(is 'c.freeze==="slowing"&&c.rate<.9')" \
+ '=(async()=>{for(let i=0;i<200&&!player.stuck;i++)await new Promise(r=>setTimeout(r,10));player.stuck=.45;await new Promise(r=>setTimeout(r,120));const c=soundFrame.check();return window.hushed=c.freeze==="silent"&&c.still.gain.value<.01&&c.effects.gain.value<.01})()' 'assert=hushed' \
+ ArrowUp:1.2 "$(is 'h("thaw:0")===1&&!c.freeze&&c.rate===1&&c.still.gain.value>.9&&h("back in")===1')" \
+ '=hitMe(1);player.guard=3;player.reflect=3;1' ArrowUp:2.2 "$(is 'h("block:0")===1&&h("hit7:0")===1')" \
+ '=hitMe(1);cars[1].threat=null;player.item=7;fire(player);1' ArrowUp:.4 "$(is 'h("use7:0")===1&&!c.seat[0].warning')" "$levels" 'assert=peak<1'
+drive "$@"
+}
+four() {
+drive Digit4:.2 "$ready" "$meter" Enter:.1 ArrowUp+KeyW+KeyI+Numpad8:6.4 \
+ "$(is '[0,1,2,3].every(i=>c.seat[i].loop.engine.g.gain.value>.03)&&new Set(c.seat.map(s=>s.pan.pan.value.toFixed(1))).size===4')" \
+ '=for(let i=0;i<4;i++)cue("tell",cars[i],1);1' "$(is '[0,1,2,3].every(i=>h("tell1-"+i+":"+i)>=1)')" "$levels" \
+ '=cars[2].s=diveIn-10;1' ArrowUp+KeyW+KeyI+Numpad8:.8 "$(is 'c.seat[2].water.frequency.value<4000&&c.seat[0].water.frequency.value>9000&&c.wash.frequency.value>5000&&c.wash.frequency.value<12000')" \
+ '=for(let i=0;i<4;i++)for(const n of ["pop","hit"])cue(n,cars[i],n==="hit"?1:2);1' ArrowUp+KeyW+KeyI+Numpad8:2 "$levels" 'assert=peak>.05&&peak<1' \
+ '=(()=>{const t=performance.now();for(let i=0;i<2000;i++)soundFrame(.016,musicState());return "sound costs "+((performance.now()-t)/2000).toFixed(3)+" ms a frame with four seats"})()'
+}
+modes() {
+# The title card plays the gramophone, the time trial keeps it, Cap Chase speeds up for its last ten seconds.
+REEL=1 drive KeyV:.2 "$ready" Enter:.1 :1.9 "$(is 'reel.act==="card"&&c.tune==="rag"&&h("needle:-1")===1&&!h("tick:-1")')" :2.5 "$(is 'c.tune===""&&h("tick:-1")>=1')" :1.8 "$(is 'c.tune==="race"&&h("tick:-1")===3')"
+drive KeyT:.2 "$ready" Enter:.1 ArrowUp:3 "$(is 'trial&&c.tune==="rag"')" Escape:.1 KeyQ:.2 KeyG:.2 Enter:.1 ArrowUp:3 "$(is 'chase&&c.tune==="race"')" \
+ '=takeCap(player);1' "$(is 'h("cap:0")===1')" '=lock=0;cars[1].v=30;takeCap(cars[1]);1' "$(is 'h("caplost:0")===1')" '=time=chaseLength-9.9;1' ArrowUp:2.6 "$(is 'c.tune==="last"')"
+}
+fallback() {
+# MP3 stands in where a browser cannot read Ogg Opus. Without any files the race is whole and silent.
+drive '=(()=>{const d=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=function(b,y,n){if(new Uint8Array(b)[0]===79)return Promise.reject(Error("no Opus"));return d.call(this,b,y,n)};return 1})()' KeyV:.2 "$ready" "$whole" 'assert=soundFrame.check().format==="mp3"'
+drive '=window.fetch=()=>Promise.reject(Error("offline"));1' KeyV:.2 Enter:.1 ArrowUp:5 'assert=player.v>25&&state==="playing"&&!synth&&!Object.keys(soundFrame.check().buffers).length'
+HASH='#seed=5&sound=synth' drive KeyV:.2 Enter:.1 ArrowUp:3 'assert=synth&&onCue===null&&typeof soundFrame==="undefined"&&!!motor'
+}
+if [ $# = 0 ]; then race; drinks; four; modes; fallback; else "$1"; fi
