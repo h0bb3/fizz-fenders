@@ -19,7 +19,7 @@ function startRound() {
 
 function endRound(won, { title, detail } = {}) {
   if (state !== 'playing') return;
-  const isBest = modeId===0 && seats===1 && won && (best === null || score < best);
+  const isBest = !player.assisted && modeId===0 && seats===1 && won && (best === null || score < best);
   if (isBest) { best = score; winRecords[zone]=best; if(!FIXED_SEED)saved.set(recordKey('best',zone), best); $('best').textContent = formatScore(best); }
   $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
   $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;

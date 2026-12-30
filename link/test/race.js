@@ -107,7 +107,7 @@ async function race(transport){
     }
     await pads[0].goto('about:blank')
     await wait(()=>!connectedPads.has(0)&&!phone[0]&&!player.throttle&&!player.autopilot)
-    await wait(()=>player.autopilot && player.v>10)
+    await wait(()=>player.autopilot && player.assisted && player.v>10)
     assert.ok(await tv.evaluate(()=>performance.now()-phones[0].lost>=2000))
     await pads[0].goto(url)
     await wait(()=>connectedPads.has(0)&&!player.autopilot&&!phone[0])

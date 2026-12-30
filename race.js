@@ -59,7 +59,7 @@ function reset(){
  for(let i=0;i<4;i++){
   const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
-  Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,s:seats===1?[-12,-6,-2,-7][i]:-9,x:seats===1?[0,-4,1,5.2][i]:[-2.08,2.08,-6.27,6.27][i],
+  Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7][i]:-9,x:seats===1?[0,-4,1,5.2][i]:[-2.08,2.08,-6.27,6.27][i],
    notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
    contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
@@ -226,7 +226,10 @@ function tickCar(p,dt){
  const t=track(p.s)
  if(!p.spin){
   if(p.human&&!p.autopilot)human(p,t,dt)
-  else cpu(p,t,dt)
+  else{
+   if(p.autopilot)p.assisted=true
+   cpu(p,t,dt)
+  }
  }else p.vx*=1-dt*3
  p.slide=ease(p.slide,p.drift,dt*10)
  p.x+=dt*p.vx

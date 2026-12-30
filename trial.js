@@ -65,7 +65,7 @@ function trialStep(dt){
  }
  if(p.s<lengthM)return
  score=time=crossedAt(from,p.s,lengthM,dt)
- const improved=!bottle||time<bottle.time,change=bottle?time-bottle.time:null
+ const improved=!p.assisted&&(!bottle||time<bottle.time),change=bottle?time-bottle.time:null
  if(improved&&time<180){
   bottles[zone]=bottle={time,id:p.id,model:p.model,samples:recording,splits:splitTimes}
   if(!FIXED_SEED)saved.set(recordKey('bottle',zone),bottle)
@@ -74,7 +74,7 @@ function trialStep(dt){
  shake=wakes.length=pool.length=0
  sound(688,.56,'triangle',improved?1440:427)
  endRound(improved,{title:improved?'NEW TIME!':'TIME TRIAL',detail:formatScore(time,3)+(change===null?'':'   •   '+(change===0?'MATCH':abs(change)<.1?timeGap(change):(change>0?'+':'')+change.toFixed(2)+' s'))})
- $('over-best').textContent=time>=180?'Capture limit 3 minutes':improved?'Ghost bottled!':'Best   '+formatScore(bottle.time)
+ $('over-best').textContent=p.assisted?'CPU assisted · No ghost saved':time>=180?'Capture limit 3 minutes':improved?'Ghost bottled!':'Best   '+formatScore(bottle.time)
 }
 function playback(showGhost){
  if(!ghost)return

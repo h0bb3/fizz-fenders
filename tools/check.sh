@@ -59,3 +59,8 @@ browser KeyV:.15 Enter+ArrowUp+ArrowRight:.16 'assert=player.fat&&player.id===0'
 # The fourth live panel must fit a wide TV and stay with the right driver.
 browser Digit3:.1 KeyD:.1 Tab:.1 :.1 Tab:.1 Enter:.1 ArrowUp+KeyW+KeyI:4.15 size=1920x810 \
  'assert=views===3&&$("board").childElementCount===5&&cars.every(c=>{const row=$("board").children[c.i+1],b=row.getBoundingClientRect();return b.bottom<=innerHeight&&b.top>innerHeight/2&&+row.style.order===rankOf(c)&&row.querySelector("img").alt===roster[c.id].name})'
+# A controller that disappears can finish a trial, but the CPU cannot
+# displace the player's saved ghost.
+browser '=window.device={index:0,connected:true,mapping:"standard",buttons:[{pressed:true}],axes:[0]};Object.defineProperty(navigator,"getGamepads",{value:()=>[device]});true' \
+ :.1 KeyT:.1 Enter:.1 :.2 '=device.connected=false;true' :37 \
+ 'assert=player.assisted&&state==="over"&&!bottle&&$("over-best").textContent.includes("No ghost")'

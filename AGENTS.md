@@ -69,7 +69,7 @@ For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{r
 
 `phones.js` opens a room on demand. The phone stack is based on Kart Link 5b183ee. The transport is in `pad/` and the Node server, documentation and tests in `link/`. On Pages use `wss://kart.vibedit.app:8443/ws` through Cloudflare with only `https://h0bb3.github.io` as the additional Origin. LAN uses the game origin. Never read a signalling address from a QR code. Keep the public listener separate from the website with STATIC=0 and LAN=0.
 
-A transport slot is distinct from a seat. In the garage, reserve keyboard positions by number and gamepads with A. Phones take remaining positions in order. The first active phone manages the race. On loss, release all drive latches including queued fire and drift pressure. Check input age independently of RTT every physics step (350 ms cutoff). Use `p.autopilot` after two seconds, leaving `p.human` intact for cameras, finish logic and resumption. Never set the CPU cruise speed for P1 back to zero. A gamepad disconnect switches to CPU immediately.
+A transport slot is distinct from a seat. In the garage, reserve keyboard positions by number and gamepads with A. Phones take remaining positions in order. The first active phone manages the race. On loss, release all drive latches including queued fire and drift pressure. Check input age independently of RTT every physics step (350 ms cutoff). Use `p.autopilot` after two seconds, leaving `p.human` intact for cameras, finish logic and resumption. Never set the CPU cruise speed for P1 back to zero. A gamepad disconnect switches to CPU immediately. A CPU-assisted lap still finishes but cannot replace a solo best or a saved ghost.
 
 `setPad(seat,bits)` uses 1 gas, 2 brake, 4 left, 8 right, 16 drift, 32 drink and 256 rear. Menu actions are ordered events separate from snapshots. `padGauges()` returns [driver, model, item, chargePercent, phase, rank, inRange, zone, modeId, heat, seats, cue]. Phase 0–4 means garage, racing, paused, results or inactive. Cue 0–5 means none, hold, release, guarded, link left or link right. The host translates to named fields before sending. Count only live phones at race start. The phone has no counter.
 
@@ -94,7 +94,7 @@ nice -n 19 env HZ=12 node tools/drive.mjs .work/title Enter:.1 ArrowUp:4 \
   ArrowUp+KeyX:.25 .work/bend 'assert=player.boost>0'
 ```
 
-`tools/drive.mjs` blocks `gc.zgo.at`, `goatcounter.com` and its subdomains via Chromium host rules and CDP before navigation, before any host navigation. The phone suites apply equivalent rules to each Playwright page. Keep these blocks in every test. Use the harness for live checks too. `visits.js` emits play once, again once and mode and connected pad counts at each start. Resuming a race does not count. Use a stub for event tests. Never send test visits.
+`tools/drive.mjs` blocks `gc.zgo.at`, `goatcounter.com` and its subdomains via Chromium host rules and CDP before navigation. The phone suites apply equivalent rules to each Playwright page. Keep these blocks in every test. Use the harness for live checks too. `visits.js` emits play once, again once and mode and connected pad counts at each start. Resuming a race does not count. Use a stub for event tests. Never send test visits.
 
 ## Publishing
 
