@@ -251,11 +251,11 @@ Who does what, from 17:40 on 30 December:
 | 18:53 | The reviewer's second look at the phone layer: the fixes hold, one major left (a short loss of the meeting point could still end a race that no longer needed it), fixed within the hour. |
 | 19:00 | The drivers act the drinks: a hiccup throws the head off the shoulders, Rewind Root leaves the arms and legs behind, Still Soda freezes the driver mid-gesture in sepia, "and whoever lands a hit laughs over the shoulder for about a second". |
 | 19:02 | **First critique round.** Three critics, three model families (Claude Opus 5.6, Gemini 4 Neon, GPT-6.3 Astra), each alone with a frozen copy of the game and [the brief](critics/brief.md): 45 minutes, every mode, every kart, every drink, two clips. The number that counts: "do you want one more race?" |
-| 19:19 | The lead's second package: the hooks the others waited for (battle-only courses, a glide per course, boost strips, sound events, the drinks' acting in the finish film). Cap Chase with six: the shortest time anybody kept the cap goes from 0.26 s to 1.09 s over the same 90 seeded matches. |
-| 19:25 | The first critic is done after 19 of its 45 minutes: "want one more race" 7. |
-| 19:45 | All three critics are in: 7, 8, 8. The goal was 7. |
 | 19:05 | The reviewer's third look at the phone layer: no critical or major finding open. Two edge cases are left on purpose. Nobody has yet held a real phone. |
 | 19:06 | Highpour Falls, second layout. The builder's own simulated beginner hit the rail seven times a lap in the bowl; widening the road did not help. "The real cause was that the course turned right all the way round: a driver who steers in bursts is carried to the outside of every bend and nothing brings them back." Now the climb turns left, the ring turns right once, and the road comes back under the gap, through the falling stream it just flew over. Beginner's rail hits: 0. |
+| 19:17 | The lead's second package: the hooks the others waited for (battle-only courses, a glide per course, boost strips, sound events, the drinks' acting in the finish film). Cap Chase with six: the shortest time anybody kept the cap goes from 0.26 s to 1.09 s over the same 90 seeded matches. |
+| 19:19 | The first critic is done after 19 of its 45 minutes: "want one more race" 7. |
+| 19:36 | All three critics are in: 7, 8, 8. The goal was 7. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -275,7 +275,7 @@ Who does what, from 17:40 on 30 December:
 
 ## Critique rounds
 
-### Round 1 (19:02–19:45, 30 December)
+### Round 1 (19:02–19:36, 30 December)
 
 Three critics, each alone with a frozen copy of the game ([the brief](critics/brief.md)): the title screen, a keyboard, 45 minutes. What they played: commit 1e415e8, with seven drinks, six karts on the road, four courses (Highpour Falls in its first layout) and the ink-and-paint cast. Their full answers: [critics/r1/](critics/r1/).
 
