@@ -1,0 +1,125 @@
+import {Peer, pack, write} from './transport.js'
+import {signalUrl} from './config.js'
+
+export function connect({code, input, status, event, reset}) {
+  const key = 'kart-link:' + signalUrl + ':' + code
+  let token, ws, peer, timer, watchdog, retry, stopped = false, tries = 0
+  let lastPing, lastSent, seq, previous, mode, slot, id, repeatUntil = 0
+  try { token = localStorage.getItem(key) } catch {}
+  const send = (force = false) => {
+    if (!mode) return
+    const frame = pack(seq, input)
+    const now = performance.now()
+    const changed = !previous || frame[1] !== previous[1] || frame[2] !== previous[2]
+    if (changed) repeatUntil = now+100
+    if (!force && now > repeatUntil && !frame[1] && !(frame[2] & 1023) && now-lastSent < 90) return
+    if (!peer.input(frame)) return
+    previous = frame
+    seq++
+    lastSent = now
+  }
+  function pump() {
+    clearTimeout(timer)
+    let next = performance.now()
+    function step() {
+      send()
+      next = Math.max(next + 1000/60, performance.now()+4)
+      timer = setTimeout(step,next-performance.now())
+    }
+    step()
+  }
+  function dropPeer() {
+    clearTimeout(timer)
+    mode = null
+    previous = null
+    peer?.close()
+    peer = null
+  }
+  function disconnect() {
+    clearTimeout(retry)
+    clearInterval(watchdog)
+    if (!ws) return
+    ws.onclose = ws.onmessage = ws.onopen = null
+    ws.close(4010,'Pad suspended')
+    ws = null
+  }
+  function pair(m) {
+    dropPeer()
+    reset()
+    slot = m.slot
+    id = m.id
+    token = m.token
+    try { localStorage.setItem(key,token) } catch {}
+    seq = 0
+    status({slot,text:'Pairing…'})
+    peer = new Peer({
+      host:false, signal:(type,data) => write(ws,{type,data}),
+      onMode(transport) {
+        tries = 0
+        mode = transport
+        lastPing = performance.now()
+        status({slot,mode})
+        pump()
+      },
+      onEvent(data) {
+        if (typeof data.ping === 'number') {
+          lastPing = performance.now()
+          peer.send({pong:data.ping})
+          status({slot,mode,rtt:data.rtt})
+        } else event(data)
+      }
+    })
+  }
+  function open() {
+    disconnect()
+    if (stopped || document.hidden) return
+    if (mode !== 'rtc') {
+      dropPeer()
+      status({text:tries ? 'Reconnecting…' : 'Connecting…'})
+    }
+    ws = new WebSocket(signalUrl)
+    ws.onopen = () => write(ws,{type:'join', code, token, keep:mode === 'rtc' ? id : undefined})
+    ws.onmessage = ({data}) => {
+      const m = JSON.parse(data)
+      if (m.type === 'joined') pair(m)
+      else if (m.type === 'continued') {
+        if (mode !== 'rtc' || id !== m.id) { dropPeer(); open(); return }
+        tries = 0
+        status({slot,mode})
+      } else peer?.receive(m)
+    }
+    ws.onclose = ({code,reason}) => {
+      disconnect()
+      if ([4000,4001,4002,4004,4005].includes(code)) {
+        stopped = true
+        dropPeer()
+        reset()
+        status({text:reason || 'Disconnected', ended:true})
+      } else {
+        if (mode !== 'rtc') dropPeer()
+        status({text:'Reconnecting…'})
+        retry = setTimeout(open, Math.min(5000,350 * 2 ** tries++))
+      }
+    }
+    lastPing = performance.now()
+    watchdog = setInterval(() => {
+      const silence = performance.now()-lastPing
+      if (silence > 6000 && mode === 'rtc') peer.fallback()
+      else if (silence > 8000) open()
+    },1000)
+  }
+  function suspend() {
+    reset()
+    send(true)
+    disconnect()
+    dropPeer()
+  }
+  document.addEventListener('visibilitychange', () => document.hidden ? suspend() : open())
+  window.addEventListener('pagehide',suspend)
+  window.addEventListener('pageshow', () => { if (!ws) open() })
+  window.addEventListener('online', () => { if (!ws || !mode) open() })
+  open()
+  const flush = () => send(true)
+  flush.action = (action,phase) => peer?.send({action,phase})
+  return flush
+}

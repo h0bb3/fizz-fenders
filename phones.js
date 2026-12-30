@@ -1,45 +1,193 @@
-// Trusted LAN transport. All gameplay and seat selection live in party.js.
-const padsParam=new URLSearchParams(location.search).get('party')
-function connectPads(){
- if(!padsParam)return
- const stream=new EventSource('events?party='+encodeURIComponent(padsParam))
- const last=[0,0,0,0]
- shareGauges(()=>connectedPads.size>0)
- stream.onmessage=event=>{
-  const msg=JSON.parse(event.data),{seat,bits}=msg
-  if(msg.url){
-   $('join').hidden=false
-   $('joinURL').textContent=msg.url
-   if(msg.qr){$('qr').src='join.png?party='+encodeURIComponent(padsParam);$('qr').hidden=false}
-   return
-  }
-  if(seat<0||seat>3)return
-  last[seat]=performance.now()
-  setPad(seat,bits)
- }
- setInterval(()=>{
-  for(let i=0;i<4;i++)if(performance.now()-last[i]>660){
-   dropPad(i)
-  }
- },160)
+// The transport slot follows the phone's resume token. The seat belongs to
+// this race and can differ when local players joined the garage first.
+const phones = Array(4).fill(null)
+let room, opening = false
+const fresh = pad => !!pad?.connected && pad.age <= 350
+const phaseName = () => state==='over'||state==='won' ? 'results' : state
+function leaderSeat(){
+ return phones.findIndex(entry=>fresh(entry?.pad))
 }
-
-// Reply to each pad's regular check-in with its own drink and drift gauge.
-// Send only changed readings while someone is connected. Inputs use SSE
-// independently, so a delayed reading cannot hold up the next steering event.
-function shareGauges(active){
- let posted='',busy=false
- setInterval(async()=>{
-  if(!active()||busy)return
-  const body=JSON.stringify(padGauges())
-  if(body===posted)return
-  busy=true
+function readyToRace(){
+ return phones.every(entry=>!entry || (fresh(entry.pad) && entry.ready) ||
+  (entry.lost!=null && performance.now()-entry.lost>=2000 && !entry.pad.connected))
+}
+function clearDrive(p){
+ p.throttle=p.braking=p.loaded=false
+ p.boost=p.jet=p.surf=p.pressure=p.drift=p.turn=p.counter=p.chain=0
+}
+function releasePhone(i){
+ const entry=phones[i]
+ if(!entry || entry.lost!=null)return
+ entry.lost=performance.now()
+ entry.ready=false
+ dropPad(i)
+ clearDrive(cars[i])
+}
+function readPhone(i){
+ const entry=phones[i]
+ if(!entry)return
+ const {pad}=entry
+ if(!fresh(pad)){
+  releasePhone(i)
+  return
+ }
+ if(entry.lost!=null){
+  clearDrive(cars[i])
+  entry.lost=null
+  entry.last=''
+ }
+ const b=pad.input
+ const bits=(b.gas?1:0)|(b.brake?2:0)|(b.steer<-.12?4:0)|(b.steer>.12?8:0)|
+   (b.drift?16:0)|(b.item?32:0)|(b.back?256:0)
+ const active=state==='playing'?bits:bits&256
+ if(!connectedPads.has(i)||phone[i]!==active)setPad(i,active)
+}
+function pollPhones(){
+ for(let i=0;i<4;i++){
+  const entry=phones[i]
+  if(!entry){
+   if(i<seats)cars[i].autopilot=gamepads[i]?.lost || (i>0 && !localSeat(i))
+   continue
+  }
+  readPhone(i)
+  const p=cars[i]
+  p.autopilot=entry.lost!=null && performance.now()-entry.lost>=2000
+  if(entry.lost!=null && !p.autopilot)clearDrive(p)
+ }
+}
+function acceptPhone(pad){
+ let i=phones.findIndex(entry=>entry?.slot===pad.slot)
+ if(i<0){
+  if(state!=='title')return pad.kick()
+  i=phones.findIndex((entry,index)=>!entry && !localSeat(index))
+  if(i<0)return pad.kick()
+ }
+ phones[i]={slot:pad.slot,pad,ready:false,last:'',sent:0,lost:phones[i]?.lost??null}
+ if(state==='title')refreshSeats()
+ readPhone(i)
+}
+function phoneAction({pad,action,phase}){
+ const i=phones.findIndex(entry=>entry?.pad===pad)
+ if(i<0 || !fresh(pad) || phase!==phaseName())return
+ const entry=phones[i],leader=i===leaderSeat(), now=performance.now()
+ if(entry.action===action&&now-entry.actionAt<70)return
+ entry.action=action
+ entry.actionAt=now
+ if(phase==='title'){
+  if(action==='ready')entry.ready=!entry.ready
+  else if(action==='driver'&&!entry.ready)chooseDriver(i,1)
+  else if(action==='kart'&&!entry.ready)changeKart(i)
+  else if(leader && action==='track' && !cup)screenInput('Tab')
+  else if(leader && action==='mode')cycleMode()
+  else if(leader && action==='start' && readyToRace())startRound()
+ }else if(leader){
+  if(action==='pause' && phase==='playing')show('paused')
+  else if(action==='garage' && ['paused','results'].includes(phase)){show('title');reset()}
+  else if(action==='next'){
+   if(phase==='results')startRound()
+   if(phase==='paused')show('playing')
+  }
+ }
+ publishPhones()
+}
+function publishPhones(){
+ if(!room)return
+ const now=performance.now()
+ const players=phones.filter(entry=>entry?.pad.connected),leader=leaderSeat()
+ const readyCount=players.filter(entry=>fresh(entry.pad)&&entry.ready).length
+ const phase=phaseName()
+ const gauges=players.length?padGauges():[]
+ for(const [i,entry] of phones.entries()){
+  if(!entry)continue
+  const p=cars[i],pad=entry.pad
+  if(!fresh(pad)){releasePhone(i);continue}
+  const [id,model,item,pressure,,rank,range,,,,,cue]=gauges[i]
+  const race={phase,player:i+1,leader:i===leader,driver:roster[id].name,
+   place:rank?['','1ST','2ND','3RD','4TH'][rank]:'Trial'}
+  if(phase==='title')Object.assign(race,{
+   ready:entry.ready,readyCount,players:players.length,canStart:readyToRace(),
+   kart:vehicles[model].name,track:cup?'All '+circuits.length:circuits[zone].name,
+   mode:modes[modeId].name,cup
+  })
+  if(phase==='playing')Object.assign(race,{
+   pressure,item,drink:items[item]?.name,range,
+   cue:['','Hold drift','Pop now!','Guard up','← Link','Link →'][cue]
+  })
+  if(phase==='results')Object.assign(race,{
+   film:!!tape.stamp,next:cup?heat<circuits.length-1?'Next heat':'New cup':'Again!'
+  })
+  const hit=p.spin>0||p.bump>0||p.wall>0||p.hitCount>entry.hits
+  entry.hits=p.hitCount
+  const rumble=phase!=='playing'?0:hit&&!entry.hit?120:p.pops>entry.pops?55:0
+  entry.hit=hit
+  entry.pops=p.pops
+  const data=JSON.stringify(race)
+  if((rumble||data!==entry.last||now-entry.sent>900)&&pad.send({race,rumble})){
+   entry.last=data
+   entry.sent=now
+  }
+  $('peers').children[i].classList.toggle('ready',entry.ready)
+ }
+}
+function phoneScreen(next){
+ if(!room){
+  if(next==='title'&&phones.some(Boolean)){
+   phones.fill(null)
+   refreshSeats()
+  }
+  return
+ }
+ if(next==='title'){
+  for(const entry of phones)if(entry)entry.ready=false
+  room.lock(false)
+ }else if(next==='playing')room.lock()
+ publishPhones()
+}
+function connectPads(){
+ const open=$('openPhones')
+ const persisted='fizz-fenders:invite:'+location.pathname
+ $('leaveRoom').onclick=()=>room?.close()
+ open.onclick=async()=>{
+  if(room || opening)return
+  opening=true
+  open.textContent='Opening room…'
   try{
-   const res=await fetch('gauges?party='+encodeURIComponent(padsParam),{
-    method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(900)
+   const {host}=await import('./pad/padlink-host.js')
+   room=await host()
+   room.lock(state!=='title')
+   try{sessionStorage.setItem(persisted,'yes')}catch{}
+   $('qr').replaceChildren(room.qr(420))
+   $('qr').href=room.joinUrl
+   $('code').textContent=room.code
+   $('joinURL').textContent=room.joinUrl.split('#')[0].replace(/^https?:\/\//,'')
+   $('join').hidden=false
+   open.hidden=true
+   room.on('join',acceptPhone)
+   room.on('action',phoneAction)
+   room.on('change',pad=>{
+    const i=phones.findIndex(entry=>entry?.pad===pad)
+    if(i>=0)readPhone(i)
    })
-   if(res.ok)posted=body
-  }catch{}
-  busy=false
- },67)
+   room.on('leave',pad=>{
+    const i=phones.findIndex(entry=>entry?.pad===pad)
+    if(i>=0)releasePhone(i)
+   })
+   room.on('close',()=>{
+    room=null
+    try{sessionStorage.removeItem(persisted)}catch{}
+    if(state==='title'){
+     phones.fill(null)
+     refreshSeats()
+    }
+    $('join').hidden=true
+    open.hidden=false
+    open.textContent='New phone room'
+   })
+   for(const pad of room.pads)if(pad)acceptPhone(pad)
+  }catch{
+   open.textContent='Phones offline · Retry'
+  }finally{opening=false}
+ }
+ setInterval(publishPhones,67)
+ try{if(sessionStorage.getItem(persisted))open.click()}catch{}
 }

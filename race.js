@@ -59,7 +59,7 @@ function reset(){
  for(let i=0;i<4;i++){
   const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
-  Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,s:seats===1?[-12,-6,-2,-7][i]:-9,x:seats===1?[0,-4,1,5.2][i]:[-2.08,2.08,-6.27,6.27][i],
+  Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,s:seats===1?[-12,-6,-2,-7][i]:-9,x:seats===1?[0,-4,1,5.2][i]:[-2.08,2.08,-6.27,6.27][i],
    notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
    contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
@@ -213,10 +213,10 @@ function cpu(p,t,dt){
  }
  p.drift=abs(t.k)>.011&&p.next<1.38?Math.sign(t.k):0
  p.pressure=p.drift?clamp(1-p.next*.7):0
- const recover=clamp(gap*(gap<0?.14:.24),-10,[0,13,12,10][p.i])
+ const recover=clamp(gap*(gap<0?.14:.24),-10,[11,13,12,10][p.i])
  // The long race has a faster second gear when running well behind.
  const catchUp=laps===2&&!chase?clamp((gap-32)*.17,0,5.6):0
- const cruise=[0,43.6,46.8,42][p.i]+recover+catchUp-abs(t.k)*75
+ const cruise=[44,43.6,46.8,42][p.i]+recover+catchUp-abs(t.k)*75
  let top=(p.jet?74:p.boost?65:p.surf?max(cruise,59):cruise)-t.f.y*9.5
  if(chase)top=chaseSpeed(p,top)
  p.v+=clamp(top-p.v,-dt*15,dt*(p.boost?55:19+p.i*1.7))
@@ -225,7 +225,7 @@ function tickCar(p,dt){
  for(let k of ['deflect','guard','kick','boost','surf','spin','wall','scrape','bump','hop','air','land','pulse','jet'])p[k]=max(0,p[k]-dt)
  const t=track(p.s)
  if(!p.spin){
-  if(p.human)human(p,t,dt)
+  if(p.human&&!p.autopilot)human(p,t,dt)
   else cpu(p,t,dt)
  }else p.vx*=1-dt*3
  p.slide=ease(p.slide,p.drift,dt*10)

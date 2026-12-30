@@ -70,12 +70,6 @@ h2{font-size:5vw;color:var(--sun)}
 #guide b{color:var(--sun);margin-right:.32em}
 #guide.packed{font-size:1.26vw;gap:2vw}
 .legend{color:var(--lime);font-size:.85em}
-#join{position:absolute;right:2%;bottom:22%;text-align:center;background:var(--ink);padding:.63em;border-radius:1em;font-size:1vw}
-#joinURL{color:var(--lime)}
-#qr{width:9vw;image-rendering:pixelated}
-#peers b{background:#44415c;padding:0 .36em;border-radius:50%;margin:0 .2em}
-#peers .present{background:var(--lime);color:var(--ink)}
-#peers{margin-top:.4em}
 .overlay{overflow:hidden;isolation:isolate}
 .split{border:3px solid var(--ink)}
 .split [data-field="charge"]{font-size:1.32vw}

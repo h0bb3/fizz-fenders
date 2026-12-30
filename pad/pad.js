@@ -1,0 +1,258 @@
+import {connect} from './connection.js'
+import {neutral} from './transport.js'
+import {skin} from './config.js'
+
+const $ = id => document.getElementById(id)
+const input = neutral()
+let phase, auto = false
+let send = () => {}, lock, toastTimer, tilting = false, zero, angle, sampleTimer
+let remembered = false
+try { remembered = localStorage.getItem('steering') === 'tilt' } catch {}
+$('title').textContent = document.title = skin.title
+$('icon').textContent = skin.item
+
+function toast(text) {
+  $('toast').textContent = text
+  $('toast').hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => $('toast').hidden = true, 1800)
+}
+function status({text,slot,mode,rtt,ended}) {
+  if (text && !mode && text !== 'Reconnecting…') {
+    reset()
+    if (text==='Pairing…') phase = null
+  }
+  if (slot !== undefined) {
+    $('number').textContent = slot+1
+    document.documentElement.style.setProperty('--accent',skin.colors[slot % skin.colors.length])
+  }
+  $('quality').textContent = text || (mode === 'rtc' ? 'Direct' : 'Relay') +
+    (Number.isFinite(rtt) ? ' · ' + Math.round(rtt) + ' ms' : '')
+  $('quality').classList.toggle('good',!!mode && (rtt ?? 0)<100)
+  if (ended) {
+    $('end').hidden = false
+    $('end').querySelector('b').textContent = text
+  }
+}
+function event(data) {
+  if (data.race) gauges(data.race)
+  if (data.rumble && navigator.vibrate) navigator.vibrate(Math.min(500,Math.max(0,Number(data.rumble))))
+  if (typeof data.item === 'string') $('icon').textContent = data.item.slice(0,3)
+  if (typeof data.message === 'string') toast(data.message.slice(0,48))
+  if (typeof data.menu === 'boolean') menu(data.menu)
+  window.dispatchEvent(new CustomEvent('padlink',{detail:data}))
+}
+
+const pointers = new Map()
+const chords = new Map()
+// A gas press can slide onto drift or item without lifting off the throttle.
+// Recompute the union so releasing one pointer never releases another's key.
+function buttons() {
+  const held = new Set([...pointers.values(),...chords.values()])
+  for (const el of document.querySelectorAll('[data-key]')) {
+    input[el.dataset.key] = [...held].some(button => button.dataset.key === el.dataset.key) || (el === gas && auto)
+    el.classList.toggle('held',held.has(el))
+  }
+}
+const wheel = $('wheel')
+function steer(value) {
+  input.steer = Math.min(1,Math.max(-1,value))
+  wheel.style.setProperty('--position',(50+input.steer*34)+'%')
+  wheel.setAttribute('aria-valuenow',Math.round(input.steer*100))
+}
+function slide(e) {
+  const box = wheel.getBoundingClientRect()
+  steer(((e.clientX-box.left)/box.width-.5)/.34)
+}
+function release(e) {
+  const el = pointers.get(e.pointerId)
+  if (!el) return
+  pointers.delete(e.pointerId)
+  chords.delete(e.pointerId)
+  if (el === wheel) steer(0)
+  else buttons()
+  send()
+}
+for (const el of [wheel,...document.querySelectorAll('[data-key]')]) {
+  el.onpointerdown = e => {
+    e.preventDefault()
+    if (el === wheel && (tilting || [...pointers.values()].includes(wheel))) return
+    el.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId,el)
+    if (el === wheel) slide(e)
+    else buttons()
+    send()
+  }
+  el.onlostpointercapture = el.onpointerup = el.onpointercancel = release
+}
+const gas = document.querySelector('[data-key=gas]')
+gas.onpointermove = e => {
+  if (pointers.get(e.pointerId) !== gas) return
+  const over = document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]')
+  const extra = ['item','drift'].includes(over?.dataset.key) ? over : undefined
+  if (extra === chords.get(e.pointerId)) return
+  if (extra) chords.set(e.pointerId, extra)
+  else chords.delete(e.pointerId)
+  buttons()
+  send()
+}
+wheel.onpointermove = e => { if (pointers.get(e.pointerId) === wheel) slide(e) }
+function reset() {
+  auto = false
+  $('auto').setAttribute('aria-pressed',false)
+  pointers.clear()
+  chords.clear()
+  document.querySelectorAll('.held').forEach(el => el.classList.remove('held'))
+  Object.assign(input,neutral(),{ready:input.ready})
+  steer(0)
+}
+window.addEventListener('blur', () => { reset(); send() })
+for (const type of ['contextmenu','selectstart','gesturestart','touchmove','dblclick'])
+  document.addEventListener(type, e => e.preventDefault(), {passive:false})
+function menu(enabled) {
+  if ($('drive').hidden === enabled) return
+  reset()
+  $('drive').hidden = enabled
+  $('nav').hidden = !enabled
+  $('menu').textContent = enabled ? 'Drive' : 'Menu'
+  $('menu').setAttribute('aria-pressed',enabled)
+  send()
+}
+function tap(id,fn) {
+  const button = $(id)
+  button.onpointerup = e => { if (e.button === 0) fn() }
+  button.onclick = e => { if (e.detail === 0) fn() } // keyboard or assistive activation
+}
+tap('menu', () => menu(!$('drive').hidden))
+tap('ready', () => {
+  if (phase) return command('ready')
+  input.ready = !input.ready
+  $('ready').setAttribute('aria-pressed',input.ready)
+  send()
+})
+
+function orient(e) {
+  if (!tilting || !Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return
+  clearTimeout(sampleTimer)
+  sampleTimer = setTimeout(() => { steer(0); send() },1200)
+  const rotation = screen.orientation?.angle ?? window.orientation ?? 90
+  // Euler beta flips at upright. Elevation is continuous in either orientation.
+  const elevation = Math.asin(Math.sin(e.beta*Math.PI/180))*180/Math.PI
+  angle = rotation === 90 ? elevation : rotation === 270 || rotation === -90 ? -elevation : e.gamma
+  zero ??= 0
+  if ($('drive').hidden || document.hidden) return
+  const diff = (angle-zero+540)%360-180
+  steer(Math.sign(diff)*Math.max(0,Math.abs(diff)-2)/28)
+}
+function setMode(active, save = true) {
+  reset()
+  tilting = active
+  zero = angle = undefined
+  clearTimeout(sampleTimer)
+  $('tilt').setAttribute('aria-pressed',active)
+  $('tilt').textContent = active ? 'Use slider' : 'Tilt'
+  $('center').hidden = !active
+  $('hint').textContent = active ? 'Tilt to steer' : 'Slide to steer'
+  if (active) {
+    window.addEventListener('deviceorientation',orient)
+    sampleTimer = setTimeout(() => { setMode(false,false); toast('No motion data · use slider') },2500)
+  } else window.removeEventListener('deviceorientation',orient)
+  if (save) try { localStorage.setItem('steering',active ? 'tilt' : 'slider') } catch {}
+}
+async function enableTilt() {
+  if (!isSecureContext || !window.DeviceOrientationEvent) return toast('Tilt needs HTTPS and motion sensors')
+  try {
+    if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted')
+      return toast('Motion permission required')
+    setMode(true)
+  } catch { toast('Motion permission required') }
+}
+$('tilt').onclick = () => tilting ? setMode(false) : enableTilt()
+tap('center', () => { zero = angle; steer(0); send(); toast('Centred') })
+window.addEventListener('orientationchange', () => { zero = undefined; reset(); send() })
+if (remembered && isSecureContext && window.DeviceOrientationEvent) {
+  if (DeviceOrientationEvent.requestPermission) $('tilt').textContent = 'Enable tilt'
+  else setMode(true,false)
+}
+
+const root = document.documentElement
+$('full').hidden = !(root.requestFullscreen || root.webkitRequestFullscreen)
+$('full').onclick = async () => {
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement)
+      await (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+    else await (root.requestFullscreen || root.webkitRequestFullscreen).call(root)
+  } catch { toast('Fullscreen unavailable') }
+}
+async function wake() {
+  if (document.hidden || !navigator.wakeLock || (lock && !lock.released)) return
+  try { lock = await navigator.wakeLock.request('screen') } catch {}
+}
+document.addEventListener('visibilitychange',wake)
+document.addEventListener('pointerdown',wake)
+wake()
+window.addEventListener('hashchange', () => location.reload())
+tap('auto', () => {
+  auto = !auto
+  $('auto').setAttribute('aria-pressed',auto)
+  buttons()
+  send()
+})
+function command(action) {
+  if (!send.action?.(action,phase)) toast('Waiting for the big screen')
+}
+for (const el of document.querySelectorAll('[data-action]'))
+  tap(el.id,()=>{ if (!el.disabled) command(el.dataset.action) })
+
+function gauges(g) {
+  const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
+  if (phase !== g.phase) {
+    phase = g.phase
+    reset()
+    send()
+  }
+  $('number').textContent = 'P'+g.player
+  $('title').textContent = 'Fizz Fenders · '+g.driver
+  $('place').textContent = title ? g.readyCount+'/'+g.players+' ready' : g.place
+  $('lobby').hidden = !title
+  $('drive').hidden = !live
+  $('nav').hidden = $('menu').hidden = true
+  $('pit').hidden = title || live
+  $('ready').hidden = !title
+  $('ready').textContent = g.ready ? 'Ready ✓' : 'Ready'
+  $('ready').setAttribute('aria-pressed',!!g.ready)
+  $('start').hidden = !title || !g.leader
+  $('start').disabled = !g.canStart
+  $('auto').hidden = !live
+  $('rear').hidden = !live && !(finished && g.film)
+  $('rear').textContent = finished ? 'Finish cam' : 'Rear'
+  $('pause').hidden = !live || !g.leader
+  if (title) {
+    for (const id of ['driver','kart','mode','track']) $(id).lastElementChild.textContent = g[id]
+    $('track').disabled = !g.leader || g.cup
+    $('mode').disabled = !g.leader
+    $('driver').disabled = $('kart').disabled = g.ready
+  } else if (!live) {
+    $('result').textContent = finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : 'On the big screen'
+    $('goHome').hidden = $('next').hidden = !g.leader
+    $('waiting').hidden = g.leader
+    $('next').textContent = finished ? g.next : 'Resume'
+  } else {
+    $('drink').dataset.item = g.item
+    $('icon').textContent = g.drink || 'Drink'
+    $('range').textContent = g.item === 1 ? g.range+' in range' : ''
+    $('drift').style.setProperty('--level',g.pressure+'%')
+    $('pressure').textContent = g.cue || (g.pressure >= 100 ? 'Pop now!' : g.pressure >= 38 ? 'Release!' : 'Drift')
+    $('charge').textContent = g.pressure+'%'
+  }
+}
+
+$('end').querySelector('form').onsubmit = e => {
+  e.preventDefault()
+  const next = $('room').value.toUpperCase()
+  if (next === code) location.reload()
+  else location.hash = next
+}
+const code = location.hash.slice(1).toUpperCase()
+if (/^[A-HJKMNP-Z2-9]{6}$/.test(code)) send = connect({code,input,status,event,reset})
+else status({text:'Enter the room code',ended:true})

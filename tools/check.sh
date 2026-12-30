@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 export HZ=12
 browser() { nice -n 19 node tools/drive.mjs "$@"; }
 mkdir -p .work/mount/fizz-fenders
-for file in *.js *.css *.ttf index.html; do ln -sfn "../../../$file" .work/mount/fizz-fenders/; done
+for file in *.js *.css *.ttf index.html pad; do ln -sfn "../../../$file" .work/mount/fizz-fenders/; done
 # Mount one directory deep. Use physical key codes throughout.
 GAME=fizz-fenders/ ROOT=.work/mount browser 'assert=state==="title"' Enter:.1 ArrowUp:4.0 \
  'assert=player.item===1' ArrowUp+ArrowRight+Space:1.55 'assert=player.pressure===1' \
@@ -18,26 +18,11 @@ browser Digit4:.1 Enter:.14 ArrowUp+KeyW+KeyI+Numpad8:4.15 \
  'assert=views===4&&cars.every(c=>c.v>25)&&cars[2].item===2' \
  ArrowUp+KeyW+KeyI+Numpad8+KeyO+KeyF+Numpad1:.18 'assert=cars[2].jet>1.46&&lookingBack(cars[1])&&lookingBack(cars[3])' \
  ArrowUp+KeyW+KeyI+Numpad8:52 'assert=cars.every(c=>c.finish)&&state==="won"'
-# The phone is a second page inside the same browser. Go through the LAN
-# server on loopback, including the gauges sent back by the game.
-RELAY=1 browser wait=300 \
- '=const pad=document.createElement("iframe");pad.src=$("joinURL").textContent;pad.style.cssText="position:fixed;top:0;left:0;width:844px;height:390px;border:0;z-index:8";document.body.appendChild(pad);pad.src' wait=350 'touch=[[293,220]]' 'touch=[]' wait=250 \
- '=const remote=pad.contentDocument;true' 'touch=[[801,32]]' 'touch=[]' :0.15 \
- 'assert=state==="playing"' :3.98 wait=300 \
- 'assert=player.v>40&&remote.getElementById("drink").innerText.includes("Cap Quake")' 'touch=[[300,283],[602,298]]' :1.55 wait=250 \
- 'assert=player.pressure===1&&remote.getElementById("pressure").innerText==="POP NOW!"' 'touch=[]' :.29 \
- 'assert=player.boost>.9' 'touch=[[511,140]]' :.24 'touch=[]' \
- 'assert=player.pulse>0' 'touch=[[619,32]]' \
- 'assert=lookingBack(player)' 'touch=[]' 'touch=[[125,133]]' 'touch=[]' 'touch=[[116,306],[743,144]]' \
- 'assert=phone[0]===5' 'slide=[[313,295],[674,284]]' \
- 'assert=phone[0]===25' 'slide=[[300,135],[518,125]]' \
- 'assert=phone[0]===25' 'touch=[]' \
- 'assert=phone[0]===0' \
- '=const second=pad.cloneNode();second.style.top="470px";document.body.append(second);true' wait=350 'touch=[[293,690]]' 'touch=[]' \
- 'assert=second.contentDocument.getElementById("prompt").textContent.startsWith("Taken")' 'touch=[[381,690]]' 'touch=[]' wait=250 \
- 'assert=seats===1&&phone[1]===1' 'touch=[[288,763],[755,770]]' \
- 'assert=phone[1]===25' '=second.remove()' :1.2 wait=310 \
- 'assert=phone[1]===0'
+# Real touch, gauges, disconnects and mixed seats use the same local game
+# server in tools/sofa.sh. Keep this regression suite usable with no installs.
+browser '=window.buttons=[];Object.defineProperty(navigator,"getGamepads",{value:()=>[{index:0,connected:true,mapping:"standard",buttons,axes:[0]}]});true' \
+ Digit1:.1 '=buttons[0]={pressed:true};true' :.1 'assert=seats===2&&gamepads[1]' \
+ Enter:.1 ArrowUp:4 'assert=cars[0].v>25&&cars[1].v>25&&!cars[2].human'
 # The gold wake can change hands, but the normal race record belongs
 # only to a two-lap solo win.
 browser KeyG:.1 Enter:.1 ArrowUp:4 ArrowUp+ArrowRight+Space:1.55 \

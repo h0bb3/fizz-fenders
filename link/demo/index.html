@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kart Link · Controller test</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1><i></i>Kart Link</h1><span>Controller test</span><b id="count">Opening room…</b></header>
+<main>
+<section>
+<h2>Scan to play</h2>
+<a id="qr" aria-label="Open controller"></a>
+<strong id="code"></strong>
+<p id="note">Connect your phone to the same Wi-Fi and turn it sideways.</p>
+</section>
+<div id="slots"></div>
+</main>
+<template>
+  <article>
+    <div class="top"><b></b><h3></h3><span></span></div>
+    <div class="metrics"><label>RTT <output>–</output></label><label>Input age <output>–</output></label></div>
+    <div class="rail"><i></i></div>
+    <div class="keys"></div>
+    <footer><span></span><button disabled>Rumble</button></footer>
+  </article>
+</template>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

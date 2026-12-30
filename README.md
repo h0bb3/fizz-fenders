@@ -34,15 +34,30 @@ Press a mode key again to return to Race. Press **Enter** to start, advance or r
 
 ## Four phones, one screen
 
-The hosted game supports shared-keyboard play. Phone play currently uses a small local relay. Use a trusted Wi-Fi network that lets devices reach one another. Keep the relay off the public internet.
+Select **Join with phones** on the big screen. Scan the QR code or open the displayed address on a phone and enter the six-character room code. Each player needs a separate phone. Keep the code in the room and the game and phone pages in the foreground.
 
-1. Download the [game files](https://github.com/h0bb3/fizz-fenders/archive/refs/heads/main.zip) and unzip them on the computer connected to the big screen.
-2. Open a terminal in the folder containing `index.html`. Run `python3 tools/relay.py` with Python 3 installed.
-3. Open the **TV** address printed in the terminal on that computer. Each phone opens the **Phones** address, including its room code. If `qrencode` is installed on the computer, scan the code on the garage screen.
-4. Choose different seats from P1 through P4 and turn the phones sideways. P1 selects the course and mode, starts the race and controls pause and rematches. The other players pick their own drivers and karts. Auto gas starts on. Hold a direction and Drift with your thumbs, then release Drift to pop.
-5. Keep the phone pages in the foreground. Stop the relay with Ctrl+C when you're done.
+- Tap **Driver** and **Kart** to cycle through choices. P1 chooses the track and mode. In mixed groups the first phone handles the menus. The cup runs every course in order.
+- Tap **Ready** on each phone. P1 taps **Race!**, then **Gas** or **Auto gas**. Slide to steer or select **Tilt** on a compatible HTTPS device. Slide from Gas onto Drift or your drink to keep accelerating. Release Drift at cyan or gold for a pop.
+- P1 can pause, resume, start another race or return to the garage. Hold **Finish cam** after a race to watch the finish. If a phone drops out its controls release, then the computer drives after two seconds. Reopen the same page in the same browser to reclaim the seat.
+- To mix controls, reserve keyboard positions first with **1–4**. Press **A** on a standard gamepad to join. Pick a driver with left or right and a kart with **X**. Drive with **A** or the right trigger, brake with the left trigger, steer with the stick or D-pad, drift with **X**, drink with **B** and look back with **Y**. P1 can start or pause with **Start**. Computers fill the remaining positions.
 
-If the printed phone address uses the wrong network adapter, run `python3 tools/relay.py --ip LAN_ADDRESS` with the computer's Wi-Fi IPv4 address. A keyboard can share a seat with a phone.
+The website pairs through Cloudflare and the game's own [Kart Link server](link/README.md). Input travels directly between browsers when possible. A WebSocket relay carries it if the network blocks direct play. Keyboard and gamepad play work independently of the phone service.
+
+### Offline LAN
+
+Download and extract the [game files](https://github.com/h0bb3/fizz-fenders/archive/refs/heads/main.zip). With Node 20 or later, install the server dependency once while online, in the folder containing the game.
+
+```sh
+npm ci --prefix link --omit=dev
+```
+
+Start the local game and controller server.
+
+```sh
+node link/server/server.js
+```
+
+Open the printed Wi-Fi address on the big screen and select **Join with phones**. Use a trusted network where devices can reach one another. Keep the server off the public internet. Plain HTTP supports touch controls. Stop the server with Ctrl+C.
 
 ## Run locally
 
@@ -54,6 +69,7 @@ The browser stores your sound setting, winning times and time trial ghosts local
 
 Fizz Fenders © 2026 Tobias Olsson. Original game code and artwork are released under the [MIT licence](LICENSE). The scenery, vehicles and drivers are built from geometry in the browser. Sound effects are synthesized with Web Audio. See [third-party notices](THIRD_PARTY.md) for bundled libraries, fonts and template credits.
 
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, [MIT](pad/vendor/LICENSE.txt).
 - [three.js](https://threejs.org/) by the three.js authors, [MIT](three-LICENSE.txt).
 - Barlow by the Barlow Project Authors, [SIL Open Font License 1.1](Barlow-OFL.txt).
 - Lilita by Juan Montoreano, [SIL Open Font License 1.1](Lilita-OFL.txt).

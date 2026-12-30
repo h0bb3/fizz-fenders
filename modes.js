@@ -8,11 +8,12 @@ const modes=[
 ]
 let modeId=0
 function selectMode(id){
+ if(modes[id].solo && (phones.slice(1).some(Boolean)||gamepads.slice(1).some(Boolean)))return
  modeId=id
  cup=id===1
  chase=id===2
  trial=id===3
- if(modes[id].solo)seats=1
+ if(modes[id].solo){seats=1;keyboardSeats=0}
  reset()
 }
 function cycleMode(){

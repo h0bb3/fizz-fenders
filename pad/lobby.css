@@ -1,0 +1,14 @@
+#openPhones,#join{position:absolute;right:2%;bottom:22%;text-align:center;background:var(--ink);border-radius:1em;font-size:min(1.33vw,2.2vh);padding:.8em 1em;color:var(--cream)}
+#openPhones{color:var(--lime);font-size:min(1.7vw,2.9vh);transform:skew(-6deg)}
+#join{border:.2em solid var(--cream);box-shadow:0 .32em #15102b88}
+#join:not([hidden]){display:flex;align-items:center;gap:1em}
+#qr{width:min(17vw,29vh);display:block;pointer-events:auto}
+#qr canvas{width:100%!important;image-rendering:pixelated}
+#code{display:block;color:var(--sun);font:2.55em Lilita;letter-spacing:.07em}
+#joinURL{font-size:.84em;color:var(--lime)}
+#peers b{background:#44415c;padding:.08em .47em;border-radius:20%;margin:0 .15em}
+#peers .present{background:var(--cream);color:var(--ink)}
+#peers .present.ready{background:var(--lime)}
+#peers{margin-top:.65em}
+#leaveRoom{margin-top:1em;font-size:.81em;background:none;color:#dfdbf9;text-decoration:underline}
+#openPhones::after{content:"Gamepad · Press A";display:block;color:var(--cream);font-size:.72em;margin-top:.3em}

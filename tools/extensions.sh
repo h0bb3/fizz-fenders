@@ -5,6 +5,8 @@ set -eu
 cd "$(dirname "$0")/.."
 site=.work/extra
 mkdir -p "$site"
+mkdir -p "$site/pad"
+cp pad/lobby.css "$site/pad/"
 cp *.js *.css *.ttf index.html "$site/"
 echo 'circuits.push({...circuits[0],name:"Extra"})' >> "$site/tracks.js"
 echo 'roster.push({...roster[0],name:"Extra",number:"15"})' >> "$site/roster.js"

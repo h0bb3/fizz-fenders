@@ -9,7 +9,7 @@ Make a game of its own. Only genre mechanics may carry over from Mario Kart or a
 - Serve this directory directly. The root and any subdirectory must work without a build, CDN or package installation. Use relative URLs. Keep the canonical link and the single optional GoatCounter tag in the host page. Block the counter in **every** test, including live verification. Add no other external fetches.
 - Use English. Keep model identities, internal assignments, machine paths and private material out of game files and README. Keep licences with distributed dependencies. The producer owns `making-of/` and adds it separately. Leave it untouched. The controller maintainer owns `pad/`, `link/`, `phones.js` and the transition from `tools/relay.py`.
 - On the shared laptop run heavy commands under `nice -n 19`. Use ports 8640–8649. Run the suites sequentially. Limit browsers to two, close what you start and keep temporary work under ignored `.work/`.
-- Files are ordered classic scripts in `index.html`. Export a top-level function or const in this shared lexical scope. Load new code before its first use. The phone page also loads the catalogs, so keep their initialization free of rendering, DOM access and game state. Track, roster, vehicle, mode and item IDs are zero-based array indices. Append entries to preserve saved and transmitted IDs.
+- Files are ordered classic scripts in `index.html`. Export a top-level function or const in this shared lexical scope. Load new code before its first use. The host sends catalog labels to phones. Keep catalog initialization free of rendering, DOM access and game state. Track, roster, vehicle, mode and item IDs are zero-based array indices. Append entries to preserve saved and transmitted IDs.
 - `engine.js` creates the renderer, shared keyboard state, seeded RNG, storage and Web Audio. `main.js` owns screens, `startRound()`, `endRound()` and `frame(timestamp)`. The frame delta is clamped to 100 ms. Physics runs in 1/120 s steps. Never time a rule by rendered frames. `#seed=5` repeats the field and isolates race records. Use `raceRandom()` for race decisions and `random()` for scenery and particles.
 - `race.js` owns four car states. `p.i` is the seat, `p.id` the driver and `p.model` the kart. Distance `p.s` accumulates in metres across laps, `p.x` is signed lateral offset and `p.v` is m/s. Keep gameplay in the fixed step. `view.js` draws a shared scene with one to four cameras, cached portraits and a HUD per seat. `spray.js` handles surface effects. `finish.js` replays the last crossing using the pose ring buffer. Add replay-visible fields to `poseKeys` in `race.js`.
 - Target 60 fps at 1440×900, including four views. Bake stationary meshes, reuse buffers and update scenery once per frame. Keep the dry and wet cube captures and moving clear-coat highlights in `garage.js`. Profile before and after touching hot paths.
@@ -48,7 +48,7 @@ Append to `modes` in `modes.js`. Export named logic from a dedicated script load
 
 Append `{name:'Drink name',color:0xRRGGBB,use:useDrink}` to `items` in `items.js` using an actual numeric colour. Zero is empty. Export `function useDrink(p)` in that file. `fire(p)` calls it once and clears the slot. Supply its ID in `drinkRacks`, where each row is `[lateralOffsets,itemIds]` of equal lengths. The track sets longitudinal distances. `collectDrink(p)` handles pickups and `rivalDrink(dt)` handles rival attack decisions. Include a tell, counterplay, CPU use and time trial behaviour.
 
-Initialize effect state in `race.js` reset and decay timers in `tickCar`. Add can artwork in `view.js` build, feedback in `drawCar` and `hud`, and the matching pocket style in `style.css`. Check controller labels and cues in `padGauges()` and `pad/index.html`. Extend `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
+Initialize effect state in `race.js` reset and decay timers in `tickCar`. Add can artwork in `view.js` build, feedback in `drawCar` and `hud`, and the matching pocket style in `style.css`. Check controller labels and cues in `padGauges()` and `pad/pad.js`. Extend `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
 
 ### Driver
 
@@ -67,19 +67,17 @@ For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{r
 
 ### Phones
 
-`phones.js` exports `connectPads()`, called once after boot. The transport hands current input to `setPad(seat,bits)` in `party.js` even for zero bits and calls `dropPad(seat)` on disconnect or timeout. Seats run from 0 to 3. The bit values in ascending order from 1 through 8192 are gas, brake, left, right, drift, drink, kart, start or resume, rear, driver, track, mode, garage and pause. Menu actions are edge-triggered and the first seat hosts. `padGauges()` returns one row per seat in this order.
+`phones.js` opens a room on demand. The phone stack is based on Kart Link 5b183ee. The transport is in `pad/` and the Node server, documentation and tests in `link/`. On Pages use `wss://kart.vibedit.app:8443/ws` through Cloudflare with only `https://h0bb3.github.io` as the additional Origin. LAN uses the game origin. Never read a signalling address from a QR code. Keep the public listener separate from the website with STATIC=0 and LAN=0.
 
-```text
-[driver, model, item, chargePercent, phase, rank, inRange, zone, modeId, heat, seats, cue]
-```
+A transport slot is distinct from a seat. In the garage, reserve keyboard positions by number and gamepads with A. Phones take remaining positions in order. The first active phone manages the race. On loss, release all drive latches including queued fire and drift pressure. Check input age independently of RTT every physics step (350 ms cutoff). Use `p.autopilot` after two seconds, leaving `p.human` intact for cameras, finish logic and resumption. Never set the CPU cruise speed for P1 back to zero. A gamepad disconnect switches to CPU immediately.
 
-Phase 0–4 means garage, racing, paused, results or inactive. Cue 0–5 means none, hold, release, guarded, link left or link right. `connectedPads.size` supplies the count at start. The public static page currently runs without a relay. Keep keyboard play independent of network availability.
+`setPad(seat,bits)` uses 1 gas, 2 brake, 4 left, 8 right, 16 drift, 32 drink and 256 rear. Menu actions are ordered events separate from snapshots. `padGauges()` returns [driver, model, item, chargePercent, phase, rank, inRange, zone, modeId, heat, seats, cue]. Phase 0–4 means garage, racing, paused, results or inactive. Cue 0–5 means none, hold, release, guarded, link left or link right. The host translates to named fields before sending. Count only live phones at race start. The phone has no counter.
 
 ## Headless checks
 
-Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GPU-enabled Chromium. Set `CHROMIUM` to an executable if necessary. No dependency install. The harness binds loopback ports 8640 and 8641, uses one temporary profile and closes its processes. Confirm the printed `UNMASKED_RENDERER_WEBGL` names a hardware GPU. Software rendering cannot establish frame rate.
+Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GPU-enabled Chromium. Set `CHROMIUM` to an executable if necessary. Only the phone suites need dependencies. Run `npm ci --prefix link` once. The harness binds loopback ports 8640 and 8641, uses one temporary profile and closes its processes. Confirm the printed `UNMASKED_RENDERER_WEBGL` names a hardware GPU. Software rendering cannot establish frame rate.
 
-Three environment settings adapt `tools/drive.mjs`, and so every suite, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). Two people testing on one machine each take their own pair, e.g. `PORT=8650`. `tools/relay.py` accepts ports 8640–8699.
+Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
 
 ```sh
 for suite in check extensions visits duel sofa cadence; do
@@ -96,7 +94,7 @@ nice -n 19 env HZ=12 node tools/drive.mjs .work/title Enter:.1 ArrowUp:4 \
   ArrowUp+KeyX:.25 .work/bend 'assert=player.boost>0'
 ```
 
-`tools/drive.mjs` blocks `gc.zgo.at`, `goatcounter.com` and its subdomains via Chromium host rules and CDP before navigation, including controller tabs. Keep these blocks in every test. Use the harness for live checks too. `visits.js` emits play once, again once and mode and connected pad counts at each start. Resuming a race does not count. Use a stub for event tests. Never send test visits.
+`tools/drive.mjs` blocks `gc.zgo.at`, `goatcounter.com` and its subdomains via Chromium host rules and CDP before navigation, before any host navigation. The phone suites apply equivalent rules to each Playwright page. Keep these blocks in every test. Use the harness for live checks too. `visits.js` emits play once, again once and mode and connected pad counts at each start. Resuming a race does not count. Use a stub for event tests. Never send test visits.
 
 ## Publishing
 

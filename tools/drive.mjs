@@ -8,7 +8,7 @@ mkdirSync(profile,{recursive:true})
 const live=process.env.LIVE==='1'
 // Two harnesses on one machine need their own pair of ports. Some GPUs need another ANGLE backend, e.g. gl-egl.
 const port=+process.env.PORT||8640,debugPort=+process.env.DEBUG_PORT||port+1,angle=process.env.ANGLE||'gl'
-const web=live?null:spawn('python3',process.env.RELAY?['tools/relay.py','--ip','127.0.0.1','--port',String(port)]:['-m','http.server',String(port),'--bind','127.0.0.1','-d',process.env.ROOT||'.'],{stdio:'ignore'})
+const web=live?null:spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1','-d',process.env.ROOT||'.'],{stdio:'ignore'})
 const browser=spawn(process.env.CHROMIUM||'chromium',[
  '--host-resolver-rules=MAP gc.zgo.at ~NOTFOUND,MAP goatcounter.com ~NOTFOUND,MAP *.goatcounter.com ~NOTFOUND',
  '--headless=new','--enable-gpu','--use-gl=angle','--use-angle='+angle,'--ignore-gpu-blocklist','--disable-dev-shm-usage','--no-first-run','--disable-background-networking','--no-default-browser-check','--remote-debugging-port='+debugPort,'--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore',process.env.VERBOSE?'inherit':'ignore']})
@@ -24,10 +24,8 @@ try{
  }
  socket=new WebSocket(p.webSocketDebuggerUrl)
  await once(socket,'open')
- const tabs=[undefined]
- let sessionId
  const call=(method,params={})=>new Promise((resolve,reject)=>{
-  pending.set(++seq,{resolve,reject}); socket.send(JSON.stringify({id:seq,method,params,sessionId}))
+  pending.set(++seq,{resolve,reject}); socket.send(JSON.stringify({id:seq,method,params}))
  })
  socket.onmessage=({data})=>{
   const {id,result,error,method,params}=JSON.parse(data)
@@ -40,7 +38,7 @@ try{
   if(method==='Runtime.exceptionThrown'){console.error(params.exceptionDetails.exception?.description??params.exceptionDetails);process.exitCode=1}
   if(method==='Runtime.consoleAPICalled')console.log(...params.args.map(a=>a.value||a.description))
  }
- // Apply before navigation to every target, including each phone.
+ // Apply before the first navigation, including live verification.
  async function preparePage(){
   await call('Network.enable')
   await call('Network.setBlockedURLs',{urls:['*://gc.zgo.at/*','*://goatcounter.com/*','*://*.goatcounter.com/*']})
@@ -72,27 +70,7 @@ try{
   for(const code of list)if(!held.has(code)){await call('Input.dispatchKeyEvent',{type:'keyDown',code,key:code});held.add(code)}
  }
  for(const arg of process.argv.slice(2)){
-  if(arg.startsWith('pads=')){
-   // Four small controller tabs in this same Chromium instance. Give each
-   // independent focus, as it would have on a separate phone.
-   const url=await js('$("joinURL").textContent')
-   if(!url)throw Error('Missing local relay URL')
-   await call('Emulation.setFocusEmulationEnabled',{enabled:true})
-   for(let j=0;j<+arg.slice(5);j++){
-    const {targetId}=await call('Target.createTarget',{url:'about:blank',background:true})
-    sessionId=(await call('Target.attachToTarget',{targetId,flatten:true})).sessionId
-    tabs.push(sessionId)
-    await preparePage()
-    await call('Emulation.setFocusEmulationEnabled',{enabled:true})
-    await call('Emulation.setDeviceMetricsOverride',{width:844,height:390,mobile:true,deviceScaleFactor:1})
-    await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:3})
-    await call('Page.navigate',{url})
-    sessionId=tabs[0]
-   }
-   await wait(500)
-  }else if(arg.startsWith('pad=')){
-   sessionId=tabs[+arg.slice(4)]
-  }else if(arg==='reload'){
+  if(arg==='reload'){
    await keys([])
    await call('Page.reload',{ignoreCache:true})
    await wait(450)

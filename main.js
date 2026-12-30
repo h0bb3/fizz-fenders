@@ -2,10 +2,13 @@ $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
   state = next;
+  phoneScreen(next)
+  for(const pad of gamepads)if(pad)pad.fire=false
   for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
 }
 
 function startRound() {
+  if(state==='title'&&!readyToRace())return
   reset();
   _accumulator = 0;
   _stepPressed.clear();               // the key that started the round is not its first move
@@ -34,6 +37,7 @@ function frame(timestamp) {
   const now=Number.isFinite(timestamp)?timestamp:performance.now();
   const dt = Math.min(Math.max(0,(now-(_last??now))/1000), .1);_last=now;       // a hidden window must not leap ahead
 
+  readGamepads()
   if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
   if (state === 'help') {
     if (_pressed.size) show(_helpFrom);
@@ -58,6 +62,7 @@ function frame(timestamp) {
     _accumulator += dt;
     for (let steps = 0; _accumulator + 1e-9 >= STEP && steps < 12 && state === 'playing'; steps++) {
       _inStep = true;
+      pollPhones()
       update(STEP);
       _inStep = false;
       _stepPressed.clear();

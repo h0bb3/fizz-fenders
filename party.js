@@ -14,7 +14,14 @@ ACTIONS.party=bindings.flat().concat(['Digit1','Digit2','Digit3','Digit4','KeyB'
 const controls=['up','down','left','right','drift','fire']
 function input(p,action){
  const k=controls.indexOf(action)
- const down=seats===1?(action==='fire'?wasPressed(action):isHeld(action)):(action==='fire'?_stepPressed:_held).has(bindings[p.i][k])
+ const pad=gamepads[p.i]
+ if(pad){
+  if(action!=='fire')return !!(pad.buttons&(1<<k))
+  const fire=pad.fire
+  pad.fire=false
+  return fire
+ }
+ const down=!phones[p.i]&&(seats===1?(action==='fire'?wasPressed(action):isHeld(action)):(action==='fire'?_stepPressed:_held).has(bindings[p.i][k]))
  if(action==='fire'){
   const val=remoteFire[p.i];remoteFire[p.i]=false
   return val||down
@@ -22,24 +29,51 @@ function input(p,action){
  return down||!!(phone[p.i]&(1<<k))
 }
 function lookingBack(p){
- return (state==='playing'||state==='paused')&&(_held.has(rearKeys[p.i])||!!(phone[p.i]&256))
+ return (state==='playing'||state==='paused')&&(_held.has(rearKeys[p.i])||!!((phone[p.i]|gamepads[p.i]?.buttons)&256))
+}
+let keyboardSeats=0
+function localSeat(i){return i<keyboardSeats||!!gamepads[i]}
+function refreshSeats(){
+ seats=Math.max(1,keyboardSeats,1+phones.findLastIndex(Boolean),1+gamepads.findLastIndex(Boolean))
+ selectMode(seats>1&&modes[modeId].solo?0:modeId)
+}
+function chooseDriver(i,direction){
+ for(let d=1;d<roster.length;d++){
+  const other=crew.indexOf(mod(crew[i]+d*direction,roster.length))
+  if(phones[other]?.ready)continue
+  swapDriver(i,d*direction)
+  reset()
+  return
+ }
+}
+function changeKart(i){
+ carChoice[i]=(carChoice[i]+1)%vehicles.length
+ modelID=carChoice[0]
+ reset()
 }
 function chooseSeats(n){
- seats=n
- selectMode(modes[modeId].solo?0:modeId)
+ keyboardSeats=n
+ refreshSeats()
 }
 const soloGuide=$('guide').innerHTML
 function partyMenu(){
  $('party').innerHTML=seats===1?'<kbd>2 – 4</kbd> Split screen':'<kbd>1 – 4</kbd> Players &nbsp; / &nbsp; '+seats+' racing'
+ $('party').title='Press A on a gamepad to join'
  $('party').onclick=()=>chooseSeats(seats===1?2:1)
  $('guide').innerHTML=seats===1?soloGuide:[
   '<div><b>P1</b> Arrows · Space · X</div>',
   '<div><b>P2</b> WASD · Shift · E</div>',
   '<div><b>P3</b> IJKL · U · O</div>',
   '<div><b>P4</b> Num 8456 · 0 · Enter</div>'
- ].slice(0,seats).join('')
+ ].slice(0,seats).map((text,i)=>phones[i]?'<div><b>P'+(i+1)+'</b> Phone</div>':
+  gamepads[i]?'<div><b>P'+(i+1)+'</b> Gamepad</div>':text).join('')
  if(seats>1)$('guide').innerHTML+='<div class="legend">DRIVE &nbsp;·&nbsp; DRIFT &nbsp;·&nbsp; DRINK<br>R &nbsp;Restart &nbsp; ESC &nbsp;Pause</div>'
- $('garage').innerHTML=seats===1?'':cars.slice(0,seats).map(p=>'<div>P'+(p.i+1)+' <kbd>'+['← →','A D','J L','4 6'][p.i]+'</kbd> '+roster[p.id].name+' <kbd>'+['V','B','N','H'][p.i]+'</kbd> '+vehicles[carChoice[p.i]].name+'</div>').join('')
+ $('garage').innerHTML=seats===1?'':cars.slice(0,seats).map(p=>{
+  const i=p.i,local=!phones[i]&&!gamepads[i]
+  const steer=local?['← →','A D','J L','4 6'][i]:phones[i]?'Phone':'Pad'
+  const kart=local?'<kbd>'+['V','B','N','H'][i]+'</kbd>':' · '
+  return '<div>P'+(i+1)+' <kbd>'+steer+'</kbd> '+roster[p.id].name+kart+vehicles[carChoice[i]].name+'</div>'
+ }).join('')
  $('guide').classList.toggle('packed',seats>2)
 }
 
@@ -47,25 +81,11 @@ function partyMenu(){
 const connectedPads=new Set()
 function setPad(seat,bits){
  if(!Number.isInteger(seat)||seat<0||seat>3)return
+ const wasConnected=connectedPads.has(seat)
  connectedPads.add(seat)
- if(state==='title'&&seats<seat+1)chooseSeats(seat+1)
- const edge=bits&~phone[seat]
- if(edge&32)remoteFire[seat]=true
+ if(bits&32 && !(phone[seat]&32))remoteFire[seat]=true
  phone[seat]=bits
- $('peers').children[seat].classList.add('present')
- if(state==='title'){
-  if(edge&64){carChoice[seat]=(carChoice[seat]+1)%vehicles.length;modelID=carChoice[0];reset()}
-  if(edge&512){swapDriver(seat,1);reset()}
-  if(seat===0&&edge&1024&&!cup)screenInput('Tab')
-  if(seat===0&&edge&2048)cycleMode()
- }
- if(seat!==0)return
- if(edge&4096&&['paused','won','over'].includes(state)){show('title');reset()}
- else if(edge&8192&&state==='playing')show('paused')
- else if(edge&128){
-  if(['title','won','over'].includes(state))startRound()
-  else if(state==='paused')show('playing')
- }
+ if(!wasConnected)$('peers').children[seat].classList.add('present')
 }
 function dropPad(seat){
  if(!connectedPads.delete(seat))return
