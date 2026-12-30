@@ -48,7 +48,8 @@ function announceLine(){
  }).join('')
  shot.hidden=false
  $('over').classList.add('calling')
- f.close=close;f.duration=close?1.95:1.42;f.elapsed=0
+ f.close=close;f.rival=close?beside.i:-1
+ f.arrive=close?1.28:.76;f.duration=close?1.95:1.42;f.elapsed=0
 }
 function showLine(dt,over,manual){
  const f=lineFilm
@@ -60,7 +61,7 @@ function showLine(dt,over,manual){
   f.duration=0
   return false
  }
- const progress=clamp(f.elapsed/(f.close?1.28:.76))
+ const progress=clamp(f.elapsed/f.arrive)
  const stamp=f.stop-(1-progress)*f.span
  const scale=clamp(f.elapsed*6)
  $('finishCall').style.setProperty('--stamp',.7+.3*scale+.12*sin(PI*scale))
@@ -131,6 +132,7 @@ function renderFilm(strip,stamp,progress,lead){
  for(const d of drinks)d.base.visible=false
  // A low tracking shot opens out for a pack finish. Look toward the
  // drivers from the safer, inside of the road.
+ // It stays under the pennants, which hang 7.2 m above the road.
  const lens=finishLens
  lens.aspect=innerWidth/innerHeight
  let lo=focus.x,hi=focus.x
@@ -144,7 +146,7 @@ function renderFilm(strip,stamp,progress,lead){
  const scale=max(1,(hi-lo+5.9)/(lens.aspect*5.96))
  const point=track(focus.s,middle)
  const side=clamp(-middle*.77-3.1+progress*4,-5.4,5.4)*(1-clamp((progress-.8)/.2)**2)
- lens.position.copy(point.p).addScaledVector(point.f,8.6*scale).addScaledVector(point.u,(2.3+3.4*progress*progress)*scale).addScaledVector(point.r,side)
+ lens.position.copy(point.p).addScaledVector(point.f,8.6*scale).addScaledVector(point.u,min(6.2,(2.3+3.4*progress*progress)*scale)).addScaledVector(point.r,side)
  lens.up.copy(point.u)
  lens.lookAt(point.p.clone().addScaledVector(point.u,1.42))
  lens.fov=40;lens.updateProjectionMatrix()

@@ -68,7 +68,7 @@ Cap Chase has six starters. `chase.js` protects a grab from all steals for .85 s
 
 ### Finish film
 
-Call `collectLine()` once per live tick after moving and scoring, before parking the field. The short `lineFilm` follows the first local crossing, the solo time-trial kart or the cap winner. `endRound()` calls `announceLine()` while the actual result becomes available. The shared shot plays for 1.42 s or 1.95 s for a close finish. Manual review still uses the separate winner's `tape`. Run `bash tools/line.sh` for the four modes, including a close loss and rematch.
+Call `collectLine()` once per live tick after moving and scoring, before parking the field. The short `lineFilm` follows the first local crossing, the solo time-trial kart or the cap winner. `endRound()` calls `announceLine()` while the actual result becomes available. The shared shot plays for 1.42 s or 1.95 s for a close finish. Manual review still uses the separate winner's `tape`. The drivers act on the shot's own clock, so they go on when the picture stops on the line. `lineCue()` in `drivers.js` has everyone crane for it, the winner of the race or of the duel in the picture cheer, and the one who lost out gape and melt. With more seats the other players' drivers follow in finishing order. The lens stays below 6.2 m, under the pennants. Run `bash tools/line.sh` for the four modes, including a close loss and rematch.
 
 ### Sound provider
 

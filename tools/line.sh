@@ -6,13 +6,19 @@ browser(){ nice -n 19 env HZ=12 node tools/drive.mjs "$@"; }
 line='=for(const p of cars){p.s=finishLine-53-p.i*3.7;p.next=99;p.boost=p.surf=0;p.v=48;p.x=-5.4+p.i*2.15;p.vx=0};botReady=Infinity;true'
 browser Enter:.15 ArrowUp:3.6 "$line" ArrowUp:1.75 \
  'assert=player.finish&&lineFilm.close&&!$("finishCall").hidden&&$("finishCall").innerText.includes(ordinal(rankOf(player)))&&!raised' .work/finishSolo \
- :.9 'assert=!$("finishCall").hidden' :.8 'assert=$("finishCall").hidden&&raised' KeyC:.25 'assert=!$("review").hidden' \
+ 'assert=lineCue(player).reach&&lineCue(cars[lineFilm.rival]).reach' \
+ :.8 'assert=!$("finishCall").hidden&&lineCue(player).cheer&&lineCue(cars[lineFilm.rival]).beaten>0&&lineFilm.elapsed>lineFilm.arrive' \
+ 'assert=finishLens.position.clone().sub(track(player.s).p).dot(track(player.s).u)<6.5' \
+ '=window.head=()=>player.kart.pilot.toon.uniforms.bones.value[1].elements.join();window.was=head();true' :.1 'assert=!$("finishCall").hidden&&head()!==was' \
+ :.8 'assert=$("finishCall").hidden&&raised' KeyC:.25 'assert=!$("review").hidden' \
  :.2 Enter:.15 'assert=lineFilm.frames.length===0&&$("finishCall").hidden' \
  ArrowUp:3.6 "$line" '=cars[1].s=player.s+8.8;cars[1].x=0;true' ArrowUp:2.55 \
  'assert=rankOf(player)===2&&lineFilm.close&&lineFilm.stop<lineFilm.end&&cars[1].obj.visible&&player.obj.visible' \
- 'assert=$("finishCall").innerText.includes("2ND")'
+ 'assert=$("finishCall").innerText.includes("2ND")' \
+ 'assert=(()=>{lineFilm.elapsed=1.3;const me=lineCue(player),rival=lineCue(cars[1]);return me.beaten>0&&rival.cheer&&me.lineSide===(cars[1].x>player.x?-1:1)})()'
 browser Digit4:.1 KeyP:.1 Enter:.15 ArrowUp:3.6 "$line" ArrowUp+KeyW+KeyI+Numpad8:1.85 \
  'assert=cup&&!$("finishCall").hidden&&$("finishCall").querySelectorAll("footer div").length===4&&cars.slice(0,4).every(p=>p.finish)' .work/finishFour \
+ 'assert=(()=>{lineFilm.elapsed=lineFilm.arrive+.36;return cars.slice(0,4).filter(p=>lineCue(p).cheer).length===1&&cars.slice(0,4).filter(p=>lineCue(p).beaten>0).length===3})()' \
  :2 'assert=raised&&$("finishCall").hidden' Enter:.16 'assert=heat===1&&state==="playing"'
 browser KeyT:.1 Enter:.15 ArrowUp:3.6 '=player.s=lengthM-35;true' ArrowUp:1.41 \
  'assert=trial&&!player.item&&!drinks.some(d=>d.base.visible)&&!$("finishCall").hidden&&$("finishCall").innerText.includes("TIME TRIAL")' .work/finishTrial \

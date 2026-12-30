@@ -35,7 +35,24 @@ function acting(p,title,film,kick){
   yank:title?0:p.rewind>0||p.yanked>0?1:p.tethered>0?.65:p.drag>.05?.3:0,still:!title&&p.stuck>0,
   // Whoever has a shield up in time stays cool.
   alarm:!film&&!title&&p.threat&&p.guard<p.threat.left&&!beset?max(.01,p.threat.left/p.threat.total):0,alarmSide:p.threat?.from.x>p.x?-1:1,
-  rope:!title&&!p.rewind?p.strawSide:0,gloat:live&&p.laugh>0&&!beset?1:0}
+  rope:!title&&!p.rewind?p.strawSide:0,gloat:live&&p.laugh>0&&!beset?1:0,
+  ...film?lineCue(p):undefined}
+}
+// The shot of the finish: everyone cranes for the line. Then the winner of it, or of the duel in
+// the picture, throws the arms up. Whoever lost out looks across at the other one and melts.
+function lineCue(p){
+ const f=lineFilm
+ if(!f.duration)return
+ const since=f.elapsed-f.arrive+.14
+ if(since<0)return chase?undefined:{reach:f.elapsed>.2}
+ if(trial)return state==='won'?{mode:'win',cheer:true}:undefined
+ const order=sortedCars(),me=order.indexOf(cars[p.i]),leading=p.i===f.focus
+ const duel=f.close&&(leading||p.i===f.rival),other=duel?cars[leading?f.rival:f.focus]:order[0]
+ if(!me||(duel?me<order.indexOf(other):leading&&me<3))return {mode:'win',cheer:true}
+ // Every player's own driver takes it to heart, one after the other in the order they came in.
+ const late=since-(duel||leading?0:min(.45,.16*(me-1)))
+ if((duel||leading||p.human)&&late>=0)return {mode:late<.36?'race':'lose',beaten:max(.01,late),lineSide:other.x>p.x?-1:1}
+ return chase?undefined:{reach:true}
 }
 // Whoever is picked in the garage says hello, once. A phone that is ready has its driver dancing.
 const picked=[]
@@ -79,7 +96,8 @@ function poseToon(k,p,dt,title,poseTime,kick){
  // start over, in between live calls that also have dt 0. Its time is the only one that counts then.
  const film=p!==cars[p.i],from=k.filmed
  let step=dt
- if(film){step=poseTime-from;k.filmed=poseTime}
+ // The picture stops on the line, but not the drivers.
+ if(film){const now=lineFilm.duration?lineFilm.elapsed:poseTime;step=now-from;k.filmed=now}
  else if(dt)k.filmed=undefined
  toon.lamp.value.set(...tone([1,1,1],[1.03,.97,.90],[.88,.86,1.02]))
  const act=acting(p,title,film,kick)
