@@ -20,7 +20,7 @@ browser Digit2:.1 Enter:.1 ArrowUp+KeyW:4 \
  '=Object.assign(player,{s:finishLine-.1,v:42,pulse:.7,spin:.2,hic:2,hop:.1,nextHic:0,strawTime:1,guard:2});true' ArrowUp+KeyW:.6 \
  'assert=player.finish&&state==="playing"&&player.parked&&lineFilm.frames.some(f=>f[0].hic>0)' \
  'assert=!player.pulse&&!player.spin&&!player.hic&&!player.hop&&!player.strawTime&&!player.guard&&$("incoming").hidden&&$("pop").textContent==="FINISHED!"' \
- 'assert=resultGap(41.9151,41.5249,2)==="+0.40"&&winnerTitle({id:5})==="MO & JO WIN!"' \
+ 'assert=resultGap(41.9151,41.5249,2)==="+0.40 s"&&winnerTitle({id:5})==="MO & JO WIN!"' \
  '=Object.assign(player,{finish:41.5249});cars[1].finish=41.9151;true' 'assert=standings().includes("+0.40")'
 # The lap counter must not make the car next to you intangible.
 browser Digit2:.1 KeyG:.1 Enter:.1 ArrowUp+KeyW:3.1 \
@@ -54,7 +54,7 @@ browser 'assert=$("openPhones").disabled&&$("openPhones").textContent==="Play on
 # A straggler gets a tow while driving, then loses the extra speed at
 # fighting distance. The carrier never sees an instruction to chase itself.
 browser Digit4:.1 KeyG:.1 Enter:.14 ArrowUp+KeyW+KeyI+Numpad8:3.3 \
- '=countdown=0;botReady=Infinity;for(const p of cars){p.s=300+p.i*6;p.v=44;p.vx=p.x=0;p.safe=10};player.s=63;takeCap(cars[5]);lock=0;true' \
+ '=countdown=0;botReady=Infinity;for(const p of cars){p.s=300+p.i*6;p.v=44;p.vx=p.x=0;p.safe=10};player.s=63;holder=null;takeCap(cars[5]);true' \
  ArrowUp+KeyW+KeyI+Numpad8:1.55 \
  'assert=capTow(player)===1&&player.v>73&&$("ticker").textContent.includes("FIZZ TOW")&&holder===cars[5]' \
  'assert=huds.every(h=>[...h("capTable").querySelectorAll("span")].every(el=>el.scrollWidth<=el.clientWidth+1))' .work/tow \

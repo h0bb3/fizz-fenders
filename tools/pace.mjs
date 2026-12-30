@@ -47,7 +47,7 @@ for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
  }
  const hit=p.wall,touch=p.bump,slide=p.drift,prev=p.item,juice=p.boost,charge=p.pressure,spin=p.spin
  update(1/120)
- if(delay&&holder&&time>delay){
+ if(delay&&holder&&time>delay&&time+1e-8<chaseLength){
   const gap=holder.s-p.s
   if(gap<52&&!joined)joined=time-delay
   if(time>chaseLength-10&&gap>80)alone+=1/120
