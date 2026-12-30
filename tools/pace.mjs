@@ -1,0 +1,115 @@
+// Sweep held-key strategies against the same field without a GPU.
+// Physics, course samples and kart defs come from the game. The renderer and sound are stubs.
+import {readFileSync} from 'node:fs'
+import {runInThisContext} from 'node:vm'
+const source=name=>readFileSync((process.env.COURSE||'.')+'/'+name,'utf8')
+globalThis.window=globalThis
+runInThisContext(source('three.min.js'))
+const scenario=new Function('strategy','seed','heavy','trace',[
+ source('art.js').split('function group(')[0],
+ source('bay.js').split('function post(')[0],
+ `if(process.env.ZONE){zone=+process.env.ZONE;({frames,lengthM,diveIn,diveOut,jumpS}=plotCircuit(circuits[zone]))}`,
+ source('chase.js'),source('race.js'),
+ String.raw`
+const FIXED_SEED=true,launchParam=()=>seed
+const $=()=>({}),portraits=[],roster=Array(4).fill({name:""}),pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
+const noop=()=>{},cup=false,cupReset=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
+chase=!!process.env.CHASE
+if(process.env.ZONE){
+ laps=1;finishLine=lengthM
+ for(const [i,d] of drinkRacks.entries())d[0]=circuits[zone].drinks[i]
+}
+let score=0,finishTimer=0,hero=0,shake=0, held={}
+function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const input=(p,action)=>!!held[action]
+const fleet=Array.from({length:4},()=>[{rig:null},{rig:null}])
+for(let i=0;i<4;i++)cars.push({obj:{add:noop}})
+stockDrinks((s,x,item)=>drinks.push({s,x,item}))
+reset()
+countdown=0
+let wall=0,edge=0,impacts=0,near=0,n=0,lead=0,passes=0,rank=4,drifts=0,steps=0,dishes=0,arm=0,tonic=0,slip=0,peakX=0
+let log=[],routeS=-Infinity,closest=Infinity,scrub=0,pops=0,full=0,blocked=0,attacked=0
+for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
+ const p=player,s=p.s,k=track(s+9).k,curve=track(s).k
+ if(j%12===0){
+  held=strategy({frame:j,player,time,k,curve,lap:mod(s,lengthM),cars,rand:random})
+  if(trace&&time<trace)log.push([time.toFixed(1),Math.round(s),Math.round(p.v),p.x.toFixed(2),p.vx.toFixed(1),Math.round(curve*1000),p.pressure.toFixed(2),p.wall?'rail':p.surf?'surf':p.boost?'pop':'-',held.left?'L':held.right?'R':'-',held.drift?'D':'-'].join('\t'))
+ }
+ const hit=p.wall,touch=p.bump,slide=p.drift,prev=p.item,juice=p.boost,charge=p.pressure,spin=p.spin
+ update(1/120)
+ if(p.wall>hit&&!hit)wall++
+ if(!p.drift&&slide&&charge>=.38){
+  pops++
+  if(charge>=.99)full++
+ }
+ if(p.scrape)scrub++
+ if(!spin&&p.spin)attacked++
+ if(p.blocked)blocked=p.blocked
+ if(abs(p.x)>6.95)edge++
+ if(p.bump>touch)impacts++
+ if(cars.some(c=>c.i&&abs(c.s-p.s)<30))near++
+ if(!slide&&p.drift)drifts++
+ if(!prev&&p.item)dishes++
+ if(p.v>55)tonic++
+ if(p.surf)slip++
+ if(p.drift)arm++
+ if(rankOf(player)!==rank)passes++
+ rank=rankOf(player)
+ if(rank===1)lead++
+ steps++
+}
+const margin=player.finish&&rank===1?Math.min(...cars.slice(1).map(o=>finishLine-o.s)):55*(sortedCars()[0].finish-player.finish)
+return {links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
+`].join('\n'))
+
+const strategies={
+ link:({time,k})=>({up:true,left:k<-.004,right:k>.004,drift:true}),
+ flow:({time,k})=>({up:true,left:k<-.004,right:k>.004,drift:true,fire:time%2<.15}),
+ toss:({time})=>({up:true,left:time%1.6<.8,right:time%1.6>=.8,drift:true,fire:time%2<.15}),
+ noDrink:({time,k})=>({up:true,left:k<-.008,right:k>.008,drift:time%2.1<1.6}),
+ tap:({time,k})=>({up:true,left:k<-.007&&time%1.5<.45,right:k>.007&&time%1.5<.45,fire:time%2<.1}),
+ hold:({time,k})=>({up:true,left:k<-.007&&time%2<1.4,right:k>.007&&time%2<1.4,drift:time%2<1.4,fire:time%2.8<.1}),
+ judge:({time,k})=>({up:true,left:k<-.007&&time%1.7<1.1,right:k>.007&&time%1.7<1.1,drift:time%3.4<1.1,fire:time%3.2<.1}),
+ coast:()=>({up:true}),
+ nudge:({time,k})=>({up:true,left:k<-.008&&time%1<.3,right:k>.008&&time%1<.3}),
+ drinks:({frame})=>({up:true,fire:!(frame%120)}),
+ lean:({time})=>({up:true,right:true,drift:time%2<1.6}),
+ spam:({time})=>({up:true,right:true,drift:time%1.7<1.5,fire:time%1<.15}),
+ rhythm:({time,k})=>({up:true,left:k<0,right:k>=0,drift:time%2.1<1.55,fire:time%1.9<.15}),
+ line:({player:p,k,time})=>{
+  const dir=Math.sign(k),delta=clampLane(k*320)-p.x-p.vx*.12
+  const charge=p.v>18&&Math.abs(k)>.006&&p.pressure<1&&(!p.drift||dir===p.drift)
+  const steer=p.drift?Math.sign(delta+dir*1.5):charge?dir:(Math.abs(delta)>1?Math.sign(delta):0)
+  return {up:true,left:steer<0,right:steer>0,drift:charge,fire:!!p.item&&!p.boost}
+ },
+ novice:({time,k})=>({up:true,left:k<-.009&&time%2<1,right:k>.008&&time%2<1,drift:time%2<1,fire:time%3<.3}),
+ tour:({time,k,player:p})=>({up:true,left:k<-.007&&p.x>-3,right:k>.007&&p.x<3,drift:time%2.1<1.38,fire:time%3.1<.1}),
+ test:({time})=>({up:true,right:time>=2&&time<3.6,left:time>=4.5&&time<5.4,drift:time>=2&&time<3.6,fire:time>3.6&&time<3.72})
+}
+function clampLane(x){return Math.max(-4.2,Math.min(4.2,x))}
+if(process.argv[2]){
+ const row=scenario(strategies[process.argv[2]],9,0,+process.argv[3]||8)
+ console.log('time\ts\tm/s\tx\tvx\tcurve\tcharge\tstate\tturn\tslide')
+ console.log(row.log.join('\n'))
+}else{
+ const samples=+process.env.RUNS||5
+ for(let heavy of [0,1]){
+  console.log(heavy?'Chunk GT':'Pop Rocket')
+  const rows={}
+  for(const [name,fn] of Object.entries(strategies)){
+   if(process.env.ONLY&&!process.env.ONLY.split(',').includes(name))continue
+   const row={}
+   for(let i=0;i<samples;i++){
+    const result=scenario(fn,i*153+34,heavy,false)
+    for(let [k,v] of Object.entries(result))if(k!=='log')row[k]=(row[k]||0)+v/samples
+   }
+   for(let k in row)row[k]=+row[k].toFixed(1)
+   rows[name]=row
+  }
+  for(let [name,v] of Object.entries(rows)){
+   if(process.env.CHASE)console.log(name.padEnd(7),v.win+'% win', v.kept+'s held',v.leader+'s winner',v.grabs+' grabs',v.changes+' changes')
+   else if(process.env.MARGIN)console.log(name.padEnd(7),v.links+' links',v.seconds+' s',v.win+'%',v.margin+' m',v.near+'% near',v.pops+' pops',v.full+' full',v.scrub+'% rail',v.warned+' warning',v.attacked+' spun',v.blocked+' blocked')
+   else console.log(name.padEnd(7),v.seconds+'s',v.win+'% win', v.near+'% near', v.edge+'% edge',v.wall+' hits',v.dishes+' cans',v.fast+'% >55')
+  }
+ }
+}

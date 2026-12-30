@@ -1,0 +1,84 @@
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _accumulator = 0;
+  _stepPressed.clear();               // the key that started the round is not its first move
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  const isBest = !trial && !chase && !cup && seats===1 && won && (best === null || score < best);
+  if (isBest) { best = score; winRecords[zone]=best; if(!FIXED_SEED)saved.set(recordKey('best',zone), best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : !cup&&!chase&&!trial&&seats===1&&best ? 'Best win · '+formatScore(best) : '';
+  show(won ? 'won' : 'over');
+}
+
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120;
+let _last;
+let _accumulator = 0;
+
+function frame(timestamp) {
+  const now=Number.isFinite(timestamp)?timestamp:performance.now();
+  const dt = Math.min(Math.max(0,(now-(_last??now))/1000), .1);_last=now;       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && (wasPressed('leave')||wasPressed('pause'))) {
+    show('title'); reset()
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    // Gas, brake and steering held on the same frame as Enter belong to
+    // the start. Don't switch the driver's selection underneath them.
+    const starting=_pressed.has('Enter')||wasPressed('restart');
+    const kept=[..._pressed].some(code => !(starting&&bindings.some(keys=>keys.includes(code))) && screenInput(code));
+    if (starting || wasClicked(0) || (!kept && state==='title' && wasPressed('action'))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if(wasPressed('leave')) {show('title'); reset()} else if(wasPressed('restart')) startRound()
+  } else if(wasPressed('restart')) { startRound() } else if (wasPressed('pause')) {
+    show('paused');
+  }
+  if (state === 'playing') {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator + 1e-9 >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _accumulator -= STEP;
+    }
+  }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (!reviewFinish(dt)) renderRace();
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+$('go').onclick=()=>{_unlockSound(); startRound(); $('go').blur()}
+async function boot(){await Promise.all([document.fonts.load("40px Lilita"),document.fonts.load("40px Barlow")]);build();
+if (typeof resized === 'function') resized();
+reset();
+connectPads();renderer.setAnimationLoop(frame);}
+boot()

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fizz Fenders</title>
+<meta name="description" content="Shake your soda and surf the wake at Splashcap Bay">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="three.min.js"></script>
+</head>
+<body>
+<div id="hud">
+ <div id="leftHUD"><div id="place"></div><div id="lap"></div><span id="score"></span></div>
+ <canvas id="wind"></canvas>
+ <div id="incoming" hidden><span></span><i></i><label></label></div>
+ <div id="heatName" hidden></div><div id="ticker" hidden><strong></strong><span></span><i></i></div>
+ <div id="pocket"></div><div id="range"></div><div id="mirror">LOOKING BACK</div><div id="pop"></div>
+ <canvas id="map" width="420" height="350"></canvas>
+ <div id="speed"></div><div id="charge"></div>
+</div>
+<div id="board" hidden></div>
+<div id="title" class="screen show">
+ <div id="menu">
+ <h1 aria-label="Fizz Fenders"><i></i><i></i><i></i>
+ <span data-name="FIZZ">FIZZ</span><span data-name="FENDERS">FENDERS</span></h1>
+ <div id="course"><b></b> SPLASHCAP BAY &nbsp; / &nbsp; 2 LAPS <b></b></div>
+ <div id="pick"></div>
+ <button id="go"><kbd>ENTER</kbd> RACE <em>❯❯</em></button>
+ </div>
+ <div id="chaseInfo" hidden>Surf gold fizz or use pink to steal the cap.<br>Hold it longest in 45 seconds to win.</div>
+ <div id="cupInfo" hidden>Splashcap Bay &nbsp; · &nbsp; Boilworks &nbsp; · &nbsp; Moonjuice Marina<br>One lap each. Most points wins.</div>
+ <button id="prix"></button><button id="chase"></button><button id="trial"></button><button id="party"></button>
+ <div id="garage"></div>
+ <div id="join" hidden><img id="qr" hidden alt="Join on LAN"><div>JOIN ON YOUR PHONE<div id="joinURL"></div><div id="peers"><b>1</b><b>2</b><b>3</b><b>4</b></div></div></div>
+ <div id="guide">
+ <div><kbd>↑</kbd> Gas</div>
+ <div><kbd>←</kbd><kbd>→</kbd> Steer</div>
+ <div><kbd>↓</kbd> Brake</div>
+ <div><kbd>SPACE</kbd> Drift <small>Release to boost</small></div>
+ <div><kbd>X</kbd> Drink</div>
+ <div><kbd>C</kbd> Rear</div>
+ <div><kbd>R</kbd> Restart</div>
+ <div><kbd>ESC</kbd> Pause</div>
+ </div>
+</div>
+<div id="paused" class="screen panel"><div>
+<h2>PAUSED</h2><p>ESC &nbsp; Resume &nbsp; • &nbsp; Q &nbsp; Garage</p><p>M &nbsp; Sound &nbsp; • &nbsp; R &nbsp; Restart &nbsp; • &nbsp; / &nbsp; Tips</p>
+</div></div>
+<div id="over" class="screen panel"><div>
+ <h2 id="over-title"></h2>
+ <div id="over-detail"></div>
+ <p id="over-best" class="key"></p>
+ <p id="rematch"><kbd>ENTER</kbd> Race again &nbsp; &nbsp; <kbd>Q</kbd> Garage</p>
+</div></div>
+<div id="help" class="screen panel"><div>
+<h2>PIT TIPS</h2>
+<p id="chaseTips" hidden>Cap Chase • Bump, surf gold or use pink to steal. A 50 m lead over the holder also wins the cap.</p>
+<p>Steer into a bend and hold SPACE. Release at cyan or gold for a pop.</p>
+<p>In S-bends keep drift held and switch steering when prompted to link boosts.</p>
+<p>Follow a sparkling wake to steal speed. Steer through the gold tab in the air.</p>
+<p>In races, pop a drift just before a pink attack to block it.</p>
+<p>X uses your drink. Pink hits the faces shown in range. Blue fires twin jets.</p>
+<p>Hold C to look behind. In split screen, use C / F / Y / Num 1.</p>
+<p>R restarts &nbsp; • &nbsp; M toggles sound &nbsp; • &nbsp; ESC pauses</p>
+<p>Press any key to close</p>
+</div></div>
+<div id="review" hidden>
+ <header><span>FINISH CAM</span><strong id="rate"></strong><i id="atLine"></i></header>
+ <footer><span id="filmResult"></span><span>Release to return</span><i id="elapsed"></i></footer>
+</div>
+<span id="best" hidden></span>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="bay.js"></script>
+<script src="landmarks.js"></script>
+<script src="garage.js"></script>
+<script src="party.js"></script>
+<script src="trial.js"></script>
+<script src="chase.js"></script>
+<script src="cup.js"></script>
+<script src="race.js"></script>
+<script src="spray.js"></script>
+<script src="view.js"></script>
+<script src="finish.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
