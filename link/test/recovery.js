@@ -125,6 +125,9 @@ try{
     await pad.touchscreen.tap(x+width/2,y+height/2)
   }
   await pad.locator('#start').tap()
+  await tv.waitForFunction(()=>reel.act==='shut')
+  await pad.waitForTimeout(100)
+  await pad.locator('#start').tap()
   await strayTap('Skip')
   await pad.getByText('Skip',{exact:true}).tap()
   await strayTap('Pause')

@@ -121,11 +121,15 @@ function menu(enabled) {
 }
 function tap(id,fn) {
   const button = $(id)
-  let pressed
-  button.onpointerdown = e => { if (!button.disabled && e.button === 0) pressed = e.pointerId }
+  let pressed,action
+  button.onpointerdown = e => {
+    if (button.disabled || e.button !== 0) return
+    pressed = e.pointerId
+    action = button.dataset.action
+  }
   button.onpointercancel = () => { pressed = undefined }
   button.onpointerup = e => {
-    if (e.pointerId === pressed && !button.disabled && e.button === 0) fn()
+    if (e.pointerId === pressed && action === button.dataset.action && !button.disabled && e.button === 0) fn()
     pressed = undefined
   }
   button.onclick = e => { if (e.detail === 0) fn() } // keyboard or assistive activation

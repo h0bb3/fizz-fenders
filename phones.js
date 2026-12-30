@@ -116,6 +116,9 @@ function acceptPhone(pad){
 function phoneAction({pad,action,phase}){
  const i=phones.findIndex(entry=>entry?.pad===pad)
  if(graphicsLost || i<0 || !fresh(pad) || phase!==phaseName())return
+ // The iris still shows the old menu. A second Race or Next tap there
+ // would call startRound again and skip the upcoming card.
+ if(phase!=='playing' && reelBusy())return
  const entry=phones[i],leader=i===leaderSeat(), now=performance.now()
  if(entry.action===action&&now-entry.actionAt<70)return
  entry.action=action
@@ -207,6 +210,10 @@ function phoneScreen(next,previous){
  }else if(next==='playing'){
   for(const entry of phones)if(entry)entry.until=null
   room.lock()
+  // startRound raises the card just after show('playing'). Publish its
+  // actual button once, without flashing Pause before Skip.
+  queueMicrotask(publishPhones)
+  return
  }
  publishPhones()
 }
