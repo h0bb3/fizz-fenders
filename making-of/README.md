@@ -250,6 +250,9 @@ Who does what, from 17:40 on 30 December:
 | 18:52 | The lead builder's first big package is on main, fourteen commits in forty minutes: seven drinks (Cap Quake, Straw Jets, Hic-Hop, Rewind Root, Bendy Straw, Still Soda, Flip Top), six karts on the road, a third kart (the light Seltzer Dart), three pressure classes with their own records. |
 | 18:53 | The reviewer's second look at the phone layer: the fixes hold, one major left (a short loss of the meeting point could still end a race that no longer needed it), fixed within the hour. |
 | 19:02 | **First critique round.** Three critics, three model families (Claude Opus 5.6, Gemini 4 Neon, GPT-6.3 Astra), each alone with a frozen copy of the game and [the brief](critics/brief.md): 45 minutes, every mode, every kart, every drink, two clips. The number that counts: "do you want one more race?" |
+| 19:09 | The reviewer's third look at the phone layer: no critical or major finding open. Two edge cases are left on purpose. Nobody has yet held a real phone. |
+| 19:12 | Highpour Falls, second layout. The builder's own simulated beginner hit the rail seven times a lap in the bowl; widening the road did not help. "The real cause was that the course turned right all the way round: a driver who steers in bursts is carried to the outside of every bend and nothing brings them back." Now the climb turns left, the ring turns right once, and the road comes back under the gap, through the falling stream it just flew over. Beginner's rail hits: 0. |
+| 19:14 | The drivers act the drinks: a hiccup throws the head off the shoulders, Rewind Root leaves the arms and legs behind, Still Soda freezes the driver mid-gesture in sepia, "and whoever lands a hit laughs over the shoulder for about a second". |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -258,6 +261,10 @@ Who does what, from 17:40 on 30 December:
 ![Four players, four views, the new cast](media/build/ink-four.jpg)
 
 ![The podium: the winner bows, the last one sulks](media/build/podium.jpg)
+
+![The drinks, acted: Hic-Hop, Rewind Root, Bendy Straw (thrown and caught), Still Soda, and the podium for six](media/build/drinks-acted.jpg)
+
+![Highpour Falls, second layout: the road dives through the stream it flew over](media/build/highpour-falls-ahead.jpg)
 
 ![Highpour Falls from above: the tower, the glass it keeps filling, the bowl round it](media/build/highpour-overview.jpg)
 
