@@ -31,3 +31,14 @@ browser Digit4:.1 KeyG:.1 Enter:.13 ArrowUp+KeyW+KeyI+Numpad8:4.15 \
  'assert=huds.every(h=>h("capTable").children.length===7&&h("capTable").children[1].style.order==="1"&&h("capTable").children[2].classList.contains("carrier")&&h("leftHUD").hidden)' \
  'assert=!huds[0]("rivals").children[1].hidden&&huds[0]("rivals").children[1].innerText==="P2"&&huds[1]("rivals").children[1].hidden' \
  'assert=huds[1]("ticker").textContent.includes("YOUR CAP")&&huds[0]("ticker").textContent.includes("STEAL")'
+# Force a hit on either side of Highpour just as the kart leaves the lip.
+# The wings absorb the rebound, but a deliberate cut still crosses lanes.
+browser Tab:.1 :.1 Tab:.1 :.1 Tab:.1 KeyT:.1 Enter:.12 ArrowUp:3 \
+ 'assert=zone===3&&trial' \
+ '=function atLip(side){reset();countdown=0;Object.assign(player,{s:jumpS-.6,x:side*(limit-.01),v:45,vx:side*8});return true}atLip(1)' ArrowUp:.083 \
+ 'assert=player.air&&player.wall&&!player.scrape&&Math.abs(player.vx)<.1&&player.x>7.5' \
+ ArrowUp:2.5 'assert=!player.air&&player.s>jumpS+circuits[zone].gap[1]' \
+ '=atLip(-1)' ArrowUp:.083 'assert=player.air&&player.wall&&!player.scrape&&Math.abs(player.vx)<.1&&player.x< -7.5' \
+ ArrowUp+ArrowRight:.42 'assert=player.x> -5&&!player.wall' \
+ '=atLip(-1);player.s=jumpS-4;true' ArrowUp:.083 ArrowUp+ArrowRight:.167 \
+ 'assert=player.air&&!player.wall&&player.vx>8&&player.x> -6'

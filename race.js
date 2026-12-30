@@ -314,6 +314,11 @@ function tickCar(p,dt){
   if(p.human){noise(.49,.27,970);sound(191,.32,'sine',69,.11)}
  }
  if(p.s>p.highest&&mod(old,lengthM)<jumpS&&mod(p.s,lengthM)>=jumpS&&(gap||p.v>21)){
+  // Wings absorb a recent rail kick at takeoff. Steering off the rail
+  // cancels the bumper in human(), so the driver keeps a deliberate cut.
+  if(controlled(p)&&p.wall&&!p.spin&&p.vx*p.side<0&&p.turn*p.side>=-.05){
+   p.vx=0;p.scrape=0
+  }
   p.air=glideSeconds();popBoost(p,.54);cue('jump',p,p.air)
   if(p.human){p.noticeTime=0;noise(.22,.14,3400)}
  }
