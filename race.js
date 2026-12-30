@@ -61,7 +61,7 @@ function reset(){
   const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
   Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7,-13,-15][i]:i<4?-9:-15,x:seats===1?[0,-4,1,5.2,-4.75,4.7][i]:[-2.08,2.08,-6.27,6.27,-3.9,3.9][i],
-   notice:'',noticeTime:0,finish:0,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
+   notice:'',noticeTime:0,finish:0,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,railTime:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
    strips:[],contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
   resetDrinks(p)
@@ -152,7 +152,7 @@ function human(p,t,dt){
  }
  const drive=(p.jet?74:p.boost?65:p.surf?57:p.vehicle.speed)*raceClass().pace
  const gravity=clamp(-t.f.y*9.5,-4.5,5)
- let top=(drive+gravity)*(1-.32*p.grind)
+ let top=(drive+gravity)*(1-(.39+.12*clamp(p.turn*p.x))*p.grind)
  if(chase)top=chaseSpeed(p,top)
  if(brake){p.v=max(0,p.v-dt*47);p.boost=p.jet=p.surf=0}
  else if(gas||p.boost||p.surf){
@@ -178,8 +178,13 @@ function human(p,t,dt){
  const response=p.drift?(p.counter?10:6.7):grip
  p.vx=ease(p.vx,lateral,dt*response)
  // Leaning on a rail builds friction. Steering back into clear road unloads it.
- const riding=abs(p.x)>7.18&&p.x*(effort-push)>0&&!p.air&&p.v>7
- p.grind=clamp(p.grind+dt*(riding?(p.turn*p.x>1?1.35:.31):-2.7))
+ // Remember repeated contact while the bumper springs back. A single
+ // glancing blow stays inside the grace period. Steering away clears it.
+ const loaded=p.x*(effort-push)>0
+ const riding=!p.air&&p.v>7&&abs(p.x)>6.86&&(p.wall||abs(p.x)>7.34)&&loaded
+ const relief=p.turn*p.x<-.8||p.air?3.5:abs(p.x)<6.3?2:.6
+ p.railTime=clamp(p.railTime+dt*(riding?1:-relief),0,1.22)
+ p.grind=clamp((p.railTime-.43)/.79)
  if(p.grind>.38&&!p.scrape)p.pressure=max(0,p.pressure-1.6*dt)
 }
 function hitWall(p){
@@ -240,7 +245,7 @@ function cpu(p,t,dt){
  if(p.drift&&oldDrift!==p.drift)cue(oldDrift?'swing':'drift',p)
  if(p.pressure>=.38&&oldPressure<.38)cue('tell',p,1)
  if(p.pressure>=.99&&oldPressure<.99)cue('tell',p,2)
- const recover=clamp(gap*(gap<0?.14:.24),-10,[11,13,12,10,9,10][p.i])
+ const recover=clamp(gap*(gap<0?.14:.24),skill<0?-5.25:-7,[11,13,12,10,9,10][p.i])
  // The long race has a faster second gear when running well behind.
  const catchUp=laps===2&&!chase?clamp((gap-32)*.13,0,3.8):0
  const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp-abs(t.k)*(75-16*skill)+skill*3.6

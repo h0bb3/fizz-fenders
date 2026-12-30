@@ -47,5 +47,5 @@ nice -n 19 env ROOT="$site" HZ=12 node tools/drive.mjs \
  };true' \
  'assert=phoneSnapshot().track==="All "+cupIds.length' \
  '=heat=cupIds.length-2;show("won");true' 'assert=phoneSnapshot().next==="Next heat"' Enter:.1 'assert=zone===circuits.length-1&&cupIds[heat]===zone' \
- ArrowUp:32 'assert=state!=="playing"&&$("rematch").textContent.includes("New cup")&&phoneSnapshot().next==="New cup"' \
+ ArrowUp:42 'assert=state!=="playing"&&$("rematch").textContent.includes("New cup")&&phoneSnapshot().next==="New cup"' \
  Enter:.1 'assert=heat===0&&zone===0&&totals.every(n=>n===0)'

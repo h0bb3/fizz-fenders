@@ -9,15 +9,15 @@ for file in *.js *.css *.ttf index.html pad; do ln -sfn "../../../$file" .work/m
 GAME=fizz-fenders/ ROOT=.work/mount browser 'assert=state==="title"' Enter:.1 ArrowUp:4.0 \
  'assert=player.item===1' ArrowUp+ArrowRight+Space:1.55 'assert=player.pressure===1' \
  ArrowUp+KeyX:.25 'assert=player.boost>0&&player.pulse>0&&cars.filter(c=>c.threat?.from===player).length===1&&!cars.some(c=>c.spin)' ArrowUp:.83 'assert=player.hitCount===1&&cars.filter(c=>c.spin).length===1' \
- Escape:.1 'assert=state==="paused"' :.1 Escape:.1 ArrowUp:53 \
+ Escape:.1 'assert=state==="paused"' :.1 Escape:.1 ArrowUp:70 \
  'assert=player.finish>0&&player.lap===2' Enter:.1 'assert=time===0&&countdown>0' \
  ArrowUp:2.5 ArrowDown:1 'assert=player.v===0' KeyR:.12 'assert=countdown>1.5'
-browser KeyT:.12 Enter:.1 ArrowUp:29 'assert=bottle.time<28&&state==="won"' \
+browser KeyT:.12 Enter:.1 ArrowUp:40 'assert=bottle.time<37&&state==="won"' \
  Enter:.1 :2.35 ArrowUp:3.85 'assert=ghost.visible&&ghostS>player.s'
 browser Digit4:.1 Enter:.14 ArrowUp+KeyW+KeyI+Numpad8:4.15 \
  'assert=views===4&&cars.every(c=>c.v>25)&&cars[2].item===2' \
  ArrowUp+KeyW+KeyI+Numpad8+KeyO+KeyF+Numpad1:.18 'assert=cars[2].jet>.78&&lookingBack(cars[1])&&lookingBack(cars[3])' \
- ArrowUp+KeyW+KeyI+Numpad8:52 'assert=cars.length===6&&cars.slice(0,4).every(c=>c.finish)&&state===(sortedCars()[0].human?"won":"over")'
+ ArrowUp+KeyW+KeyI+Numpad8:69 'assert=cars.length===6&&cars.slice(0,4).every(c=>c.finish)&&state===(sortedCars()[0].human?"won":"over")'
 # Real touch, gauges, disconnects and mixed seats use the same local game
 # server in tools/sofa.sh. Keep this regression suite usable with no installs.
 browser '=window.buttons=[];Object.defineProperty(navigator,"getGamepads",{value:()=>[{index:0,connected:true,mapping:"standard",buttons,axes:[0]}]});true' \
@@ -38,16 +38,16 @@ extra=()
 for ((i=3;i<count;i++)); do
  extra+=(Enter:.1 ArrowUp:45 "assert=zone===cupIds[$i]&&heat===$i&&totals.reduce((a,b)=>a+b)===$((28*(i+1)))&&state!=='playing'")
 done
-browser KeyP:.1 Enter:.1 ArrowUp:31 'assert=cup&&heat===0&&laps===1&&totals.reduce((a,b)=>a+b)===28' \
+browser KeyP:.1 Enter:.1 ArrowUp:42 'assert=cup&&heat===0&&laps===1&&totals.reduce((a,b)=>a+b)===28' \
  Enter:.1 ArrowUp:4 'assert=zone===cupIds[1]&&player.item===1' KeyR:.12 'assert=heat===1&&totals.reduce((a,b)=>a+b)===28' \
- ArrowUp:32 Enter:.1 ArrowUp:31 'assert=zone===cupIds[2]&&totals.reduce((a,b)=>a+b)===84&&state!=="playing"&&best===null' \
+ ArrowUp:42 Enter:.1 ArrowUp:42 'assert=zone===cupIds[2]&&totals.reduce((a,b)=>a+b)===84&&state!=="playing"&&best===null' \
  "${extra[@]}" Enter:.1 'assert=cup&&zone===0&&totals.every(n=>n===0)' Escape:.1 KeyQ:.1 KeyP:.1 'assert=!cup&&laps===2'
 # Keep two distinct local records across a real reload. The test profile
 # is private to this process and removed after Chromium closes.
-HASH=#local browser KeyT:.12 Tab:.12 Enter:.13 ArrowUp:31 'assert=!FIXED_SEED&&bottle&&bottle.splits.length===2' \
+HASH=#local browser KeyT:.12 Tab:.12 Enter:.13 ArrowUp:42 'assert=!FIXED_SEED&&bottle&&bottle.splits.length===2' \
  KeyQ:.1 KeyZ:.1 'assert=classId===2&&!bottle' :.1 KeyZ:.1 'assert=classId===0&&!bottle' :.1 KeyZ:.1 'assert=classId===1&&bottle?.id===player.id' \
- Tab:.1 Enter:.1 ArrowUp:30 'assert=bottle!==bottles[1]&&bottle===bottles[2]' reload \
- 'assert=bottles[0]===null&&bottles[1]?.time>20&&bottles[2]?.time<29' KeyT:.12 Tab:.12 :.12 Tab:.12 \
+ Tab:.1 Enter:.1 ArrowUp:42 'assert=bottle!==bottles[1]&&bottle===bottles[2]' reload \
+ 'assert=bottles[0]===null&&bottles[1]?.time>20&&bottles[2]?.time<37' KeyT:.12 Tab:.12 :.12 Tab:.12 \
  Enter:.12 :2.35 ArrowUp:9.46 'assert=ghost.visible&&ghostS>player.s&&splitTimes.length===1'
 # A held first start, a wrong-way slide and a countersteer. A successful
 # release retires the first-bend tip for this seat.
