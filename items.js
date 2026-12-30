@@ -212,7 +212,8 @@ function strike(o){
   o.contact=null
   impact='BACK YOU GO!'
  }else if(id===5){
-  p.strawTime=.96;p.strawPop=0;o.drag=.88
+  // The timer of the warning has just run out and let go of the rival. Hold on for the pull.
+  p.straw=o;p.strawTime=.96;p.strawPop=0;o.drag=.88
   popBoost(p,1.02)
   impact='PULLED!'
  }else if(id===6){

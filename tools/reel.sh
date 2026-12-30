@@ -32,3 +32,17 @@ browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :1.5 \
 browser KeyP:.1 Enter:.1 KeyM:.1 '=heat=circuits.length-1;switchCircuit(heat);true' ArrowUp:2 "=$line" :1.5 \
  'assert=playing[0].line.act==="lift"&&prize.visible&&prize.scale.x===.91' .work/champion
 HASH='#seed=5&podium=0' browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :1.5 'assert=state==="over"&&!raised&&cars[hero].obj.visible'
+# The drivers act the drinks, victim and culprit, by the same rules that hit them. Hold a hiccup,
+# a pull and a freeze long enough to be seen, and keep hold of the straw while it pulls.
+nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 \
+ '=const victim=cars[1],plays=p=>acting(p,false,false,0,{...p.kart.pilot});function serve(id){
+ reset();countdown=0;botReady=Infinity;for(const p of cars){p.s=40-p.i*15;p.x=p.vx=0;p.v=44;p.safe=p.i>1?10:0}
+ player.s=72;victim.s=89;player.item=id;return true};serve(3)' ArrowUp+KeyW+KeyX:.1 ArrowUp+KeyW:1.2 \
+ 'assert=plays(victim).hiccups&&plays(player).gloat' ArrowUp+KeyW:1 'assert=victim.hiccups>1&&!plays(player).gloat' \
+ '=serve(4)' ArrowUp+KeyW+KeyX:1.17 ArrowUp+KeyW:.1 'assert=victim.rewind&&plays(victim).yank===1' \
+ ArrowUp+KeyW:.3 'assert=!victim.rewind&&plays(victim).yank===1' ArrowUp+KeyW:.6 'assert=!plays(victim).yank' \
+ '=serve(5)' ArrowUp+KeyW+KeyX:.2 'assert=plays(player).rope&&!plays(victim).yank' \
+ ArrowUp+KeyW:1.2 'assert=player.straw===victim&&plays(victim).yank===.65&&plays(player).rope' \
+ 'assert=player.fx.straw.tube.geometry.attributes.position.array.every(Number.isFinite)' \
+ ArrowUp+KeyW:1 'assert=!plays(player).rope&&!plays(victim).yank' \
+ '=serve(6)' ArrowUp+KeyW+KeyX:1.25 'assert=victim.stuck&&plays(victim).still&&!plays(player).still' ArrowUp+KeyW:.7 'assert=!plays(victim).still'

@@ -8,7 +8,7 @@
 //   drift -1|0|1, pressure 0..1, boost bool, pop 0..1 (the kick just after a release), hit 0..1
 //   (progress of a spin, 0 = none), air 0..1, under 0..1, back bool, bump 0..1}
 // Drinks (all optional): {hiccups bool, hic 0..1 (one jolt, 0 = between two), yank 0..1 (dragged
-//   backwards), rope 0..1 (holding on to somebody else), still bool (stopped in time), gloat 0..1}
+//   backwards), rope -1|0|1 (which hand holds on to somebody else), still bool (stopped in time), gloat 0..1}
 // Out of the kart: {act:'bow'|'lift'|'clap'|'wave'|'wait'|'sulk', look -1..1 (which way the winner is, + to the driver's left)}
 //
 // One draw call for the driver, one for its ink line. Every rigid part follows a matrix in `bones`.
@@ -446,10 +446,10 @@ function make(index) {
 
   // ---- the animation
   const rnd = index * 1.7
-  const g = { steer:0, speed:0, drift:0, press:0, boost:0, pop:0, hit:0, air:0, under:0, back:0, win:0, lose:0, bump:0, side:1, peek:0, hics:0, jolt:0, yank:0, rope:0, still:0, gloat:0, freeL:0, freeR:0 }
+  const g = { steer:0, speed:0, drift:0, press:0, boost:0, pop:0, hit:0, air:0, under:0, back:0, win:0, lose:0, bump:0, side:1, peek:0, hics:0, jolt:0, yank:0, rope:0, hand:1, still:0, gloat:0, freeL:0, freeR:0 }
   const spr = () => ({ x:0, v:0 }), lean = spr(), tilt = spr(), stretch = spr(), back = spr(), swX = spr(), swZ = spr(), swY = spr(), hatY = spr(), yaw = spr(), pull = spr(), bow = spr()
   const step = (q, to, k, d, dt) => { q.v += ((to - q.x) * k - q.v * d) * dt; q.x += q.v * dt }
-  let t = rnd, beat = rnd, show = 0, stopped = 0, hicBefore = 0, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0
+  let t = rnd, beat = rnd, show = 0, stopped = 0, hicBefore = 0, joltFor = 0, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0
   const E = new T.Euler(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), P = V(), Sc = V(), tmp = new T.Matrix4()
   const bones = uniforms.bones.value, curves = uniforms.curves.value, bend = uniforms.bend.value
   const mat = (i, parent, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { const m = bones[i].compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), Sc.set(sx, sy, sz)); if (parent) m.premultiply(parent); return m }
@@ -465,8 +465,8 @@ function make(index) {
     if (hit > 0 && !hitBefore) { stretch.v -= 13; hatY.v += 9; tilt.v += 9; spin = 0 } hitBefore = hit
     if (pop > 0 && !popBefore) { stretch.v += 10.5; swZ.v += 9; pull.v += 3 } popBefore = pop
     // What the drinks do. A hiccup throws the hat, a rewind drags the body out behind the kart.
-    const hic = st.hic ?? 0; if (hic > 0 && !hicBefore) { stretch.v += 12; hatY.v += 15; tilt.v += 5 * sign(sin(t * 9)) } hicBefore = hic
-    on('hics', st.hiccups ? 1 : 0, 9); on('jolt', hic > 0 && hic < .55 ? 1 : 0, 34); on('yank', st.yank ?? 0, 20); on('rope', st.rope ?? 0, 13); on('gloat', st.gloat ?? 0, 11)
+    const hic = st.hic ?? 0; if (hic > 0 && !hicBefore) { stretch.v += 12; hatY.v += 15; tilt.v += 5 * sign(sin(t * 9)); joltFor = .24 } hicBefore = hic; joltFor -= dt
+    on('hics', st.hiccups ? 1 : 0, 9); on('jolt', joltFor > 0 ? 1 : 0, 34); on('yank', st.yank ?? 0, 20); on('rope', st.rope ? 1 : 0, 13); if (st.rope) g.hand = st.rope; on('gloat', st.gloat ?? 0, 11)
     if (st.still && !g.still) { hatY.v += 13; stretch.v += 6 } on('still', st.still ? 1 : 0, 45)
     const land = airBefore && !(st.air > .02); if (land) { stretch.v -= 8; hatY.v += 3.5; swY.v -= 4 } airBefore = st.air > .02
     if ((st.bump ?? 0) > .02 && g.bump < .3) { stretch.v -= 40 * dt; tilt.v += 60 * dt * sign(sin(t * 50)) }
@@ -486,7 +486,7 @@ function make(index) {
     step(swY, -.42 * g.lose + .10 * g.under - .10 * g.boost, 80, 7, dt); step(hatY, g.air * .06, 130, 9, dt)
     t += dt; beat += dt * (g.under > .5 ? 1.1 : mode === 'win' || act === 'lift' ? 2.4 : act === 'clap' ? 1.7 : mode === 'lose' ? .7 : 2.0); spin += dt
     const free = act || g.still > .5 || g.hit > .4 || g.win > .5 || g.lose > .5 ? 1 : 0, out = g.drift > .4 && !free
-    on('freeL', free || g.gloat > .5 || (out && g.side > 0) || (g.back > .5 && g.side > 0 && !free) || 0 ? 1 : 0, 17); on('freeR', free || g.gloat > .5 || g.rope > .5 || g.hics > .5 && g.yank < .5 || (out && g.side < 0) || (g.back > .5 && g.side < 0) || (g.air > .5 && !out) ? 1 : 0, 17)
+    on('freeL', free || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand < 0 || (out && g.side > 0) || (g.back > .5 && g.side > 0 && !free) || 0 ? 1 : 0, 17); on('freeR', free || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand > 0 || g.hics > .5 && g.yank < .5 || (out && g.side < 0) || (g.back > .5 && g.side < 0) || (g.air > .5 && !out) ? 1 : 0, 17)
     first = false
   }
 
@@ -514,7 +514,7 @@ function make(index) {
     for (const [b, x, k] of heads) {
       const ph = hop * (k ? -1 : 1), neck = at(torso, x * .55 / 1.0, .58, 0), up = .17 + max(0, stretch.x) * .42 + g.win * .05 + .025 * ph * idle
       const hs = clamp(1 + stretch.x * .55 - .045 * ph * idle + .06 * g.boost, .5, 1.5), hf = (1 / sqrt(hs)) * (1 + .07 * g.under)
-      let ry = yaw.x + .10 * sin(t * .9 + k * 2) * (1 - g.speed), rx = .07 * ph * idle + .10 * g.boost - .06 * g.speed - g.lose * .52 + .12 * g.air - .72 * dip - (sulk ? .10 : 0) + 1.55 * g.yank + .22 * g.jolt + g.gloat * (.30 + .13 * sin(t * 24)) - .12 * g.hics * (1 - g.jolt)
+      let ry = yaw.x + .10 * sin(t * .9 + k * 2) * (1 - g.speed), rx = .07 * ph * idle + .10 * g.boost - .06 * g.speed - g.lose * .52 + .12 * g.air - .72 * dip - (sulk ? .10 : 0) + 1.02 * g.yank + .22 * g.jolt + g.gloat * (.30 + .13 * sin(t * 24)) - .12 * g.hics * (1 - g.jolt)
       if (k) { ry = PI * .90 - yaw.x * .5 + .12 * sin(t * 1.3); rx = -.04 + .06 * ph * idle + g.lose * .4; if (act) { ry = -.22 + yaw.x + .06 * sin(t * 1.3); rx = .06 * ph * idle - .72 * clamp(dip * 1.3 - .3) } }
       if (g.hit > .02) ry += g.hit * sin(spin * 9 + k) * .5
       mat(b, null, neck.x + x * .52 - lean.x * .0, neck.y + up - (k ? .10 : 0) * 1, neck.z + .02 - g.lose * .16, rx, ry, (k ? -1 : 1) * 0 - tilt.x * .42 + dance * .20 * sin(beat * PI + k) + shake * .04, hf, hs, hf)
@@ -558,11 +558,12 @@ function make(index) {
       let fingers, palm
       if (!act && w > .3) {
         if (g.still > .4) { free.set(d * 1.24, 1.92 + .10 * d, -.12); fingers = V(d * .5, 1, 0) }
-        else if (g.hit > .3 || g.yank > .5) { /* as for a knock, or both on the wheel */ }
+        else if (g.hit > .3) { /* as for a knock */ }
+        else if (g.yank > .8) { free.set(d * (1.78 + .08 * sin(t * 29 + d)), 1.62 + .16 * sin(t * 33 + d * 1.7), -.62); fingers = V(d * .7, .5, -.75) } // left behind by the rest
+        else if (g.rope > .5 && d === g.hand) { free.set(d * .92, 1.62, -.16); fingers = V(d * .15, .9, -.55) }
         else if (g.gloat > .5 && d === -g.side) { free.set(d * 1.12, .66 + .34 * abs(sin(t * 12)), .10); fingers = V(d * .3, -.4, -1); palm = V(0, 1, 0) }
         else if (g.gloat > .5) { free.set(d * (1.22 + .06 * sin(t * 24)), 1.74 + .10 * sin(t * 24), .10); fingers = V(d * .9, .8, .3) }
-        else if (g.rope > .5 && d > 0) { free.set(1.22, 1.50, -.70); fingers = V(.2, 1, -.4) }
-        else if (g.hics > .5 && d > 0) { // a hand over the mouth, thrown off by every jolt
+        else if (g.hics > .5 && g.rope < .5 && d > 0) { // a hand over the mouth, thrown off by every jolt
           const q = A.surf(...unit(.10, -.50)); free.copy(at(Hm[0], q[0] * 1.1, q[1], q[2] * 1.16)); free.lerp(P.set(1.30, 1.62, -.10), g.jolt); fingers = V(mix(-.9, .8, g.jolt), .7, 0) }
       }
       if (act) {
@@ -642,7 +643,7 @@ function make(index) {
   const api = { group, uniforms, face:bones[B.head], hand:bones[B.openR],
     update(st = {}, dt = 1 / 60) {
       // Stopped in time: a tenth of a second to take fright, then not a line moves.
-      stopped = st.still ? stopped + dt : 0; uniforms.sepia.value = clamp(stopped / .13)
+      stopped = st.still ? stopped + dt : 0; uniforms.sepia.value = clamp(stopped / .07)
       if (stopped > .15 && !first) return
       uniforms.time.value += dt; held += dt
       const n = min(24, max(1, Math.ceil(held * 90))); for (let i = 0; i < n; i++) simulate(st, held / n)
