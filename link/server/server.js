@@ -64,6 +64,9 @@ export function createServer({
     req.headers.host === publicHost + ':' + req.socket.localPort
   const handler = (req, res) => {
     if (!allowedHost(req)) { res.writeHead(421); return res.end() }
+    // Static assets use many parallel requests on LAN. Public listeners
+    // only serve health checks, charged separately from WebSocket joins.
+    if (!serveStatic && !sourceFor(req,true)) { res.writeHead(429); return res.end() }
     return serve(req, res, serveStatic)
   }
   const timeouts = {headersTimeout:10000,connectionsCheckingInterval:1000}
@@ -79,19 +82,26 @@ export function createServer({
   // Account per source, including pending handshakes. Proxied mode requires a
   // CF-only firewall. Never trust a forwarded header on a direct listener.
   const sources = new Map()
-  function sourceFor(req) {
+  function sourceFor(req,http = false) {
     const ip = cloudflare ? req.headers['cf-connecting-ip'] : req.socket.remoteAddress
     const key = sourceKey(ip)
     if (!key) return
     let src = sources.get(key)
     if (!src) {
       if (sources.size >= 4096) return
-      src = {sockets:0,rooms:0,credits:40,last:Date.now()}
+      src = {sockets:0,rooms:0,http:40,credits:40,last:Date.now()}
       sources.set(key,src)
     }
     const now = Date.now()
-    src.credits = Math.min(40,src.credits+(now-src.last)/1000)
+    const elapsed = (now-src.last)/1000
+    src.http = Math.min(40,src.http+elapsed*2)
+    src.credits = Math.min(40,src.credits+elapsed)
     src.last = now
+    if (http) {
+      if (src.http < 1) return
+      src.http--
+      return src
+    }
     if (src.credits < 1 || src.sockets >= 24) return
     src.credits--
     return src
@@ -129,12 +139,17 @@ export function createServer({
     try { ws.send(JSON.stringify(data)) }
     catch { ws.terminate() }
   }
-  function finish(room) {
+  function reserve(room,pad,now) {
+    // A race may last longer than the ordinary resume window. Only a
+    // previously authenticated player may return while the room is locked.
+    pad.until = room.locked ? room.expires : now + (room.party ? Math.min(grace,8000) : grace)
+  }
+  function finish(room,reason = 'Room closed') {
     if (rooms.get(room.code) !== room) return
     rooms.delete(room.code)
     room.owner.rooms--
-    room.host?.close(4001, 'Room closed')
-    for (const pad of room.pads) pad?.ws?.close(4001, 'Room closed')
+    room.host?.close(4001, reason)
+    for (const pad of room.pads) pad?.ws?.close(4001, reason)
   }
   function detach(room,pad) {
     if (!pad.id) return
@@ -166,7 +181,7 @@ export function createServer({
       }
       if (pad?.ws !== ws) return
       pad.ws = null
-      pad.until = Date.now() + grace
+      reserve(room,pad,Date.now())
       if (pad.direct && closeCode !== 4010) pad.keepUntil = Date.now() + 5000
       else detach(room,pad)
       if (!room.pads.some(p => p?.ws)) room.emptySince = Date.now()
@@ -187,11 +202,17 @@ export function createServer({
           const abandoned = [...rooms.values()].find(r=>r.owner === source && !r.host && !r.pads.some(p=>p?.ws))
           if (abandoned) finish(abandoned)
         }
+        // Automatic garage invitations can never occupy the last half
+        // of the service or more than one empty room per source.
+        const preview = m.preview === true
+        if (preview && (rooms.size >= Math.ceil(maxRooms/2) ||
+            [...rooms.values()].some(r=>r.preview && r.owner === source)))
+          return ws.close(4003,'Tap to open a room')
         if (rooms.size >= maxRooms || source.rooms >= 4) return ws.close(4003,'Room limit')
         let key = code()
         while (rooms.has(key)) key = code()
         room = {host:ws, owner:source, code:key, token:token(), pads:Array(count).fill(null),
-          locked:false, emptySince:now, expires:now+ttl}
+          preview, party:m.party === true, locked:false, emptySince:now, expires:now+ttl}
         rooms.set(key,room)
         source.rooms++
       }
@@ -213,7 +234,9 @@ export function createServer({
       const slots = room.pads
       const old = slots.find(p => p && p.token === m.token && (p.ws || p.until > now))
       const slot = old ? old.slot : slots.findIndex(p => !p || (!p.ws && p.until <= now))
-      if (slot < 0 || (!old && room.locked)) return ws.close(4002,'Room unavailable')
+      if (!old && room.locked) return ws.close(4002,'Race in progress')
+      if (slot < 0) return ws.close(4002,'Room full')
+      room.preview = false
       room.emptySince = null
       if (old?.direct && old.id && m.keep === old.id && (old.ws || old.keepUntil > now)) {
         const stale = old.ws
@@ -258,7 +281,11 @@ export function createServer({
       if (rooms.get(room.code) !== room) return
       if (host && m.type === 'end') return finish(room)
       if (host && m.type === 'lock') {
-        room.locked = m.locked === true
+        const locked = m.locked === true
+        if (locked !== room.locked) {
+          room.locked = locked
+          for (const p of room.pads) if (p && !p.ws && p.until > now) reserve(room,p,now)
+        }
         return send(ws,{type:'locked',locked:room.locked})
       }
       const peer = host ? room.pads.find(p => p && p.id && p.id === m.id) : pad
@@ -266,7 +293,7 @@ export function createServer({
       if (host && m.type === 'kick') {
         room.pads[peer.slot] = null
         detach(room,peer)
-        peer.ws?.close(4005,'Removed by host')
+        peer.ws?.close(4005,m.full === true ? 'No free seats' : 'Removed by host')
         peer.ws = null
         if (!room.pads.some(p=>p?.ws)) room.emptySince = now
         return
@@ -288,12 +315,18 @@ export function createServer({
     const now = Date.now()
     for (const room of rooms.values()) {
       if (now >= room.expires || (!room.host && now >= room.until) ||
-          (room.emptySince !== null && now-room.emptySince >= emptyTTL)) {
-        finish(room)
+          (room.emptySince !== null && now-room.emptySince >= (room.preview ? Math.min(emptyTTL,60000) : emptyTTL))) {
+        finish(room,'Room expired')
         continue
       }
-      for (const p of room.pads)
-        if (p?.id && !p.ws && (p.keepUntil <= now || p.until <= now)) detach(room,p)
+      for (const p of room.pads) {
+        if (!p || p.ws) continue
+        if (p.id && (p.keepUntil <= now || p.until <= now)) detach(room,p)
+        if (p.until <= now) {
+          room.pads[p.slot] = null
+          if (room.party) send(room.host,{type:'vacant',slot:p.slot})
+        }
+      }
     }
     for (const [ip,src] of sources)
       if (!src.sockets && !src.rooms && now-src.last > 60000) sources.delete(ip)

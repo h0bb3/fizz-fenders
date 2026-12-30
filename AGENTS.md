@@ -77,7 +77,9 @@ For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{r
 
 ### Phones
 
-On Pages, `phones.js` checks /health in the visible garage and opens a room automatically. The response is opaque across origins, so only a confirmed room displays a QR. Hide it while signalling is down. Manual close suppresses retries. LAN stays opt-in. Test with `node link/test/availability.js` using local fixtures. The live client test uses `LIVE=1 bash tools/sofa.sh` with analytics blocked.
+On Pages, `phones.js` checks /health in the visible garage and opens a room automatically. The response is opaque across origins, so only a confirmed room displays a QR. Hide it while signalling is down. Automatic invitations are one-shot previews. An empty preview expires after one minute, at most one per source and at most half the room capacity. Manual close suppresses retries. LAN stays opt-in. Test with `node link/test/availability.js` using local fixtures. The live client test uses `LIVE=1 bash tools/sofa.sh` with analytics blocked.
+
+Use party rooms for the game. Reserve disconnected phones for eight seconds in the garage, then free and compact their seats. Lock in play, keep existing tokens until unlock and allow direct controls to outlive a signalling restart. Use `node link/test/recovery.js` to check this locally. A short gap up to two seconds preserves lobby leadership and Ready while driving still cuts out at 350 ms. Explicitly enable audio on the host through a local gesture. Guard results actions against stray pedal taps for 1.5 seconds.
 
 Always display the seat assigned by the game. A transport slot can have a different number. Heartbeats must never overwrite that seat or its colour. Maintain a minimum 44 CSS pixel target even while pressed. Use brightness and inset highlights for touch feedback. Send names and drink colours from the game catalogs as data and render labels with textContent.
 
