@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Fizz Fenders: three ways it could sound</title>
+<style>
+@font-face{font-family:Lilita;src:url('../../Lilita.ttf')}
+@font-face{font-family:Barlow;src:url('../../Barlow.ttf')}
+*{box-sizing:border-box}
+:root{--ink:#161437;--card:#232052;--cream:#fff8df;--dim:#c9c3dd;--a:#ffca16;--b:#ff93ac;--c:#40ffce}
+body{margin:0;background:var(--ink);color:var(--cream);font:17px/1.45 Barlow,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:620px;margin:0 auto;padding:28px 16px 130px}
+h1,h2{font-family:Lilita;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:38px;color:var(--a)}h2{font-size:28px;margin:44px 0 4px}h3{font-size:19px;margin:0}
+p{margin:6px 0}.sub,.clip p{color:var(--dim)}
+.note{border:2px solid var(--a);border-radius:12px;padding:12px 14px;margin:18px 0}
+.dirs{list-style:none;padding:0;margin:20px 0}.dirs li{display:flex;gap:14px;padding:14px 0;border-top:1px solid #ffffff2a}
+.dirs li>b,.src b{font-family:Lilita;font-weight:400}.dirs li>b{font-size:34px;line-height:1;width:26px;flex:none}.dirs p:last-child{color:var(--dim)}
+li.a>b,b.a{color:var(--a)}li.b>b,b.b{color:var(--b)}li.c>b,b.c{color:var(--c)}
+.clip{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 10px}
+button{font:inherit;color:var(--ink);border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.p{position:relative;overflow:hidden;height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px}
+.p.a{background:var(--a)}.p.b{background:var(--b)}.p.c{background:var(--c)}
+.p b{font:24px/1 Lilita;position:relative}
+.p i{position:relative;width:0;height:0;border:9px solid transparent;border-left:15px solid var(--ink);border-right:0}
+.p.on i{width:15px;height:16px;border:0;background:var(--ink)}
+.p.wait i{opacity:.3}
+.p::before{content:'';position:absolute;inset:0;background:#ffffff80;transform-origin:left;transform:scaleX(var(--t,0))}
+.src{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.35;color:var(--dim)}.src li{display:flex;gap:9px;padding:3px 0}.src b{width:12px;flex:none}
+label.r{display:flex;gap:12px;align-items:center;min-height:46px;padding:4px 0}
+input[type=radio]{width:22px;height:22px;accent-color:var(--a);flex:none;margin:0}
+input[type=range]{width:100%;height:44px;accent-color:var(--a);margin:0}.ends{display:flex;justify-content:space-between;color:var(--dim);font-size:15px}
+textarea{width:100%;min-height:92px;font:inherit;color:var(--cream);background:var(--ink);border:1px solid #ffffff66;border-radius:10px;padding:10px}
+fieldset{border:0;padding:0;margin:26px 0}legend{font-weight:700;font-size:19px;padding:0;margin-bottom:6px}
+.big{background:var(--cream);border-radius:10px;min-height:52px;padding:10px 18px;font-weight:700}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#0d0b26;border-top:1px solid #ffffff33;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none;gap:12px;align-items:center;justify-content:space-between}
+#bar.show{display:flex}#bar button{background:var(--cream);border-radius:10px;height:48px;padding:0 20px;font-weight:700;flex:none}#bar span{min-width:0}
+a{color:var(--c)}#err{color:var(--b)}
+@media(prefers-reduced-motion:reduce){.p::before{display:none}}
+</style>
+<main>
+<h1>Three ways Fizz Fenders could sound</h1>
+<p>Tap A, B or C on any row to hear the same moment in each direction. Tap again to stop. Use headphones or a good speaker if you can. A phone speaker loses the tuba and the drums.</p>
+<p class="note"><strong>Nobody has listened to this yet.</strong> It was made and checked by measurement only: loudness, clipping, pitch, and the join in every loop. You are the first to hear it.</p>
+<ul class="dirs"><li class="a"><b>A</b><div><strong>Old records</strong><p>Real jazz and ragtime records from the 1920s, crackle and all. The effects are recorded objects: a lift truck, cans, metal, water, a crowd.</p><p>It cannot change with the race, only speed up.</p></div></li><li class="b"><b>B</b><div><strong>Pit band</strong><p>The same era played new: our own tunes for a small hot band, built from recorded instruments. The band plays the effects too, as in a 1930s cartoon.</p><p>It can follow the race: key, speed, who plays.</p></div></li><li class="c"><b>C</b><div><strong>The soda band</strong><p>Bright and modern: our own tunes with cans, pops, glasses and fizz as the drum kit. Everything you hear in the race sounds like soda.</p><p>It can follow the race too. Least 1930s of the three.</p></div></li></ul>
+<h2>Music</h2><p class="sub">The three loops play until you stop them.</p><section class="clip"><h3>Garage and menu</h3><p>While you pick driver and kart.</p><div class="three"><button class="p a" data-k="a-menu" aria-label="Old records: Garage and menu"><i></i><b>A</b></button><button class="p b" data-k="b-menu" aria-label="Pit band: Garage and menu"><i></i><b>B</b></button><button class="p c" data-k="c-menu" aria-label="The soda band: Garage and menu"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>“The Oriole” (James Scott), Fred Van Eps, banjo, 1923</span></li><li><b class="b">B</b><span>New tune: muted trumpet over tuba, banjo and vibraphone</span></li><li><b class="c">C</b><span>New tune: marimba, sax and plucked bass, with cans and fizz as drums</span></li></ul></section><section class="clip"><h3>Race</h3><p>The normal laps.</p><div class="three"><button class="p a" data-k="a-race" aria-label="Old records: Race"><i></i><b>A</b></button><button class="p b" data-k="b-race" aria-label="Pit band: Race"><i></i><b>B</b></button><button class="p c" data-k="c-race" aria-label="The soda band: Race"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>“12th Street Rag” (Euday L. Bowman), All Star Trio, 1920: xylophone, piano, sax</span></li><li><b class="b">B</b><span>New tune for a small hot band, 208 beats a minute</span></li><li><b class="c">C</b><span>New tune: marimba hook, brass stabs, crushed cans on two and four</span></li></ul></section><section class="clip"><h3>Last lap</h3><p>The same music, more urgent.</p><div class="three"><button class="p a" data-k="a-last" aria-label="Old records: Last lap"><i></i><b>A</b></button><button class="p b" data-k="b-last" aria-label="Pit band: Last lap"><i></i><b>B</b></button><button class="p c" data-k="c-last" aria-label="The soda band: Last lap"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>The same record, wound up 12 per cent faster</span></li><li><b class="b">B</b><span>Same tune, faster and a tone higher; xylophone and cymbals join</span></li><li><b class="c">C</b><span>Same tune, faster and a tone higher; running marimba joins</span></li></ul></section><section class="clip"><h3>You won</h3><p>On the results screen.</p><div class="three"><button class="p a" data-k="a-win" aria-label="Old records: You won"><i></i><b>A</b></button><button class="p b" data-k="b-win" aria-label="Pit band: You won"><i></i><b>B</b></button><button class="p c" data-k="c-win" aria-label="The soda band: You won"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>The last bars of the same record, then a real crowd</span></li><li><b class="b">B</b><span>The whole band, with a button on the end</span></li><li><b class="c">C</b><span>Marimba and brass, then a can opened</span></li></ul></section><section class="clip"><h3>You lost</h3><p>On the results screen.</p><div class="three"><button class="p a" data-k="a-lose" aria-label="Old records: You lost"><i></i><b>A</b></button><button class="p b" data-k="b-lose" aria-label="Pit band: You lost"><i></i><b>B</b></button><button class="p c" data-k="c-lose" aria-label="The soda band: You lost"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>The gramophone runs down</span></li><li><b class="b">B</b><span>Muted trumpet and trombone, sinking</span></li><li><b class="c">C</b><span>Marimba and sax sink, bubbles, and a small burp</span></li></ul></section><h2>The kart</h2><section class="clip"><h3>Countdown and go</h3><p>Three, then go.</p><div class="three"><button class="p a" data-k="a-count" aria-label="Old records: Countdown and go"><i></i><b>A</b></button><button class="p b" data-k="b-count" aria-label="Pit band: Countdown and go"><i></i><b>B</b></button><button class="p c" data-k="c-count" aria-label="The soda band: Countdown and go"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>Struck metal bell, then a toy train whistle and a can opening</span></li><li><b class="b">B</b><span>Tuba, woodblock and xylophone, then a brass chord</span></li><li><b class="c">C</b><span>Marimba on a crushed can, then the can opens</span></li></ul></section><section class="clip"><h3>Engine at three speeds</h3><p>Idle, cruising, flat out.</p><div class="three"><button class="p a" data-k="a-engine" aria-label="Old records: Engine at three speeds"><i></i><b>A</b></button><button class="p b" data-k="b-engine" aria-label="Pit band: Engine at three speeds"><i></i><b>B</b></button><button class="p c" data-k="c-engine" aria-label="The soda band: Engine at three speeds"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>A real lift truck, speeded up, with a light can rattle</span></li><li><b class="b">B</b><span>Tuba, woodblock and a trombone player’s buzzing lips</span></li><li><b class="c">C</b><span>Tapped tin and popped cans, with fizz that grows</span></li></ul></section><section class="clip"><h3>Drift: shaking the can</h3><p>Pressure rises. First tell: ready. Second tell: full.</p><div class="three"><button class="p a" data-k="a-drift" aria-label="Old records: Drift: shaking the can"><i></i><b>A</b></button><button class="p b" data-k="b-drift" aria-label="Pit band: Drift: shaking the can"><i></i><b>B</b></button><button class="p c" data-k="c-drift" aria-label="The soda band: Drift: shaking the can"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>Hydraulic hiss and a rattled can; a glass, then two bells</span></li><li><b class="b">B</b><span>Slide whistle and snare roll; two xylophone notes, then a trill</span></li><li><b class="c">C</b><span>Sloshing bottle and rising fizz; one chime, then two</span></li></ul></section><section class="clip"><h3>The boost pops</h3><p>Letting go of a charged drift.</p><div class="three"><button class="p a" data-k="a-pop" aria-label="Old records: The boost pops"><i></i><b>A</b></button><button class="p b" data-k="b-pop" aria-label="Pit band: The boost pops"><i></i><b>B</b></button><button class="p c" data-k="c-pop" aria-label="The soda band: The boost pops"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>A can cracked open, pressure let out</span></li><li><b class="b">B</b><span>Slapstick, cymbal, trombone slide, fizz</span></li><li><b class="c">C</b><span>Can, low thump, a long jet of fizz, four marimba notes</span></li></ul></section><h2>What happens to you</h2><section class="clip"><h3>Pickup</h3><p>Driving through a drink.</p><div class="three"><button class="p a" data-k="a-pickup" aria-label="Old records: Pickup"><i></i><b>A</b></button><button class="p b" data-k="b-pickup" aria-label="Pit band: Pickup"><i></i><b>B</b></button><button class="p c" data-k="c-pickup" aria-label="The soda band: Pickup"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>Two glasses and a quick pour</span></li><li><b class="b">B</b><span>Four xylophone notes and a clarinet peep</span></li><li><b class="c">C</b><span>Tin tap, a rising gulp of bubbles, two chimes</span></li></ul></section><section class="clip"><h3>Cap Quake</h3><p>The pink drink: shakes everybody nearby.</p><div class="three"><button class="p a" data-k="a-quake" aria-label="Old records: Cap Quake"><i></i><b>A</b></button><button class="p b" data-k="b-quake" aria-label="Pit band: Cap Quake"><i></i><b>B</b></button><button class="p c" data-k="c-quake" aria-label="The soda band: Cap Quake"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>Drum, metal plate, and a shower of metal</span></li><li><b class="b">B</b><span>Timpani, flexatone, trombone fall</span></li><li><b class="c">C</b><span>A sinking drum and a hail of bottle caps</span></li></ul></section><section class="clip"><h3>Straw Jets</h3><p>The blue drink: left, then right.</p><div class="three"><button class="p a" data-k="a-jets" aria-label="Old records: Straw Jets"><i></i><b>A</b></button><button class="p b" data-k="b-jets" aria-label="Pit band: Straw Jets"><i></i><b>B</b></button><button class="p c" data-k="c-jets" aria-label="The soda band: Straw Jets"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>Air pushed fast through water, twice</span></li><li><b class="b">B</b><span>Two slapsticks, two slide whistles</span></li><li><b class="c">C</b><span>Two whooshes with fizz and bubbles</span></li></ul></section><section class="clip"><h3>Hit and spin</h3><p>Somebody got you.</p><div class="three"><button class="p a" data-k="a-spin" aria-label="Old records: Hit and spin"><i></i><b>A</b></button><button class="p b" data-k="b-spin" aria-label="Pit band: Hit and spin"><i></i><b>B</b></button><button class="p c" data-k="c-spin" aria-label="The soda band: Hit and spin"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>Metal plate, crushed can, a ringing piece of metal on a floor</span></li><li><b class="b">B</b><span>Slapstick, cowbell, slide whistle down, tuba</span></li><li><b class="c">C</b><span>Crushed can, rattling round, marimba tumbling down</span></li></ul></section><section class="clip"><h3>Splash and under water</h3><p>The race music goes under with you, then comes up.</p><div class="three"><button class="p a" data-k="a-dive" aria-label="Old records: Splash and under water"><i></i><b>A</b></button><button class="p b" data-k="b-dive" aria-label="Pit band: Splash and under water"><i></i><b>B</b></button><button class="p c" data-k="c-dive" aria-label="The soda band: Splash and under water"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>Real splashes and water bubbles</span></li><li><b class="b">B</b><span>The same, with a cymbal and a dive whistle</span></li><li><b class="c">C</b><span>The same, with fizz on the surface</span></li></ul></section><section class="clip"><h3>Glide</h3><p>Hanging in the air, then landing.</p><div class="three"><button class="p a" data-k="a-glide" aria-label="Old records: Glide"><i></i><b>A</b></button><button class="p b" data-k="b-glide" aria-label="Pit band: Glide"><i></i><b>B</b></button><button class="p c" data-k="c-glide" aria-label="The soda band: Glide"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>Rushing air and flapping</span></li><li><b class="b">B</b><span>A held slide whistle, then a tuba thump</span></li><li><b class="c">C</b><span>A rubbed glass and thin fizz, then a tin thump</span></li></ul></section><section class="clip"><h3>Cheer at the line</h3><div class="three"><button class="p a" data-k="a-cheer" aria-label="Old records: Cheer at the line"><i></i><b>A</b></button><button class="p b" data-k="b-cheer" aria-label="Pit band: Cheer at the line"><i></i><b>B</b></button><button class="p c" data-k="c-cheer" aria-label="The soda band: Cheer at the line"><i></i><b>C</b></button></div><ul class="src"><li><b class="a">A</b><span>A real crowd and a bell</span></li><li><b class="b">B</b><span>The crowd with a band fanfare</span></li><li><b class="c">C</b><span>The crowd with cans and glasses</span></li></ul></section>
+<h2>Everything at once</h2>
+<p class="sub">About 38 seconds: countdown, a drift and its pop, a pickup, both drinks, a hit, a glide, the last lap and the finish. Move the slider while it plays.</p>
+<section class="clip"><div class="three"><button class="p a" data-mix="a" aria-label="A short race in Old records"><i></i><b>A</b></button><button class="p b" data-mix="b" aria-label="A short race in Pit band"><i></i><b>B</b></button><button class="p c" data-mix="c" aria-label="A short race in The soda band"><i></i><b>C</b></button></div>
+<input id="bal" type="range" min="-12" max="12" step="1" value="0" aria-label="Balance between effects and music"><div class="ends"><span>Effects louder</span><span id="balv">As we set it</span><span>Music louder</span></div></section>
+<h2>Three questions</h2>
+<form id="q">
+<fieldset><legend>1. Which direction?</legend>
+<label class="r"><input type="radio" name="d" value="A, old records">A, old records</label>
+<label class="r"><input type="radio" name="d" value="B, pit band">B, pit band</label>
+<label class="r"><input type="radio" name="d" value="C, the soda band">C, the soda band</label>
+<label class="r"><input type="radio" name="d" value="A mix (see 2)">A mix: write which parts below</label>
+<label class="r"><input type="radio" name="d" value="None of them">None of them</label></fieldset>
+<fieldset><legend>2. Does anything annoy you?</legend><textarea name="n" aria-label="Does anything annoy you, or which parts to mix" placeholder="For example: the whistle in B, the cheer in A"></textarea></fieldset>
+<fieldset><legend>3. Music against effects?</legend>
+<label class="r"><input type="radio" name="m" value="Quieter music">Quieter music</label>
+<label class="r"><input type="radio" name="m" value="Good as it is">Good as it is</label>
+<label class="r"><input type="radio" name="m" value="Louder music">Louder music</label></fieldset>
+<button class="big" type="button" id="copy">Copy my answers</button> <span id="done" role="status"></span>
+</form>
+<h2>Where it comes from</h2>
+<p>The two records in A are in the public domain in the USA and in the EU, both the tunes and the recordings. Every instrument sample and recorded effect is CC0 or was given to the public domain by the person who recorded it. The tunes in B and C are our own. <a href="https://github.com/h0bb3/fizz-fenders/blob/main/making-of/listen/CREDITS.md">Every source, with address, author, licence and date</a>.</p>
+</main>
+<div id="bar"><span id="now" role="status"></span><button id="stop">Stop</button></div>
+<script type="module">
+const M={"a-menu":[19.198021,1],"a-race":[21.887021,1],"a-last":[19.507146,1],"a-win":[7.5,0],"a-lose":[4.599979,0],"a-count":[4.4,0],"a-engine":[7.2,0],"a-drift":[3.100604,0],"a-pop":[1.332437,0],"a-pickup":[0.816083,0],"a-quake":[2.780937,0],"a-jets":[1.034333,0],"a-spin":[2.394854,0],"a-dive":[8.194167,0],"a-glide":[3.474583,0],"a-cheer":[4.599979,0],"a-flat":[1.6,1],"b-menu":[27.826083,1],"b-race":[36.923083,1],"b-last":[32.542375,1],"b-win":[5.4,0],"b-lose":[5.2,0],"b-count":[3.890292,0],"b-engine":[7.2,0],"b-drift":[3.110167,0],"b-pop":[0.961667,0],"b-pickup":[0.58175,0],"b-quake":[2.8,0],"b-jets":[1.09475,0],"b-spin":[2.387688,0],"b-dive":[8.199958,0],"b-glide":[3.6,0],"b-cheer":[4.581062,0],"b-flat":[1.411771,1],"c-menu":[19.2,1],"c-race":[29.090917,1],"c-last":[25.6,1],"c-win":[5.2,0],"c-lose":[5.0,0],"c-count":[4.212271,0],"c-engine":[7.2,0],"c-drift":[3.371729,0],"c-pop":[1.668417,0],"c-pickup":[1.130292,0],"c-quake":[2.133958,0],"c-jets":[1.336313,0],"c-spin":[2.442063,0],"c-dive":[8.190625,0],"c-glide":[3.205146,0],"c-cheer":[4.599979,0],"c-flat":[1.555562,1]},PAD=.15,$=s=>document.querySelector(s)
+let ctx,playing=null,token=0,ext='ogg'
+const cache={},dB=d=>10**(d/20)
+function audio(){
+ if(!ctx){try{navigator.audioSession.type='playback'}catch{}ctx=new (window.AudioContext||webkitAudioContext)()}
+ ctx.resume();return ctx
+}
+const decode=b=>new Promise((y,n)=>{const p=ctx.decodeAudioData(b,y,n);if(p)p.catch(n)})
+async function get(k){
+ return cache[k]??=(async()=>{
+  for(const e of ext==='ogg'?['ogg','mp3']:['mp3']){
+   const r=await fetch(`clips/${k}.${e}`);if(!r.ok)throw Error('not found')
+   try{const b=await decode(await r.arrayBuffer());ext=e;return b}catch(x){if(e==='mp3')throw x}
+  }
+ })().catch(x=>{delete cache[k];throw x})
+}
+function source(k,buf,out,at,{gain=1,loop=M[k][1],offset=0,until}={}){
+ const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=gain
+ if(loop){s.loop=true;s.loopStart=PAD;s.loopEnd=PAD+M[k][0];offset+=PAD}
+ s.connect(g).connect(out);s.start(at,offset);if(until)s.stop(until);return {s,g}
+}
+function stop(){
+ token++;if(!playing)return
+ const p=playing;playing=null;p.out.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>{for(const n of p.nodes)try{n.stop()}catch{};p.out.disconnect()},150)
+ p.b.classList.remove('on');p.b.style.setProperty('--t',0);$('#bar').classList.remove('show')
+}
+function begin(b,label,out,nodes,length,loop){
+ playing={b,out,nodes,t0:ctx.currentTime,length,loop};b.classList.add('on');$('#now').textContent=label;$('#bar').classList.add('show');requestAnimationFrame(tick)
+}
+function tick(){
+ const p=playing;if(!p)return
+ const t=ctx.currentTime-p.t0;if(!p.loop&&t>p.length+.1)return stop()
+ p.b.style.setProperty('--t',Math.min(1,p.loop?t%p.length/p.length:t/p.length));requestAnimationFrame(tick)
+}
+async function load(b,keys){
+ const same=playing?.b===b;stop();if(same)return null
+ audio();const my=token;b.classList.add('wait')
+ try{const l=await Promise.all(keys.map(get));return my===token?l:null}
+ catch{$('#now').innerHTML='<span id="err">That clip did not load. Check the connection and tap again.</span>';$('#bar').classList.add('show');return null}
+ finally{b.classList.remove('wait')}
+}
+for(const b of document.querySelectorAll('[data-k]'))b.onclick=async()=>{
+ const k=b.dataset.k,l=await load(b,[k]);if(!l)return
+ const out=ctx.createGain();out.connect(ctx.destination)
+ const {s}=source(k,l[0],out,ctx.currentTime+.02);begin(b,b.getAttribute('aria-label'),out,[s],M[k][0],M[k][1])
+}
+// the short race: music and effects on two buses, so the balance can be tried
+let mb,eb
+const balance=()=>{const v=+$('#bal').value;$('#balv').textContent=v?(v>0?'Music +':'Effects +')+Math.abs(v)+' dB':'As we set it'
+ if(mb){mb.gain.setTargetAtTime(dB(-5+Math.min(0,v)),ctx.currentTime,.03);eb.gain.setTargetAtTime(dB(-2+Math.min(0,-v)),ctx.currentTime,.03)}}
+$('#bal').oninput=()=>{balance();save()}
+for(const b of document.querySelectorAll('[data-mix]'))b.onclick=async()=>{
+ const d=b.dataset.mix,K=['race','last','flat','count','drift','pop','pickup','jets','quake','spin','glide','cheer','win'],l=await load(b,K.map(k=>d+'-'+k));if(!l)return
+ const out=ctx.createGain(),nodes=[],T=ctx.currentTime+.05,B=Object.fromEntries(K.map((k,i)=>[k,l[i]]))
+ const lim=ctx.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=16;lim.attack.value=.002;lim.release.value=.12
+ mb=ctx.createGain();eb=ctx.createGain();mb.connect(out);eb.connect(out);out.connect(lim).connect(ctx.destination);balance()
+ const at=(k,t,o={},bus=eb)=>{const n=source(d+'-'+k,B[k],bus,T+t,o);nodes.push(n.s);return n}
+ at('count',0);const go=2.55,last=26
+ const race=at('race',go,{until:T+last+.3},mb),fin=at('last',last,{until:T+33.2},mb)
+ race.g.gain.setTargetAtTime(0,T+last,.05);fin.g.gain.setValueAtTime(0,T+last);fin.g.gain.linearRampToValueAtTime(1,T+last+.12);fin.g.gain.setTargetAtTime(0,T+32.7,.12)
+ const e=at('flat',go-.6,{gain:0,until:T+34}),p=e.s.playbackRate,g=e.g.gain,v=dB(-9)
+ g.setValueAtTime(0,T+go-.6);g.linearRampToValueAtTime(v,T+go);p.setValueAtTime(.45,T+go-.6);p.linearRampToValueAtTime(1,T+go+3)
+ p.setValueAtTime(1,T+18);p.linearRampToValueAtTime(.5,T+18.3);p.linearRampToValueAtTime(1,T+21.5);g.setValueAtTime(v,T+32.6);g.linearRampToValueAtTime(0,T+33.8)
+ at('drift',5.6,{until:T+8.2});at('pop',8.1);at('pickup',10.4);at('jets',12.2);at('quake',14.8);at('spin',18);at('glide',22)
+ at('drift',27.4,{until:T+30});at('pop',29.9);at('cheer',32.6);at('win',33.2,{},mb)
+ begin(b,b.getAttribute('aria-label'),out,nodes,33.3+M[d+'-win'][0],0)
+}
+$('#stop').onclick=stop
+const KEY='fizz-fenders:listen',q=$('#q')
+const answers=()=>({d:q.elements.d.value,n:q.elements.n.value,m:q.elements.m.value,b:$('#bal').value})
+function save(){try{localStorage.setItem(KEY,JSON.stringify(answers()))}catch{}}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){q.elements.d.value=s.d;q.elements.n.value=s.n;q.elements.m.value=s.m;$('#bal').value=s.b}}catch{}
+balance();q.oninput=()=>{save();$('#done').textContent=''};q.onsubmit=e=>e.preventDefault()
+$('#copy').onclick=async()=>{
+ const a=answers(),t=`Fizz Fenders sound\n1. Direction: ${a.d||'no answer'}\n2. Annoys or mix: ${a.n||'nothing noted'}\n3. Music against effects: ${a.m||'no answer'} (slider: ${$('#balv').textContent})`
+ try{await navigator.clipboard.writeText(t);$('#done').textContent='Copied. Paste it in the chat.'}
+ catch{q.elements.n.value=t;q.elements.n.focus();q.elements.n.select();$('#done').textContent='Select the text above and copy it.'}
+}
+window.__test={get,M,get ctx(){return ctx},get playing(){return playing},audio}
+</script>
+</html>

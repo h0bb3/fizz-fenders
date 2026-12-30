@@ -77,6 +77,13 @@ A transport slot is distinct from a seat. In the garage, reserve keyboard positi
 
 `setPad(seat,bits)` uses 1 gas, 2 brake, 4 left, 8 right, 16 drift, 32 drink and 256 rear. Menu actions are ordered events separate from snapshots. `padGauges()` returns [driver, model, item, chargePercent, phase, rank, inRange, zone, modeId, heat, seats, cue]. Phase 0–4 means garage, racing, paused, results or inactive. Cue 0–5 means none, hold, release, guarded, link left or link right. The host translates to named fields before sending. Count only live phones at race start. The phone has no counter. The live harness permits the exact HTTPS health URL alongside the Pages host. Keep explicit fragment and buffer limits on the WebSocket server in addition to the message size cap.
 
+## Sound
+
+- Tobias judges sound himself. He hears a new sound before it replaces anything in the game. `making-of/listen/` is the page he listens on. Its clips are previews and the game does not load them.
+- Use only recordings that are CC0 or in the public domain in both the USA and the EU, the tune and the recording each, or make the sound here. List every file with address, author, licence and date in a credits file, as in `making-of/listen/CREDITS.md`. A CC0 label on an upload proves nothing unless the uploader made the recording or held the rights.
+- Codecs pad the start and end of a file. A loop therefore carries 150 ms of its own other end on both sides, with `loopStart` at 0.15 s and `loopEnd` at 0.15 s plus the exact loop length. This also holds for MP3.
+- Clips are Ogg Opus. Older Safari cannot decode that, so try Opus first and fall back to MP3 when `decodeAudioData` fails.
+
 ## Headless checks
 
 Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GPU-enabled Chromium. Set `CHROMIUM` to an executable if necessary. Only the phone suites need dependencies. Run `npm ci --prefix link` once. The harness binds loopback ports 8640 and 8641, uses one temporary profile and closes its processes. Confirm the printed `UNMASKED_RENDERER_WEBGL` names a hardware GPU. Software rendering cannot establish frame rate.
