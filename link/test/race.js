@@ -275,9 +275,23 @@ async function race(transport){
       await wait(()=>seats===2&&!!gamepads[1])
       await tv.locator('#openPhones').click()
       await wait(()=>room?.code)
+      // Input can reach the host before the first garage update reaches P3.
+      // Reproduce that ordering locally, without relying on machine load.
+      if(!live)await tv.evaluate(()=>{
+        const off=room.on('join',pad=>{
+          off()
+          const send=pad.send
+          pad.send=data=>data.race?false:send(data)
+          window.releaseGarage=()=>{pad.send=send;publishPhones()}
+        })
+      })
       await pads[0].goto(await tv.locator('#qr').getAttribute('href'))
       await wait(()=>connectedPads.has(2))
+      if(live)await pads[0].locator('#start').waitFor()
+      else assert.ok(await pads[0].locator('#start').isHidden())
       await tap(0,'ready')
+      if(!live)await tv.evaluate(()=>window.releaseGarage())
+      await wait(()=>phones[2]?.ready && leaderSeat()===2 && readyToRace())
       await tap(0,'start')
       await tap(0,'auto')
       await tv.keyboard.down('ArrowUp')

@@ -374,6 +374,10 @@ function startCorner(action) {
 function gauges(g) {
   const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
   if (phase !== g.phase) {
+    // Until the first screen arrives, Ready is a generic controller bit.
+    // Carry an early tap into the garage once, as an ordered game action.
+    const earlyReady = !phase && input.ready && title && !g.ready
+    input.ready = false
     // From the garage or a result, not a resume and not a phone that woke.
     if (live && (phase === 'title' || phase === 'results')) wheelpad?.newRace()
     phase = g.phase
@@ -385,6 +389,7 @@ function gauges(g) {
     },1500)
     reset()
     send()
+    if (earlyReady) command('ready')
   }
   if (hostAxes !== !!g.axes) {
     hostAxes = !!g.axes
