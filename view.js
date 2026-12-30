@@ -359,6 +359,12 @@ function mapHUD($,self){
 // Same seat colours as the phone badges in pad/config.js.
 const seatTint=['#41ffda','#ffc718','#ff7991','#bfacff']
 const markerPoint=V()
+function markerAnchor(o,cam){
+ // Project along the kart's own up axis so a badge sits above the driver's
+ // hat on a bank. Follow the actual suspension, including hops and jumps.
+ const head=3.82+(o.kart.pilot.toon?.tall||0)*.62+o.kart.rig.position.y
+ return o.obj.localToWorld(markerPoint.set(0,head,0)).project(cam)
+}
 function seatMarkers(p,cam,racing){
  const box=huds[p.i]('rivals')
  box.hidden=!racing||seats<2
@@ -369,9 +375,7 @@ function seatMarkers(p,cam,racing){
   const label=box.children[i],o=cars[i]
   label.hidden=true
   if(i>=seats||i===p.i||!o.obj.visible||o.obj.position.distanceToSquared(cam.position)>100*100)continue
-  const a=markerPoint.copy(o.obj.position)
-  a.y+=4.24+glideLift(o.air)*4.65
-  a.project(cam)
+  const a=markerAnchor(o,cam)
   if(abs(a.x)>.95||abs(a.y)>.93||abs(a.z)>1)continue
   const x=clamp((1+a.x)*50,6,94)
   let y=clamp((1-a.y)*50,19,78)
@@ -381,6 +385,39 @@ function seatMarkers(p,cam,racing){
   label.hidden=false
   label.style.left=x.toFixed(2)+'%'
   label.style.top=y.toFixed(2)+'%'
+ }
+}
+// A seal on the actual kart in this camera, matching the can in this
+// seat's pocket. Never reuse the previous camera's visibility or projection.
+function markTargets(p,cam){
+ const box=huds[p.i]('locks')
+ box.hidden=!box.mask||!!p.finish
+ if(box.hidden)return
+ if(!box.childElementCount)box.innerHTML=cars.map(()=>'<i hidden><img alt=""></i>').join('')
+ const used=[]
+ for(const o of cars){
+  const pin=box.children[o.i]
+  if(!(box.mask&(1<<o.i))||!o.obj.visible){pin.hidden=true;continue}
+  const a=markerAnchor(o,cam)
+  if(abs(a.x)>.95||abs(a.y)>.94||abs(a.z)>1){pin.hidden=true;continue}
+  let x=(1+a.x)*50,y=(1-a.y)*50
+  const label=huds[p.i]('rivals').children[o.i]
+  if(o.human&&label&&!label.hidden){
+   x=parseFloat(label.style.left)+(views>1?4.7:3.1)
+   y=parseFloat(label.style.top)
+  }
+  // With five simultaneous targets, keep the closest marks attached
+  // to the cars. Don't stack a tower of dots over a distant pack.
+  if(y<12||x>97||x<24&&y<39||x>73&&y<29||used.some(([u,v])=>abs(u-x)<4&&abs(v-y)<7)){
+   pin.hidden=true;continue
+  }
+  used.push([x,y])
+  if(pin.drink!==box.drink){
+   pin.firstChild.src=drinkIcons[box.drink];pin.drink=box.drink
+  }
+  pin.hidden=false
+  pin.style.left=x.toFixed(2)+'%'
+  pin.style.top=y.toFixed(2)+'%'
  }
 }
 function wind(p,$){
@@ -473,7 +510,9 @@ function hud(p,$){
   markup($('place'),bottle?'<small>'+((p.s-ghostS)>=0?'+':'')+Math.round(p.s-ghostS)+' M</small>':'')
  }
  markup($('speed'),Math.round((p.stuck?0:p.v)*3.6)+' <small>KM/H</small>')
- setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):p.noticeTime>0?p.notice:!p.v&&time>1?(phones[p.i]?'TAP GAS':gamepads[p.i]?'A GAS':['↑ GAS','W GAS','I GAS','8 GAS'][p.i]):finishTimer>0?Math.ceil(finishTimer)+' s':'')
+ const tally=p.developUntil>time&&p.developUntil-time<=1.55
+ $('pop').classList.toggle('tally',tally)
+ setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):tally?(p.frozenCount?'FROZE ×'+p.frozenCount:'ALL ESCAPED!'):p.noticeTime>0?p.notice:!p.v&&time>1?(phones[p.i]?'TAP GAS':gamepads[p.i]?'A GAS':['↑ GAS','W GAS','I GAS','8 GAS'][p.i]):finishTimer>0?Math.ceil(finishTimer)+' s':'')
  driftGauge(p,$('charge'),cue)
  $('mirror').classList.toggle('under',chase||!!p.threat)
  chaseHUD(p,$)
@@ -521,7 +560,7 @@ function renderRace(){
   }
   seeThrough(p,racing&&viewDir>0)
   if(trial&&ghost&&racing)ghost.visible=ghost.visible&&ghostS>p.s-1.6&&viewDir>0
-  if(racing)seatMarkers(p,cam,racing)
+  if(racing){seatMarkers(p,cam,racing);markTargets(p,cam)}
   showDrinks(p,racing,viewDir,cam)
   const ahead=tabS-mod(p.s,lengthM)
   for(const [j,g] of tabs.entries()){

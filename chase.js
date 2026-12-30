@@ -18,7 +18,7 @@ function takeCap(p){
  for(let w of wakes)if(w.gold){w.gold=false;w.life=min(.24,w.life)}
  burst(p,gold,28);cue('cap',p);if(last)cue('caplost',last)
  if(p.human){
-  alertHUD(p,last?'STOLEN!':'YOUR CAP!',.79)
+  alertHUD(p,last?'YOU TOOK IT!':'YOUR CAP!',.79)
   sound(470,.32,'triangle',1660);noise(.16,.11,3850)
  }
  if(last?.human){
@@ -100,6 +100,10 @@ function chaseMenu(){
 }
 // Keep the clock and the next move separate from the running score.
 // The leader on points and the carrier often aren't the same driver.
+function canStealQuake(p){
+ // Compare immunity at the projected hit, not the moment of firing.
+ return p.item===1&&!p.threat&&!!holder&&lock<=capGrace-capSafe+windup(p,1)
+}
 function capInstruction(p){
  if(!holder)return 'RACE FOR THE CAP'
  const lead=cars.reduce((a,b)=>a.s>b.s?a:b)
@@ -108,11 +112,12 @@ function capInstruction(p){
   if(p.v<10)return 'DRIVE TO SCORE!'
   return lead.s>p.s+28?'CATCH THE LEADER!':'YOUR CAP · DODGE!'
  }
- if(p.item===1&&drinkTarget(p)===holder&&!p.threat)return drinkButton(p)+' · STEAL WITH QUAKE'
+ if(canStealQuake(p)&&drinkTarget(p)===holder&&!holder.guard)return drinkButton(p)+' · STEAL WITH QUAKE'
  if(lead===p&&gap<-8)return gap<=-50?'KEEP THE LEAD!':'LEAD BY 50 m · '+Math.ceil(50+gap)+' TO GO'
- if(p.follow>.02)return 'STAY ON GOLD FIZZ!'
+ if(lock>0)return 'STEAL IN '+lock.toFixed(1)+' s'
+ if(p.follow>.02)return 'SURF · '+Math.ceil(p.follow*100)+'%'
  if(abs(gap)<7&&!lock)return 'BUMP THE CARRIER!'
- return gap>0&&gap<58?'SURF GOLD TO STEAL':'CATCH THE GOLD CAP!'
+ return gap>0&&gap<58?'SURF GOLD · 0.21 s':'CATCH THE GOLD CAP!'
 }
 function chaseHUD(p,$){
  const t=$('ticker'),table=$('capTable')

@@ -41,7 +41,7 @@ function flavor(p,d,rank=rankOf(p)){
 let freezeReady=0,botReady=0
 const rewindFrames=35
 function resetDrinks(p){
- Object.assign(p,{threat:null,activeHits:0,
+ Object.assign(p,{threat:null,activeHits:0,frozenCount:0,developUntil:0,
   sip:0,usedDrink:0,flinch:0,hitDrink:0,laugh:0,laughDrink:0,hicJolt:0,yanked:0,tethered:0,strawSide:0,
   safe:0,drag:0,stuck:0,hic:0,hiccups:0,passLock:0,passes:0,
   rewind:0,historyHead:0,historySize:0,aim:null,straw:null,strawTime:0,strawPop:0,
@@ -75,9 +75,12 @@ function flashDrink(p,text,color,duration=.86){
  burst(p,color,15)
  if(controlled(p))alertHUD(p,text,duration)
 }
+function windup(p,id){
+ return controlled(p)?(id===2?.8:id===1?.96:1.13):raceClass().windup
+}
 function warn(p,o,id){
  if(!o)return false
- const duration=controlled(p)?(id===2?.8:id===1?.96:1.13):raceClass().windup
+ const duration=windup(p,id)
  o.threat={from:p,id,left:duration,total:duration}
  o.warned++;cue('warn',o,id)
  if(controlled(o)){
@@ -149,7 +152,7 @@ function strawJets(p){
 }
 function hicHop(p){
  if(!warn(p,drinkTarget(p,3),3))return fizzFallback(p)
- flashDrink(p,'HIC-HOP!',items[3].color)
+ flashDrink(p,'BUMP TO PASS!',items[3].color,1.08)
 }
 function rewindRoot(p){
  if(!warn(p,drinkTarget(p,4),4))return fizzFallback(p)
@@ -174,6 +177,8 @@ function stillSoda(p){
  let count=0
  for(const o of cars)if(inRange(p,o,6)&&warn(p,o,6))count++
  if(!count)return fizzFallback(p)
+ p.frozenCount=0
+ p.developUntil=time+windup(p,6)+1.55
  freezeReady=time+10
  flashDrink(p,'HOLD THAT POSE!',gold)
  sound(712,.35,'triangle',84,.13)
@@ -242,6 +247,7 @@ function strike(o){
   popBoost(p,1.02)
   impact='PULLED!'
  }else if(id===6){
+  p.frozenCount++
   o.stuck=near?.17:.49
   impact='FROZEN!'
  }

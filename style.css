@@ -286,3 +286,16 @@ h2{font-size:5vw;color:var(--sun)}
 [data-field="capTable"] .carrier i{display:block}
 [data-field="rivals"] b{position:absolute;transform:translate(-50%,-100%);background:var(--seat);border:.12em solid var(--ink);padding:.05em .35em .1em;color:var(--ink);font:1.13vw/1 Lilita;border-radius:.45em;box-shadow:0 .09em 0 var(--ink)}
 [data-field="rivals"] b:after{content:'';position:absolute;left:50%;bottom:-.39em;transform:translateX(-50%);border-top:.4em solid var(--ink);border-inline:.35em solid transparent}
+/* One matching seal for each kart the held drink would hit. */
+[data-field="locks"] i{position:absolute;transform:translate(-50%,-100%);width:2.6vw;filter:drop-shadow(0 .12vw .06vw #16143788)}
+[data-field="locks"] img{display:block;width:100%}
+[data-field="locks"] i:after{content:'';position:absolute;top:93%;left:29%;border-top:.65vw solid var(--ink);border-inline:.55vw solid transparent}
+.split [data-field="locks"] i{width:2.07vw}
+.split [data-field="locks"] i:after{border-width:.52vw .44vw}
+[data-field="range"] strong{font:1em Lilita;color:var(--sun);padding-left:.24em}
+.split [data-field="range"] img{width:2.55em;height:2.55em}
+
+[data-field="pop"].tally{top:26%;font-size:3.45vw}
+.split [data-field="pop"].tally{font-size:2.08vw}
+[data-field="ticker"]:not([hidden])~.snaps .roll{top:13%}
+[data-field="ticker"]:not([hidden])~[data-field="pop"].tally{top:34%}

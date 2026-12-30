@@ -198,17 +198,30 @@ function drinkHUD(p,$){
   pocket.className='drink'+id
   pocket.innerHTML=id?'<img alt="" src="'+drinkIcons[id]+'"><b>'+key+'</b> '+soda.name.toUpperCase():''
  }
- const o=id?drinkTarget(p):null
+ // The exact same selector runs on fire. A counter, a cooling camera
+ // and a rail swing have no opponent, so never paint one by mistake.
  const aiming=p.shot?cars.find(r=>r.threat?.from===p&&r.threat.id===2):null
- const aim=aiming||o
- const hint=aiming?abs(aiming.x-p.x)<2.35?'LOCKED!':aiming.x>p.x?'AIM RIGHT →':'← AIM LEFT':
-  id===1&&hit?'COUNTER NOW':id===6&&time>=freezeReady?'FREEZE THE PACK':
-  id===7?'RETURN A HIT':o?.reflect?'FLIP TOP!':o?.guard?'GUARDED':o?id===2?'LINE UP':id===5?'HOOK':'TARGET':
-  ['','SHIELD','AIM FOR RING','SHIELD','SHIELD','HOOK RAIL','SHIELD','FLIP'][id]||''
- const stamp=hint+(aim?.id??'')
+ const aim=aiming||(id===1&&hit||id===6||!soda?.range?null:drinkTarget(p))
+ const marks=$('locks')
+ let mask=0,count=0
+ if(aim)mask=1<<aim.i
+ else if(id===6&&time>=freezeReady)for(const r of cars)if(inRange(p,r,id)){
+  mask|=1<<r.i;count++
+ }
+ marks.mask=mask
+ marks.drink=aiming?2:id
+ const counter=id===1&&hit
+ const steal=chase&&aim===holder&&canStealQuake(p)
+ const verb=aiming?abs(aiming.x-p.x)<2.35?'LOCKED!':aiming.x>p.x?'AIM RIGHT →':'← AIM LEFT':
+  counter?'COUNTER NOW':id===6&&count?'FREEZE ×'+count:
+  aim?.reflect?'FLIP TOP!':aim?.guard?'GUARDED':aim?[null,steal?'STEAL':'SPIN','LINE UP','INFECT','REWIND','HOOK'][id]||soda.call||'TARGET':
+  ['','SHIELD','AIM FOR RING','SHIELD','SHIELD','HOOK RAIL','SHIELD','RETURN A HIT'][id]||''
+ const name=aim?(aim.human?'P'+(aim.i+1):roster[aim.id].name.toUpperCase()):''
+ const hint=verb+(aim&&fizzGap(p,aim)<0?' ↓':'')
+ const stamp=hint+name+(aim?.id??'')
  if(reach.stamp!==stamp){
   reach.stamp=stamp
-  reach.innerHTML=hint+((aim&&id!==6&&!(hit&&id===1))?portraits[aim.id]:'')
+  reach.innerHTML=escapeHTML(hint)+(aim?portraits[aim.id]+'<strong>'+escapeHTML(name)+'</strong>':'')
  }
  const status=p.stuck?'still':p.rewind?'rewinding':p.hic?'hic':p.drag?'dragged':''
  if(overlay.dataset.effect!==status)overlay.dataset.effect=status
