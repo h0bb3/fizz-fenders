@@ -44,6 +44,23 @@ async function sounds(transport){
         return start.apply(this,a)
       }
       window.AudioContext=class extends AudioContext{constructor(...a){super(...a);contexts++}}
+      // A meter on what reaches the speaker.
+      const join=AudioNode.prototype.connect
+      AudioNode.prototype.connect=function(to,...a){
+        if(to instanceof AudioDestinationNode){window.meter=this.context.createAnalyser();join.call(this,meter)}
+        return join.call(this,to,...a)
+      }
+      window.level=()=>{const x=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(x);return Math.max(...x.map(Math.abs))}
+      // Hold back what the big screen sends, in order, as a bad network does.
+      window.held=null
+      window.release=()=>{const all=held;window.held=null;for(const send of all)send()}
+      for(const Channel of [window.RTCDataChannel,WebSocket])if(Channel){
+        const send=Channel.prototype.send
+        Channel.prototype.send=function(data){
+          if(held&&this.label!=='input')held.push(()=>send.call(this,data))
+          else return send.call(this,data)
+        }
+      }
     },[transport==='relay',layout])
     return p
   }
@@ -66,12 +83,20 @@ async function sounds(transport){
       pads.push(await page({width:844,height:390},true,i?'classic':''))
       const files=[]
       pads[i].on('request',r=>{if(r.url().includes('/sound/'))files.push(r.url().split('/').pop())})
+      // The second phone has no network when it asks for its sounds.
+      if(i)await pads[i].route('**/sound/*',route=>route.abort())
       await pads[i].goto(url)
       await wait(([i,t])=>room.pads[i]?.transport===t&&connectedPads.has(i),[i,transport])
       // Nothing is fetched and no sound is opened before the first tap.
       assert.deepEqual([files.length,await pads[i].evaluate(()=>contexts)],[0,0])
       if(!i)await pads[0].locator('#go').tap()
       await pads[i].locator('#ready').tap()
+      if(i){
+        await until(pads[i],c=>c.state==='running')
+        while(files.length<16)await pads[i].waitForTimeout(40)
+        assert.equal((await check(pads[i])).loaded.length,0)
+        await pads[i].unroute('**/sound/*')
+      }
       await until(pads[i],c=>c.state==='running'&&c.loaded.length>=8)
       const c=await check(pads[i])
       assert.deepEqual([c.state,c.seat,c.volume],['running',i,'Loud'])
@@ -108,11 +133,25 @@ async function sounds(transport){
     await pads[0].waitForTimeout(250)
     assert.equal(await pads[0].evaluate(()=>started.length),0)
     // The band plays the last lap a tone up, and so do the tells.
-    await tv.evaluate(()=>{fire(1,'tell',1);fire(1,'lap',2)})
-    await pads[1].waitForFunction(()=>started.length===2)
-    await tv.evaluate(()=>fire(1,'tell',1))
-    await pads[1].waitForFunction(()=>started.length===3)
-    assert.deepEqual(await pads[1].evaluate(()=>started.map(s=>+s.rate.toFixed(3))),[1,1,1.122])
+    // A restart takes both down again.
+    for(const [i,up] of [false,true,false].entries()){
+      await tv.evaluate(up=>{soundFrame.raised=()=>up},up)
+      await until(pads[1],c=>c.raised===up)
+      await tv.evaluate(()=>fire(1,'tell',1))
+      await pads[1].waitForFunction(n=>started.length===n,i+1)
+    }
+    assert.deepEqual(await pads[1].evaluate(()=>started.map(s=>+s.rate.toFixed(3))),[1,1.122,1])
+
+    // ---- What a standing channel delivers afterwards is not played, what comes next is ----
+    await pads[1].evaluate(()=>started.length=0)
+    await tv.evaluate(()=>{window.held=[];fire(1,'pickup',1);fire(1,'hit',1)})
+    await tv.waitForTimeout(1050)
+    assert.ok(await tv.evaluate(()=>{const n=held.length;release();return n})>=2)
+    await pads[1].waitForTimeout(200)
+    assert.equal(await pads[1].evaluate(()=>started.length),0)
+    await wait(()=>fresh(phones[1]?.pad))
+    await tv.evaluate(()=>fire(1,'pickup',1))
+    await pads[1].waitForFunction(()=>started.length===1)
 
     // ---- The button in the settings: loud, soft, off, and remembered ----
     await pads[0].locator('#gear').tap()
@@ -148,6 +187,9 @@ async function sounds(transport){
       Object.defineProperty(document,'hidden',{value:h,configurable:true})
       document.dispatchEvent(new Event('visibilitychange'))
     },hidden)
+    await pads[1].waitForTimeout(900)
+    await tv.evaluate(()=>fire(1,'hit',1))
+    await pads[1].waitForFunction(()=>level()>.05)
     await see(true)
     await until(pads[1],c=>c.state==='suspended')
     await pads[1].evaluate(()=>started.length=0)
@@ -155,8 +197,11 @@ async function sounds(transport){
     await pads[1].waitForTimeout(200)
     await see(false)
     await until(pads[1],c=>c.state==='running')
-    await pads[1].waitForTimeout(100)
+    // The hit that was cut short stays away too.
+    const peak=await pads[1].evaluate(async()=>{let top=0;for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,25));top=Math.max(top,level())}return top})
+    assert.ok(peak<.001,'after sleep '+peak)
     assert.equal(await pads[1].evaluate(()=>started.length),0)
+    await wait(()=>fresh(phones[1]?.pad))
     // The real hook is in place: a real drink on the road sounds in the phone.
     await tv.evaluate(()=>{phoneCue=real;cue('pickup',cars[1],1)})
     await pads[1].waitForFunction(()=>started.length===1)

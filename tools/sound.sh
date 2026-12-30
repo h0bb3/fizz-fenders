@@ -21,7 +21,7 @@ drive 'assert=!_audio&&!performance.getEntriesByType("resource").some(r=>r.name.
  '=player.s=diveOut-10;1' ArrowUp:1 "$(is 'h("surface:0")===1&&c.wash.frequency.value>9000')" \
  Escape:.2 :.5 "$(is 'state==="paused"&&c.wash.frequency.value<6000&&c.effects.gain.value<.01')" \
  Minus:.1 :.1 "$(is 'c.volume===.7&&saved.get("volume")===.7')" Equal:.1 :.1 Escape:.1 \
- '=player.s=lengthM-8;1' ArrowUp:2.6 "$(is 'c.tune==="last"&&h("lap:-1")===1')" \
+ '=player.s=lengthM-8;1' ArrowUp:2.6 "$(is 'c.tune==="last"&&h("lap:-1")===1&&soundFrame.raised()')" \
  'assert=(()=>{const bars=(soundFrame.check().started-raceAt)/(36.923083/32);return Math.abs(bars-Math.round(bars))<.002})()' \
  '=player.s=finishLine-14;1' ArrowUp:.5 '=if(finishTimer)finishTimer=.05;1' ArrowUp:.4 "$(is 'lineFilm.duration>0&&h("line:0")===1&&!c.tune&&!h("win")&&!h("lose")')" \
  :2.1 "$(is 'raised&&h("line:0")===1&&(h("win")||h("lose"))===1&&c.seat[0].loop.engine.g.gain.value<.01')" \
@@ -85,7 +85,9 @@ fallback() {
 rest='=(async()=>{const see=async h=>{Object.defineProperty(document,"hidden",{value:h,configurable:true});document.dispatchEvent(new Event("visibilitychange"));await new Promise(r=>setTimeout(r,100));return _audio.state};window.rested=[await see(true),(_unlockSound(),await see(true)),await see(false)].join();dispatchEvent(new Event("pagehide"));await new Promise(r=>setTimeout(r,100));rested+=","+_audio.state;dispatchEvent(new Event("pageshow"));await new Promise(r=>setTimeout(r,100));return rested+=","+_audio.state})()'
 # MP3 stands in where a browser cannot read Ogg Opus. Without any files the race is whole and silent.
 drive '=(()=>{const d=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=function(b,y,n){if(new Uint8Array(b)[0]===79)return Promise.reject(Error("no Opus"));return d.call(this,b,y,n)};return 1})()' KeyV:.2 "$ready" "$whole" 'assert=soundFrame.check().format==="mp3"' "$rest" 'assert=rested==="suspended,suspended,running,suspended,running"'
-drive '=window.fetch=()=>Promise.reject(Error("offline"));1' KeyV:.2 Enter:.1 ArrowUp:5 'assert=player.v>25&&state==="playing"&&!synth&&!Object.keys(soundFrame.check().buffers).length'
+# When the network is back the band comes in, also in the middle of a race.
+drive '=window.net=fetch;window.fetch=()=>Promise.reject(Error("offline"));1' KeyV:.2 Enter:.1 ArrowUp:5 'assert=player.v>25&&state==="playing"&&!synth&&!Object.keys(soundFrame.check().buffers).length&&!!soundFrame.check().failed' \
+ '=fetch=net;dispatchEvent(new Event("online"));1' ArrowUp:2.5 "$ready" "$whole" ArrowUp:.3 "$(is 'c.tune==="race"')"
 HASH='#seed=5&sound=synth' drive KeyV:.2 Enter:.1 ArrowUp:3 'assert=synth&&onCue===null&&typeof soundFrame==="undefined"&&!!motor' "$rest" 'assert=rested==="suspended,suspended,running,suspended,running"'
 }
 if [ $# = 0 ]; then race; drinks; shutter; midnight; four; modes; fallback; else "$1"; fi

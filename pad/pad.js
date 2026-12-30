@@ -46,7 +46,8 @@ function status({text,slot,mode,rtt,ended}) {
 function event(data) {
   if (data.race) gauges(data.race)
   if (data.rumble && navigator.vibrate) navigator.vibrate(Math.min(500,Math.max(0,Number(data.rumble))))
-  if (data.fx) play(data.fx)
+  // A channel that stood still delivers its sounds in a heap afterwards. Those are dropped.
+  if (data.fx && !(data.seq >= 0 && send.age?.(data.seq) > 300)) play(data.fx)
   if (typeof data.item === 'string') $('icon').textContent = data.item.slice(0,3)
   if (typeof data.message === 'string') toast(data.message.slice(0,48))
   if (typeof data.menu === 'boolean') menu(data.menu)

@@ -46,13 +46,24 @@ async function fetchSound(name){
   catch(e){if(type==='mp3')throw e}                  // no Ogg Opus here: older Safari
  }
 }
-async function load(names=all){
- const queue=[...new Set(names)]
+// Asks for what is still missing. When the network was away it asks again, ever more seldom.
+const asked=new Set(all)
+let again=0,tries=0
+function load(names=[]){
+ for(const name of names)asked.add(name)
+ const queue=[...asked].filter(name=>!buffers[name])
+ return loading=fetchAll(queue).then(()=>{failed='';tries=0;return true},e=>{
+  failed=e.message;again=performance.now()+min(30000,1000*2**tries++);return false
+ })
+}
+async function fetchAll(queue){
+ if(!queue.length)return
+ let error
  await fetchSound(queue.shift())                     // settles the format before the rest is asked for
  await Promise.all(Array.from({length:6},async()=>{
-  while(queue.length){const name=queue.shift();try{await fetchSound(name)}catch(e){failed=e.message}}
+  while(queue.length){const name=queue.shift();try{await fetchSound(name)}catch(e){error=e}}
  }))
- return true
+ if(error)throw error
 }
 function gain(to,value=1){const g=ctx.createGain();g.gain.value=value;g.connect(to);return g}
 function filter(to){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=20000;f.Q.value=.4;f.connect(to);return f}
@@ -291,7 +302,8 @@ onCue=(name,p,x)=>{
 }
 function soundFrame(dt,mix){
  if(!_audio||_audio.state!=='running')return
- if(!loading){wire();loading=load().catch(e=>{failed=e.message;return false})}
+ if(!loading){wire();load()}
+ else if(again&&performance.now()>again){again=0;load()}
  glide(out.gain,mix.muted||document.hidden?0:(volume/.8)**2,.03)
  // The title card holds the countdown, so the first tick waits for the clock and not for the start.
  if(state==='playing'&&!counting&&countdown>0&&countdown<held){counting=true;shot('tick')}
@@ -303,7 +315,7 @@ function soundFrame(dt,mix){
  const active=state==='playing'&&countdown<=0
  for(let i=0;i<4;i++)mixSeat(cars[i],active)
  if(circuits[zone].midnight){
-  festive??=loading.then(()=>load(newYear)).catch(e=>{failed=e.message})
+  festive??=loading.then(()=>load(newYear))
   for(let i=0;i<4;i++)gates(cars[i],active)
   toll()
  }else bell=null
@@ -328,6 +340,9 @@ addEventListener('keydown',event=>{
  const step={Minus:-.1,NumpadSubtract:-.1,Equal:.1,NumpadAdd:.1}[event.code]
  if(step&&!event.ctrlKey&&!event.metaKey)setVolume(volume+step)
 })
+// The band plays the last lap a tone up. The phones follow the key.
+soundFrame.raised=()=>tune?.name==='last'
+addEventListener('online',()=>{if(again)again=1})
 // For the checks: what is playing and how often each sound was heard, by name and seat (-1 is the room).
 soundFrame.check=()=>({format,volume,failed,names:[...new Set(all)],newYear,buffers,loading,tune:tune?.name||'',started:tune?.started,freeze,heard,seat,ctx,out,trim,wash,duck,still,effects,rate:tune?.s.playbackRate.value})
 return soundFrame

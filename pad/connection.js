@@ -4,6 +4,7 @@ import {signalUrl} from './config.js'
 export function connect({code, input, status, event, reset}) {
   const key = 'kart-link:' + signalUrl + ':' + code
   let token, ws, peer, timer, watchdog, retry, stopped = false, detached = false, tries = 0
+  const sent = new Array(256) // [sequence, time] of the latest frames that left
   let lastPing, lastSent, seq, previous, mode, slot, id, repeatUntil = 0
   try { token = localStorage.getItem(key) } catch {}
   const send = (force = false) => {
@@ -17,6 +18,7 @@ export function connect({code, input, status, event, reset}) {
     if (changed) repeatUntil = now+100
     if (!force && now > repeatUntil && !frame[1] && !(frame[2] & 1023) && now-lastSent < 90) return
     if (!peer.input(frame)) return
+    sent[frame[0]%sent.length] = [frame[0],now]
     previous = frame
     seq++
     lastSent = now
@@ -54,6 +56,7 @@ export function connect({code, input, status, event, reset}) {
     token = m.token
     try { localStorage.setItem(key,token) } catch {}
     seq = 0
+    sent.fill(undefined)
     status({slot,text:'Pairing…'})
     peer = new Peer({
       host:false, signal:(type,data) => write(ws,{type,data}),
@@ -143,5 +146,10 @@ export function connect({code, input, status, event, reset}) {
   open()
   const flush = () => send(true)
   flush.action = (action,phase) => peer?.send({action,phase})
+  // Milliseconds since that frame left. A frame this pairing does not remember is too old to tell.
+  flush.age = n => {
+    const entry = sent[n%sent.length]
+    return entry?.[0] === n ? performance.now()-entry[1] : Infinity
+  }
   return flush
 }

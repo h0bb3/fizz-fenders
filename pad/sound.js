@@ -8,7 +8,7 @@ const kit = {
 export const steps = [{name:'Loud',gain:.8},{name:'Soft',gain:.28},{name:'Off',gain:0}]
 let step = 0
 try { step = Math.min(steps.length-1,Math.max(0,Number(localStorage.getItem('padSound')) || 0)) } catch {}
-let ctx, out, seat = 0, last = false
+let ctx, out, seat = 0, raised = false, retry, tries = 0
 const buffers = new Map(), pending = new Map(), voices = new Map()
 
 const decode = bytes => new Promise((yes,no) => ctx.decodeAudioData(bytes,yes,no)?.catch(no))
@@ -28,8 +28,18 @@ function load() {
   for (const spec of Object.values(kit)) {
     const file = fileOf(spec)
     if (buffers.has(file) || pending.has(file)) continue
-    pending.set(file,fetchSound(file).catch(()=>{}).finally(()=>pending.delete(file)))
+    pending.set(file,fetchSound(file).then(()=>{ tries = 0 },again).finally(()=>pending.delete(file)))
   }
+}
+// A phone loses its network now and then. Ask again for what is missing, ever more seldom.
+function again() {
+  if (!retry) retry = setTimeout(()=>{ retry = undefined; load() },Math.min(30000,1000*2**tries++))
+}
+function reload() {
+  clearTimeout(retry)
+  retry = undefined
+  tries = 0
+  load()
 }
 // Browsers allow sound after a tap only, and a phone call or the lock screen can take it away again.
 function unlock() {
@@ -48,7 +58,17 @@ function unlock() {
   if (ctx.state !== 'running') ctx.resume().catch(()=>{})
 }
 for (const type of ['pointerup','touchend','click','keydown']) window.addEventListener(type,unlock,true)
-const rest = hidden => { if (ctx) (hidden ? ctx.suspend() : ctx.resume()).catch(()=>{}) }
+function rest(hidden) {
+  if (!ctx) return
+  // Half a sound must not go on where it was when the phone comes back.
+  if (hidden) for (const [name,voice] of voices) {
+    voice.gain.disconnect()
+    voice.source.stop()
+    voices.delete(name)
+  } else reload()
+  ;(hidden ? ctx.suspend() : ctx.resume()).catch(()=>{})
+}
+window.addEventListener('online',reload)
 document.addEventListener('visibilitychange',()=>rest(document.hidden))
 window.addEventListener('pagehide',()=>rest(true))
 window.addEventListener('pageshow',()=>rest(document.hidden))
@@ -58,13 +78,12 @@ function fade(voice,at,time = .03) {
   voice.source.stop(at+time*2)
 }
 export function play(name) {
-  if (name === 'lap') last = true
   const spec = kit[name], buffer = spec && buffers.get(fileOf(spec))
   if (!buffer || ctx.state !== 'running' || !steps[step].gain) return false
   const now = ctx.currentTime, source = ctx.createBufferSource(), gain = ctx.createGain()
   if (voices.has(name)) fade(voices.get(name),now)
   source.buffer = buffer
-  if (spec.tuned && last) source.playbackRate.value = 2**(2/12)   // the band plays the last lap a tone up
+  if (spec.tuned && raised) source.playbackRate.value = 2**(2/12)   // the band plays the last lap a tone up
   gain.gain.value = 10**(spec.db/20)
   source.connect(gain).connect(out)
   const voice = {source,gain}
@@ -74,9 +93,10 @@ export function play(name) {
   if (spec.cut) fade(voice,now+spec.cut,.12)
   return true
 }
-// Call with each `race` from the host: the tells follow the seat, and every race begins on lap one.
-export function follow({player,phase}) {
-  if (phase === 'title' || phase === 'results') last = false
+// Call with each `race` from the host: the tells follow the seat, and the key the band plays in.
+export function follow(race) {
+  const {player} = race
+  raised = !!race.raised
   if (seat === player-1) return
   seat = player-1
   load()
@@ -91,4 +111,4 @@ export function nextVolume() {
   play('pickup')                                // hear the level that was chosen
   return volume()
 }
-export const check = () => ({state:ctx?.state,seat,last,volume:volume(),loaded:[...buffers.keys()].sort(),voices:[...voices.keys()]})
+export const check = () => ({state:ctx?.state,seat,raised,volume:volume(),loaded:[...buffers.keys()].sort(),voices:[...voices.keys()]})

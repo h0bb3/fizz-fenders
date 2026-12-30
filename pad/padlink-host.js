@@ -57,6 +57,8 @@ export function host({signalUrl = defaultUrl, maxPads = 4, party = false, previe
         slot, name, connected:false, transport:null, rtt:null, input:neutral(), lastInput:null,
         get age() { return this.lastInput === null ? Infinity : performance.now() - this.lastInput },
         get ready() { return this.input.ready },
+        // The phone knows when it sent this frame, so an answer that names it tells its age there.
+        get seq() { return lastSeq },
         kick(full = false) {
           pad.removed = !peer.closed && write(socket,{type:'kick',id,full})
           return pad.removed
