@@ -212,7 +212,7 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  k.dial.material.color.set(p.pressure===1?gold:p.pressure>.38?ice:vanilla)
  k.dial.geometry.setDrawRange(0,48*Math.floor(56*p.pressure))
  printTires(p,dt)
- k.body.rotation.z=p.turn*.068
+ k.body.rotation.z=k.live.rotation.z=p.turn*.068
  const waving=!film&&state==='won'&&p.i===hero
  if(waving)k.rig.position.y+=abs(sin(poseTime*4))*.19
  poseDriver(k.pilot,p,dt,title,waving,poseTime,kick)

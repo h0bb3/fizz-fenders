@@ -8,7 +8,7 @@ function compactKart(parts){
  for(const root of parts){
   root.updateWorldMatrix(true,true)
   root.traverseVisible(node=>{
-   if(!node.isMesh||node.material.map)return
+   if(!node.isMesh||node.material.map||node.material===pen)return
    const m=node.material
    const key=m.uniforms?.metal?.value??2
    if(!batches.has(key))batches.set(key,{mat:key===2?packPaint:m,xyz:[],rgb:[],normal:[],index:[]})

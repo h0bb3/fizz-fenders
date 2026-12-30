@@ -252,6 +252,9 @@ function buildKart(id,vehicle){
  // silhouette can share their animation. All cameras see the same pose.
  const live=group(rig)
  live.position.copy(body.position)
+ // Do not bake the ink character into the chassis. Its face and limbs
+ // depend on its own shader and the springs of this particular driver.
+ if(pilot.toon)live.add(pilot.toon.group.parent)
  for(const j of jets)live.add(j)
  for(const {wing} of wings)live.add(wing)
  const show=rig.children.filter(o=>o!==live)
@@ -265,11 +268,11 @@ function buildKart(id,vehicle){
    farRig.visible=compact
    for(const g of show)g.visible=!compact
   }
-  if(far===low||compact)return
+  if(far===low)return
   low=far
   for(const set of levels)set[0].geometry=set[far?2:1]
  }
- return {rig,body,pilot,wheels,jets,wings,dial,tab,lamps,detail}
+ return {rig,body,live,pilot,wheels,jets,wings,dial,tab,lamps,detail}
 }
 
 let prize,confetti
