@@ -9,6 +9,7 @@
 //   (progress of a spin, 0 = none), air 0..1, under 0..1, back bool, bump 0..1}
 // Drinks (all optional): {hiccups bool, hic 0..1 (one jolt, 0 = between two), yank 0..1 (dragged
 //   backwards), rope -1|0|1 (which hand holds on to somebody else), still bool (stopped in time), gloat 0..1}
+// In the garage: {greet seconds since this driver was picked}. Each has a greeting of 1.7 s.
 // Out of the kart: {act:'bow'|'lift'|'clap'|'wave'|'wait'|'sulk', look -1..1 (which way the winner is, + to the driver's left)}
 //
 // One draw call for the driver, one for its ink line. Every rigid part follows a matrix in `bones`.
@@ -18,10 +19,10 @@ const toon = (() => {
 // Body colours, by roster index. Kart paint, trim and number come from the roster.
 const CAST = [
   { key:'pip',   skin:0xff8412, dark:0xe85a0c, leaf:0x4fae2f, leaf2:0x86cf3a, suit:[0xfff0cf,0x16918f], shoe:0x137c7c, cap:0xff3151, wheel:0xc92a3c },
-  { key:'bram',  skin:0x8a58ea, dark:0x5a2bb8, leaf:0x2fc7a4, leaf2:0x7be8c8, suit:[0xffc93a,0x3b1c74], shoe:0x1fb7a0, cap:0x1af6e0, wheel:0x3b1c74 },
-  { key:'zing',  skin:0xa2e01c, dark:0x5fae12, leaf:0x1f8f3c, leaf2:0x7fd63f, suit:[0xfff0cf,0xff7a1a], shoe:0xe85f12, cap:0xffed39, wheel:0x157f68 },
+  { key:'bram',  skin:0x8a58ea, dark:0x5a2bb8, leaf:0x2fc7a4, leaf2:0x7be8c8, suit:[0xffc93a,0x3b1c74], shoe:0x1fb7a0, cap:0x1af6e0, wheel:0x3b1c74, tall:.62 },
+  { key:'zing',  skin:0xa2e01c, dark:0x5fae12, leaf:0x1f8f3c, leaf2:0x7fd63f, suit:[0xfff0cf,0xff7a1a], shoe:0xe85f12, cap:0xffed39, wheel:0x157f68, tall:.78 },
   { key:'lulu',  skin:0xf0284f, dark:0xb80f3c, leaf:0x2f9e45, leaf2:0x7bd04a, suit:[0xfff0cf,0x1d5fd1], shoe:0x1a4bb0, cap:0xff4c8e, wheel:0x1a4bb0 },
-  { key:'nubbs', skin:0xe0ab62, dark:0xb47832, leaf:0x5aa83a, leaf2:0x9fd35a, suit:[0xfff0cf,0xb3203c], shoe:0x7c2320, cap:0xe8402f, wheel:0x7c2320 },
+  { key:'nubbs', skin:0xe0ab62, dark:0xb47832, leaf:0x5aa83a, leaf2:0x9fd35a, suit:[0xfff0cf,0xb3203c], shoe:0x7c2320, cap:0xe8402f, wheel:0x7c2320, tall:.2 },
   { key:'mojo',  skin:0xc4102f, dark:0x8c0826, leaf:0x3da544, leaf2:0x8ad653, suit:[0xfff0cf,0x2a2346], shoe:0x2a2346, cap:0xd3123c, wheel:0xd3123c },
 ]
 // A driver added to the roster without art of its own gets a plain round head in its roster colours.
@@ -355,10 +356,10 @@ void pose(inout vec3 p, inout vec3 n){
 float wob(vec3 p){return sin(dot(p,vec3(5.1,7.3,4.7))+boil*2.399)*.5+sin(dot(p,vec3(-9.2,4.1,8.3))+boil*4.1)*.5;}
 `
 const FILL_V = `${POSE}
-varying vec3 vN,vP; varying vec4 vTint; varying vec2 vUv; varying float vKind,vWob;
+varying vec3 vN,vP; varying vec4 vTint; varying vec2 vUv; varying float vKind,vWob,vUp;
 #include <fog_pars_vertex>
 void main(){
-  vec3 p=position,n=normal; vWob=wob(position*2.); pose(p,n);
+  vec3 p=position,n=normal; vWob=wob(position*2.); pose(p,n); vUp=smoothstep(.85,1.25,p.y);
   vTint=tint; vUv=uv; vKind=rig.w; vN=mat3(modelMatrix)*n; vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz;
   vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
@@ -383,8 +384,8 @@ void main(){ if(vInk<.05)discard; gl_FragColor=vec4(mix(mix(ink,ink+vec3(0.,.03,
   #include <fog_fragment>
 }`
 const FILL_F = `
-uniform sampler2D sheet; uniform vec2 mouth; uniform vec3 bounce,stripe,sunDir; uniform float under,time,boil,ghost,sepia; uniform vec3 lamp;
-varying vec3 vN,vP; varying vec4 vTint; varying vec2 vUv; varying float vKind,vWob;
+uniform sampler2D sheet; uniform vec2 mouth; uniform vec3 bounce,stripe,sunDir; uniform float under,time,boil,ghost,sepia,veil; uniform vec3 lamp;
+varying vec3 vN,vP; varying vec4 vTint; varying vec2 vUv; varying float vKind,vWob,vUp;
 #include <fog_pars_fragment>
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){
@@ -410,7 +411,7 @@ void main(){
   col=mix(col,col*vec3(.40,.86,1.02)+vec3(.0,.02,.035),under*.62);
   col=mix(col,vec3(1.,.63,.30)*pow(dot(col,vec3(.36,.50,.14))*1.15+.012,.90),sepia);
   if(ghost>.5)col=mix(vec3(.01,.24,.36),vec3(.36,1.,1.),clamp(dot(col,vec3(.35,.5,.15))*1.25+.35*e*e,0.,1.));
-  gl_FragColor=vec4(max(col,0.),ghost>.5?.66:1.);
+  gl_FragColor=vec4(max(col,0.),ghost>.5?.66:1.-.70*veil*vUp);
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`
@@ -437,7 +438,7 @@ function make(index) {
   const uniforms = { ...T.UniformsUtils.clone(T.UniformsLib.fog),
     bones:{ value:Array.from({ length:NB }, () => new T.Matrix4()) }, curves:{ value:Array.from({ length:NC * 4 }, () => V()) }, bend:{ value:Array.from({ length:NC }, () => new T.Vector4(0, 0, 1, 1)) },
     sway:{ value:V() }, boil:{ value:0 }, sheet:{ value:sheet }, mouth:{ value:new T.Vector2() }, bounce:{ value:lin(roster[index].paint) }, stripe:{ value:lin(c.suit[1]) }, sunDir:{ value:V(-.505, .786, .359) },
-    under:{ value:0 }, time:{ value:0 }, line:{ value:V(.030, 1.15, 900) }, ink:{ value:lin(INK) }, ghost:{ value:0 }, sepia:{ value:0 }, lamp }
+    under:{ value:0 }, time:{ value:0 }, line:{ value:V(.030, 1.15, 900) }, ink:{ value:lin(INK) }, ghost:{ value:0 }, sepia:{ value:0 }, veil:{ value:0 }, lamp }
   const near = geometryOf(index)
   const fill = new T.Mesh(near, new T.ShaderMaterial({ uniforms, vertexShader:FILL_V, fragmentShader:FILL_F, fog:true }))
   const outline = new T.Mesh(near, new T.ShaderMaterial({ uniforms, vertexShader:LINE_V, fragmentShader:LINE_F, side:T.BackSide, fog:true })), meshes = [fill, outline]
@@ -446,10 +447,10 @@ function make(index) {
 
   // ---- the animation
   const rnd = index * 1.7
-  const g = { steer:0, speed:0, drift:0, press:0, boost:0, pop:0, hit:0, air:0, under:0, back:0, win:0, lose:0, bump:0, side:1, peek:0, hics:0, jolt:0, yank:0, rope:0, hand:1, still:0, gloat:0, freeL:0, freeR:0 }
+  const g = { steer:0, speed:0, drift:0, press:0, boost:0, pop:0, hit:0, air:0, under:0, back:0, win:0, lose:0, bump:0, side:1, peek:0, hics:0, jolt:0, yank:0, rope:0, hand:1, still:0, gloat:0, greet:0, freeL:0, freeR:0 }
   const spr = () => ({ x:0, v:0 }), lean = spr(), tilt = spr(), stretch = spr(), back = spr(), swX = spr(), swZ = spr(), swY = spr(), hatY = spr(), yaw = spr(), pull = spr(), bow = spr()
   const step = (q, to, k, d, dt) => { q.v += ((to - q.x) * k - q.v * d) * dt; q.x += q.v * dt }
-  let t = rnd, beat = rnd, show = 0, stopped = 0, hicBefore = 0, joltFor = 0, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0
+  let t = rnd, beat = rnd, show = 0, stopped = 0, hicBefore = 0, joltFor = 0, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0, greeted = 0
   const E = new T.Euler(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), P = V(), Sc = V(), tmp = new T.Matrix4()
   const bones = uniforms.bones.value, curves = uniforms.curves.value, bend = uniforms.bend.value
   const mat = (i, parent, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { const m = bones[i].compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), Sc.set(sx, sy, sz)); if (parent) m.premultiply(parent); return m }
@@ -467,6 +468,8 @@ function make(index) {
     // What the drinks do. A hiccup throws the hat, a rewind drags the body out behind the kart.
     const hic = st.hic ?? 0; if (hic > 0 && !hicBefore) { stretch.v += 12; hatY.v += 15; tilt.v += 5 * sign(sin(t * 9)); joltFor = .24 } hicBefore = hic; joltFor -= dt
     on('hics', st.hiccups ? 1 : 0, 9); on('jolt', joltFor > 0 ? 1 : 0, 34); on('yank', st.yank ?? 0, 20); on('rope', st.rope ? 1 : 0, 13); if (st.rope) g.hand = st.rope; on('gloat', st.gloat ?? 0, 11)
+    // Picked in the garage: up out of the seat, and then the turn each of them is known for.
+    const hello = st.greet > 0 && st.greet < 1.7; if (hello && !greeted) { stretch.v += 9; hatY.v += 7 } greeted = hello; on('greet', hello ? 1 : 0, 13)
     if (st.still && !g.still) { hatY.v += 13; stretch.v += 6 } on('still', st.still ? 1 : 0, 45)
     const land = airBefore && !(st.air > .02); if (land) { stretch.v -= 8; hatY.v += 3.5; swY.v -= 4 } airBefore = st.air > .02
     if ((st.bump ?? 0) > .02 && g.bump < .3) { stretch.v -= 40 * dt; tilt.v += 60 * dt * sign(sin(t * 50)) }
@@ -486,7 +489,7 @@ function make(index) {
     step(swY, -.42 * g.lose + .10 * g.under - .10 * g.boost, 80, 7, dt); step(hatY, g.air * .06, 130, 9, dt)
     t += dt; beat += dt * (g.under > .5 ? 1.1 : mode === 'win' || act === 'lift' ? 2.4 : act === 'clap' ? 1.7 : mode === 'lose' ? .7 : 2.0); spin += dt
     const free = act || g.still > .5 || g.hit > .4 || g.win > .5 || g.lose > .5 ? 1 : 0, out = g.drift > .4 && !free
-    on('freeL', free || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand < 0 || (out && g.side > 0) || (g.back > .5 && g.side > 0 && !free) || 0 ? 1 : 0, 17); on('freeR', free || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand > 0 || g.hics > .5 && g.yank < .5 || (out && g.side < 0) || (g.back > .5 && g.side < 0) || (g.air > .5 && !out) ? 1 : 0, 17)
+    on('freeL', free || g.greet > .4 && (id === 'pip' || id === 'lulu') || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand < 0 || (out && g.side > 0) || (g.back > .5 && g.side > 0 && !free) || 0 ? 1 : 0, 17); on('freeR', free || g.greet > .4 || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand > 0 || g.hics > .5 && g.yank < .5 || (out && g.side < 0) || (g.back > .5 && g.side < 0) || (g.air > .5 && !out) ? 1 : 0, 17)
     first = false
   }
 
@@ -516,6 +519,13 @@ function make(index) {
       const hs = clamp(1 + stretch.x * .55 - .045 * ph * idle + .06 * g.boost, .5, 1.5), hf = (1 / sqrt(hs)) * (1 + .07 * g.under)
       let ry = yaw.x + .10 * sin(t * .9 + k * 2) * (1 - g.speed), rx = .07 * ph * idle + .10 * g.boost - .06 * g.speed - g.lose * .52 + .12 * g.air - .72 * dip - (sulk ? .10 : 0) + 1.02 * g.yank + .22 * g.jolt + g.gloat * (.30 + .13 * sin(t * 24)) - .12 * g.hics * (1 - g.jolt)
       if (k) { ry = PI * .90 - yaw.x * .5 + .12 * sin(t * 1.3); rx = -.04 + .06 * ph * idle + g.lose * .4; if (act) { ry = -.22 + yaw.x + .06 * sin(t * 1.3); rx = .06 * ph * idle - .72 * clamp(dip * 1.3 - .3) } }
+      if (g.greet > .01) {
+        const s = clamp((st.greet - .12) / .85), turned = s * s * (3 - 2 * s)
+        if (id === 'lulu') ry += TAU * turned                               // once round, and the 99 goes by
+        else if (id === 'bram') { rx += .16 * g.greet; ry += .22 * g.greet * sin(t * 3.5) }
+        else if (id === 'nubbs') rx -= .30 * g.greet
+        else if (k) { ry = mix(ry, -.15, g.greet); rx += .10 * g.greet }    // Jo turns round to say hello too
+      }
       if (g.hit > .02) ry += g.hit * sin(spin * 9 + k) * .5
       mat(b, null, neck.x + x * .52 - lean.x * .0, neck.y + up - (k ? .10 : 0) * 1, neck.z + .02 - g.lose * .16, rx, ry, (k ? -1 : 1) * 0 - tilt.x * .42 + dance * .20 * sin(beat * PI + k) + shake * .04, hf, hs, hf)
       Hm.push(bones[b]); limb(k ? K.neck2 : K.neck, at(torso, x * .5, .42, 0), at(bones[b], 0, .12, 0), V(0, 0, 1), .1)
@@ -525,12 +535,12 @@ function make(index) {
       const a = at(Hm[0], 0, A.hat, 0), b = at(Hm[1], 0, A.hat, 0), j = V().addVectors(a, b).multiplyScalar(.5); j.y += .62 + hatY.x * .4 + swY.x * .3; j.x += swX.x * .5; j.z += .06 + swZ.x * .45
       mat(B.hat, null, j.x, j.y, j.z, swZ.x * .4, 0, -swX.x)
       a.copy(at(Hm[0], 0, A.hat - .09, 0)); b.copy(at(Hm[1], 0, A.hat - .09, 0)); limb(K.stem, a, j, V(-1, .5, 0), 1.08); limb(K.stem2, b, j, V(1, .5, 0), 1.08)
-    } else mat(B.hat, Hm[0], 0, A.hat + max(-.04, hatY.x * .5 + .10 * g.jolt), 0, hatY.x * .35, 0, hatY.x * .3)
+    } else { const tip = id === 'nubbs' ? g.greet : 0; mat(B.hat, Hm[0], .34 * tip, A.hat + .40 * tip + max(-.04, hatY.x * .5 + .10 * g.jolt), -.06 * tip, hatY.x * .35, 0, hatY.x * .3 - .42 * tip) }
     uniforms.sway.value.set(swX.x, swY.x, swZ.x)
     if (g.back > .4) { uniforms.sway.value.x *= -1; uniforms.sway.value.z *= -1 }
 
     // eyes
-    const lid = clamp(1 - abs(((t + rnd) % 3.6) - 2.7) * 12), wide = .10 * g.pop + .12 * g.boost + .10 * g.air - .12 * g.drift - .1 * g.lose + .22 * (g.jolt + g.yank + g.still) - .72 * g.gloat, dizzy = g.hit > .35
+    const lid = clamp(1 - abs(((t + rnd) % 3.6) - 2.7) * 12), wide = .10 * g.pop + .12 * g.boost + .10 * g.air - .12 * g.drift - .1 * g.lose + .22 * (g.jolt + g.yank + g.still) - .72 * g.gloat - (id === 'bram' ? .22 : -.10) * g.greet, dizzy = g.hit > .35
     const open = max(.07, 1 + wide - lid * .95), [az, el, rx, ry] = A.eye
     Hm.forEach((m, k) => { for (const [d, e, p, z] of k ? [[-1, B.eye2L, B.pup2L, B.diz2L], [1, B.eye2R, B.pup2R, B.diz2R]] : [[-1, B.eyeL, B.pupL, B.dizL], [1, B.eyeR, B.pupR, B.dizR]]) {
       const q = A.surf(...unit(d * az, el)); mat(e, m, q[0] * .985, q[1], q[2] * .985, -.10 * 0, -d * az * .75, d * -.05, 1, dizzy ? 1.06 : open)
@@ -539,7 +549,7 @@ function make(index) {
       mat(z, bones[e], 0, 0, 0, 0, 0, -spin * 14 * d, dizzy ? rx : 0, dizzy ? ry : 0, dizzy ? .11 : 0) } })
     for (const [b, d] of [[B.browL, -1], [B.browR, 1]]) { const q = A.surf(...unit(d * az, el)), raise = ry + .055 + .10 * min(1.2, g.boost + g.air + g.win * .6 + g.hit + g.jolt + g.yank + g.still) - .045 * g.drift, tiltB = { plain:.10, pip:.10, bram:.26, zing:-.16, lulu:.06, nubbs:-.22, mojo:-.1 }[id]
       mat(b, Hm[0], q[0], q[1] + raise * clamp(open, .8, 1.05), q[2] * .96 - .03, 0, -d * az * .8, d * (tiltB + .42 * g.drift - .45 * g.lose - .2 * g.boost + (sulk ? .40 : act === 'wait' ? .22 : 0)), 1) }
-    const face = dizzy ? M.wobble : g.still > .5 || g.yank > .4 || g.jolt > .4 ? M.yell : g.gloat > .5 ? M.laugh : g.hics > .5 ? M.puff : sulk ? M.frown : act === 'wait' ? M.grit : act === 'clap' ? M.smile : act ? M.laugh : g.win > .5 ? M.laugh : g.lose > .5 ? M.frown : g.pop > .1 || g.boost > .5 ? M.yell : g.under > .5 ? M.puff : g.drift > .5 ? M.grit : g.air > .5 ? M.laugh : M.smile
+    const face = dizzy ? M.wobble : g.still > .5 || g.yank > .4 || g.jolt > .4 ? M.yell : g.greet > .5 && id !== 'nubbs' && id !== 'bram' || g.gloat > .5 ? M.laugh : g.hics > .5 ? M.puff : sulk ? M.frown : act === 'wait' ? M.grit : act === 'clap' ? M.smile : act ? M.laugh : g.win > .5 ? M.laugh : g.lose > .5 ? M.frown : g.pop > .1 || g.boost > .5 ? M.yell : g.under > .5 ? M.puff : g.drift > .5 ? M.grit : g.air > .5 ? M.laugh : M.smile
     uniforms.mouth.value.set(face, 0)
 
     // wheel, gloves, arms
@@ -557,7 +567,14 @@ function make(index) {
       else if (g.air > .5) { const q = at(Hm[0], d * (twins ? -.35 : .62), A.hat + (id === 'zing' ? -.62 : -.28), .10); free.copy(q) }
       let fingers, palm
       if (!act && w > .3) {
-        if (g.still > .4) { free.set(d * 1.24, 1.92 + .10 * d, -.12); fingers = V(d * .5, 1, 0) }
+        if (g.greet > .3) {
+          if (id === 'nubbs') { free.copy(at(bones[B.hat], .82, -.06, -.10)); fingers = V(-.55, .8, 0) }
+          else if (id === 'bram') { const s = sin(t * 7); free.copy(at(Hm[0], .80 - .10 * abs(s), 1.02 + .34 * s, -.10)); fingers = V(-.45, 1, .1) }
+          else if (id === 'zing') { const out = clamp((st.greet - .95) / .16); free.copy(at(Hm[0], .66, .80, -.50)).lerp(P.set(1.55, 1.78, -.55), out); fingers = V(mix(-.95, .7, out), mix(.35, .8, out), 0) }
+          else if (id === 'lulu') { free.set(d * 1.42, 1.18 + .10 * sin(t * 16 + d), -.30); fingers = V(d, .55, -.1) }
+          else free.set((d > 0 ? 1.30 : -1.30) + .24 * sin(t * 12), 1.70 + .06 * sin(t * 24), -.28), fingers = V(.5 * sin(t * 12 - .5), 1, 0)
+        }
+        else if (g.still > .4) { free.set(d * 1.24, 1.92 + .10 * d, -.12); fingers = V(d * .5, 1, 0) }
         else if (g.hit > .3) { /* as for a knock */ }
         else if (g.yank > .8) { free.set(d * (1.78 + .08 * sin(t * 29 + d)), 1.62 + .16 * sin(t * 33 + d * 1.7), -.62); fingers = V(d * .7, .5, -.75) } // left behind by the rest
         else if (g.rope > .5 && d === g.hand) { free.set(d * .92, 1.62, -.16); fingers = V(d * .15, .9, -.55) }
@@ -640,7 +657,7 @@ function make(index) {
     mat(B.stars, null, twins ? 0 : top.x, top.y + .10, top.z, .12, spin * 6.5, .10, sk)
   }
 
-  const api = { group, uniforms, face:bones[B.head], hand:bones[B.openR],
+  const api = { group, uniforms, tall:c.tall ?? 0, face:bones[B.head], hand:bones[B.openR],
     update(st = {}, dt = 1 / 60) {
       // Stopped in time: a tenth of a second to take fright, then not a line moves.
       stopped = st.still ? stopped + dt : 0; uniforms.sepia.value = clamp(stopped / .07)
@@ -652,6 +669,9 @@ function make(index) {
     },
     settle(st, seconds = .6) { for (let i = 0; i < seconds * 60; i++) api.update(st, 1 / 60) },
     // Yesterday's run, in yesterday's soda: see-through, one colour, same acting.
+    // Head and hat turn to tinted glass, 0..1, and keep their ink line. The paint goes first and hides
+    // the inside of the line. For one camera: set it before each view.
+    veil(v) { uniforms.veil.value = v; for (const m of meshes) m.material.transparent = v > .01 },
     haunt() { uniforms.ghost.value = 1; for (const m of meshes) m.material.transparent = true; return meshes } }
   api.settle({ mode:'idle' }, .2)
   return api

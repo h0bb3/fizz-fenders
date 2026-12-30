@@ -252,9 +252,11 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
 function moveCamera(cam,p,dt,title){
  const a=track(p.s,p.x),b=track(p.s+14,p.x*.8),height=glideLift(p.air)*4
  if(title||state==='over'||state==='won'){
+  // Room for a tall head.
+  const tall=p.kart.pilot.toon?.tall||0,far=8.86*(1+tall*.17)
   const side=state==="title"?-.75+.061*sin(clock*.56):-.57+.25*sin(clock*1.4)
-  cam.position.copy(a.p).addScaledVector(a.r,sin(side)*8.86).addScaledVector(a.f,cos(side)*8.86).addScaledVector(a.u,3.37+.222*sin(clock*.7))
-  cam.up.copy(a.u);cam.lookAt(a.p.clone().addScaledVector(a.u,1.44))
+  cam.position.copy(a.p).addScaledVector(a.r,sin(side)*far).addScaledVector(a.f,cos(side)*far).addScaledVector(a.u,3.37+.222*sin(clock*.7))
+  cam.up.copy(a.u);cam.lookAt(a.p.clone().addScaledVector(a.u,1.44+tall*.5))
   const final=cup&&heat===cupIds.length-1&&state!=='title'
   cam.fov=(state==='title'?37:43)*clamp((final?1.64:1.46)/Math.max(.5,innerWidth/innerHeight),1,1.66)
   cam.setViewOffset(innerWidth,innerHeight,-innerWidth*(final?.244:.204),-innerHeight*(-.061),innerWidth,innerHeight)
@@ -431,6 +433,7 @@ function renderRace(){
      opponent&&(views>=3||distance>(views===2?11:24)))
    }
   }
+  seeThrough(p,racing&&viewDir>0)
   showDrinks(p,racing,viewDir)
   const ahead=tabS-mod(p.s,lengthM)
   for(const [j,g] of tabs.entries()){

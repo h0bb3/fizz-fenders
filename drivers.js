@@ -35,6 +35,42 @@ function acting(p,title,film,kick){
   yank:title?0:p.rewind>0||p.yanked>0?1:p.tethered>0?.65:p.drag>.05?.3:0,still:!title&&p.stuck>0,
   rope:!title&&!p.rewind?p.strawSide:0,gloat:live&&p.laugh>0&&!beset?1:0}
 }
+// Whoever is picked in the garage says hello, once. A phone that is ready has its driver dancing.
+const picked=[]
+function greeting(k,p,act,title,dt){
+ if(!title||!p.human||state==='won'||state==='over'){if(!p.human)picked[p.i]=undefined;k.greet=0;return}
+ if(picked[p.i]!==p.id){picked[p.i]=p.id;k.greet=0}
+ k.greet=(k.greet||0)+dt
+ act.greet=k.greet
+ if(phones[p.i]?.ready&&k.greet>1.7)act.mode='win'
+}
+// A tall head can hide a can, a rival or the inside of the next bend from its own player. Then it
+// turns to glass, in that player's view alone. Off until Tobias has seen it: #veil=1 shows it.
+const veilOn=driverLook==='ink'&&launchParam('veil')==='1'
+function clearSight(k,p,dt){
+ let hidden=0
+ if(veilOn&&dt&&state==='playing'&&p.human&&p.i<views&&!lookingBack(p)){
+  // The lens is the last frame's. Head and hat fill an ellipse on the screen.
+  const lens=cams[p.i],at=y=>k.toon.group.localToWorld(V(0,y,0)).project(lens)
+  const low=at(1.05),high=at(2.3+k.toon.tall),y=(low.y+high.y)/2,h=abs(high.y-low.y)/2,w=h*1.05/lens.aspect
+  const behind=(s,x,up)=>{const v=track(s,x,up).p.project(lens);return v.z<1&&((v.x-low.x)/w)**2+((v.y-y)/h)**2<1}
+  const bend=track(p.s+32).k
+  if(abs(bend)>.004)for(const d of [16,22,28,35,43])for(const x of [2.5,6])hidden+=behind(p.s+d,Math.sign(bend)*x,.2)*.22
+  for(const d of drinks){
+   const ahead=mod(d.s-p.s,lengthM)
+   if(!d.reset&&ahead>6&&ahead<70&&behind(p.s+ahead,d.x,1))hidden+=.8
+  }
+  for(const o of cars){
+   const ahead=o.s-p.s
+   if(o!==p&&!o.finish&&ahead>5&&ahead<45&&behind(o.s,o.x,1))hidden+=.6
+  }
+ }
+ k.glass=ease(k.glass||0,clamp(hidden),dt*6)
+}
+// Called before each view is drawn. p is the player who looks.
+function seeThrough(p,racing){
+ for(const o of cars)o.kart.pilot.toon?.veil(racing&&o===p?o.kart.pilot.glass||0:0)
+}
 function poseToon(k,p,dt,title,poseTime,kick){
  // The finish film sends copies of the cars, dt 0 and a clock of its own that can stand still or
  // start over, in between live calls that also have dt 0. Its time is the only one that counts then.
@@ -44,6 +80,8 @@ function poseToon(k,p,dt,title,poseTime,kick){
  else if(dt)k.filmed=undefined
  toon.lamp.value.set(...tone([1,1,1],[1.03,.97,.90],[.88,.86,1.02]))
  const act=acting(p,title,film,kick)
+ k.toon.veil(0)
+ if(!film){greeting(k,p,act,title,dt);clearSight(k,p,dt)}
  if(film&&!(step>=0&&step<.3))k.toon.settle(act)
  else if(step>0)k.toon.update(act,step)
 }

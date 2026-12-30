@@ -56,7 +56,7 @@ function skipReel(){reel.t=9;reel.card=false}
 
 function irisCentre(){
  if(state==='playing'&&seats>1)return [innerWidth/2,innerHeight/2]
- const face=podiumFace();if(face)return face
+ const face=podiumFace()??lineupFace();if(face)return face
  const p=cars[state==='playing'?0:hero],v=V(0,2.2,0).applyMatrix4(p.obj.matrixWorld).project(camera)
  return [(v.x*.5+.5)*innerWidth,(.5-v.y*.5)*innerHeight]
 }

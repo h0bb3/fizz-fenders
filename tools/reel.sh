@@ -59,3 +59,18 @@ nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  'assert=filmActs[0].gloat&&filmActs[0].rope===1&&filmActs[1].yank===.65' \
  KeyC:4 'assert=filmActs[0].gloat&&filmTime===1.65' \
  Enter:1.15 'assert=state==="playing"&&reel.act==="open"&&countdown>1.5&&cars.every(p=>!p.laugh&&!p.tethered&&!p.usedDrink&&!p.hitDrink&&!p.strawSide&&!p.hicJolt&&!p.yanked)'
+# The garage with company: everyone on screen with a tag of their own, also above the code for the
+# phones, a hello for each new pick and only then, and the grid untouched when the race starts.
+seen='[...$("garage").children].every((t,i)=>{const r=t.getBoundingClientRect(),j=$("join").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<innerHeight*.86&&(!j.width||r.bottom<=j.top+1||r.right<=j.left)})'
+browser :.2 'assert=!lined&&cars[0].kart.pilot.greet>0' Digit4:.2 :.5 "assert=lined&&\$('garage').children.length===4&&cars.every(p=>p.obj.visible===p.i<4)&&$seen" \
+ 'assert=cars.slice(0,4).every(p=>p.kart.pilot.toon.uniforms.veil.value===0&&p.kart.pilot.greet<1.7)' :2 'assert=cars[1].kart.pilot.greet>1.7' \
+ '=window.was=cars[1].id;swapDriver(1,1);reset();true' :.2 'assert=cars[1].id!==was&&cars[1].kart.pilot.greet<.5' \
+ '=$("join").hidden=false;true' :2 "assert=\$('garage').classList.contains('row')&&$seen" '=$("join").hidden=true;true' \
+ '=window.grid=cars.map(p=>[p.s,p.x]).join();true' Slash:.1 'assert=state==="help"&&lined' :.1 Slash:.1 :.1 Digit1:.2 'assert=!lined&&!$("garage").classList.contains("lined")' \
+ Digit4:.2 'assert=cars.map(p=>[p.s,p.x]).join()===grid' Enter:1.2 'assert=state==="playing"&&!lined'
+HASH='#seed=5&lineup=0' browser Digit4:.4 'assert=!lined&&cars.filter(p=>p.obj.visible).length===1'
+# A head in the way turns to glass in its own view, and stays solid unless it is asked for.
+veil='=player.s=drinks.find(d=>d.rack===1).s-24;player.x=drinks.filter(d=>d.rack===1)[1].x;player.v=40;player.item=1;for(const p of cars.slice(1))p.s=player.s-60;true'
+for on in 1 0; do
+ HASH="#seed=5&iris=0&cards=0&veil=$on" browser ArrowRight:.1 :.1 Enter:.1 ArrowUp:3 "$veil" ArrowUp:.3 "assert=driverID===1&&(player.kart.pilot.glass>.3)===($on===1)&&(player.kart.pilot.toon.uniforms.veil.value>.3)===($on===1)"
+done

@@ -67,6 +67,11 @@ h2{font-size:5vw;color:var(--sun)}
 #garage{position:absolute;top:3%;right:2%;text-align:right;font-size:1.2vw}
 #garage div{padding:.34em .71em .5em;background:var(--ink);margin:.21em;border-radius:.43em}
 #garage kbd{margin:0 .28em;color:var(--ink);font-size:.77em}
+#garage.lined{inset:0;pointer-events:none;z-index:2}
+#garage.lined div{position:absolute;margin:0;transform:translate(-50%,-50%);white-space:nowrap}
+#garage.lined.row div{transform:translate(-50%,0);text-align:center;font-size:1.1vw;line-height:1.5}
+#garage:not(.row) br,#garage.row i{display:none}
+#garage i{font-style:normal}
 #guide b{color:var(--sun);margin-right:.32em}
 #guide.packed{font-size:1.26vw;gap:2vw}
 .legend{color:var(--lime);font-size:.85em}
