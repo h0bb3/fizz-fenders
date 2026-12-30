@@ -66,8 +66,8 @@ function greeting(k,p,act,title,dt){
  if(phones[p.i]?.ready&&k.greet>1.7)act.mode='win'
 }
 // A tall head can hide a can, a rival or the inside of the next bend from its own player. Then it
-// turns to glass, in that player's view alone. Off until Tobias has seen it: #veil=1 shows it.
-const veilOn=driverLook==='ink'&&launchParam('veil')==='1'
+// turns to glass, in that player's view alone. #veil=0 keeps every head solid.
+const veilOn=driverLook==='ink'&&launchParam('veil')!=='0'
 function clearSight(k,p,dt){
  let hidden=0
  if(veilOn&&dt&&state==='playing'&&p.human&&p.i<views&&!lookingBack(p)){

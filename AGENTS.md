@@ -104,7 +104,7 @@ Run `tools/extensions.sh`. Cycle every face and kart, check the rear silhouette 
 
 `snap.js` shows the thrower of a Still Soda whom it caught: corners round each rival it is aimed at, then a snapshot with the name for 1.7 s. It is called once per view and writes only in that player's own HUD. A driver with any drink on the way acts `alarm`: a jump, a look over the shoulder on the thrower's side, then the nerves. It stops at a shield that will hold.
 
-`clearSight()` in `drivers.js` measures what a player's own driver hides: a can, a rival or the inside of a bend. Only the bend is considered in Time Trial. `seeThrough()` then turns that head to glass for that camera only, with its ink line kept. It is off until Tobias has approved the look. `#veil=1` shows it.
+`clearSight()` in `drivers.js` measures what a player's own driver hides: a can, a rival or the inside of a bend. Only the bend is considered in Time Trial. `seeThrough()` then turns that head to glass for that camera only, with its ink line kept. Tobias approved the glass heads on 30 December 2026, from a before-and-after picture and the live game. Tinted glass with the ink line is the approved look, so changes to it go to him first. `#veil=0` keeps every head solid.
 
 ### Vehicle
 
