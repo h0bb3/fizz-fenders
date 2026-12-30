@@ -17,31 +17,41 @@ const scenario=new Function('strategy','seed','heavy','trace',[
  source('chase.js'),source('race.js'),
  String.raw`
 const FIXED_SEED=true,launchParam=()=>seed
-const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
+const delay=Number(process.env.CHASE_DELAY||0),partners=[]
+const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=delay?4:1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy,1,2,0]
 const noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 classId=Number(process.env.CLASS??1)
-chase=!!process.env.CHASE;modeId=chase?2:0
+chase=!!(process.env.CHASE||delay);modeId=chase?2:0
 if(process.env.ZONE){
  laps=1;finishLine=lengthM
 }
 let score=0,finishTimer=0,hero=0,shake=0, held={}
 function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-const input=(p,action)=>!!held[action]
+const input=(p,action)=>!!(delay&&p.i?partners[p.i]:held)[action]
 const fleet=roster.map(()=>vehicles.map(()=>({rig:null})))
 for(let i=0;i<fieldSize;i++)cars.push({obj:{add:noop}})
 stockDrinks((s,x,item,rack,lane)=>drinks.push({s,x,item,rack,alt:drinkRacks[rack][2]?.[lane]}))
 reset()
 countdown=0
 let wall=0,edge=0,impacts=0,near=0,n=0,lead=0,passes=0,rank=fieldSize,drifts=0,steps=0,dishes=0,arm=0,tonic=0,slip=0,peakX=0
-let log=[],routeS=-Infinity,closest=Infinity,scrub=0,pops=0,full=0,blocked=0,attacked=0
+let alone=0,joined=0,log=[],routeS=-Infinity,closest=Infinity,scrub=0,pops=0,full=0,blocked=0,attacked=0
 for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
  const p=player,s=p.s,k=track(s+9).k,curve=track(s).k
  if(j%12===0){
-  held=strategy({frame:j,player,time,k,curve,lap:mod(s,lengthM),cars,rand:random})
+  held=time<delay?{}:strategy({frame:j,player,time,k,curve,lap:mod(s,lengthM),cars,rand:random})
+  if(delay)for(let i=1;i<4;i++){
+   const k=track(cars[i].s+9).k,turn=time%2<1.38
+   partners[i]={up:true,left:k<-.008&&turn,right:k>.008&&turn,drift:turn,fire:time%3<.2}
+  }
   if(trace&&time<trace)log.push([time.toFixed(1),Math.round(s),Math.round(p.v),p.x.toFixed(2),p.vx.toFixed(1),Math.round(curve*1000),p.pressure.toFixed(2),p.wall?'rail':p.surf?'surf':p.boost?'pop':'-',held.left?'L':held.right?'R':'-',held.drift?'D':'-'].join('\t'))
  }
  const hit=p.wall,touch=p.bump,slide=p.drift,prev=p.item,juice=p.boost,charge=p.pressure,spin=p.spin
  update(1/120)
+ if(delay&&holder&&time>delay){
+  const gap=holder.s-p.s
+  if(gap<52&&!joined)joined=time-delay
+  if(time>chaseLength-10&&gap>80)alone+=1/120
+ }
  if(p.wall>hit&&!hit)wall++
  if(!p.drift&&slide&&charge>=.38){
   pops++
@@ -67,7 +77,7 @@ const second=sortedCars()[1]
 // Once the trailing CPUs run through, compare crossing times at the
 // same nominal speed used for a loss. A timed-out field has no runner-up time.
 const margin=player.finish&&rank===1?(second.finish?55*(second.finish-player.finish):finishLine-second.s):55*(sortedCars()[0].finish-player.finish)
-return {finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
+return {alone,joined,finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
 `].join('\n'))
 
 const strategies={
@@ -96,7 +106,17 @@ const strategies={
 }
 function clampLane(x){return Math.max(-4.2,Math.min(4.2,x))}
 runInThisContext(source('vehicles.js'))
-if(process.env.MATRIX){
+if(process.env.CHASE_DELAY){
+ // A fourth seat starts late against three held-key players and two CPUs.
+ console.log('course,strategy,seed,returnSeconds,last10Beyond80,grabs,heldSeconds')
+ for(const zone of [4,0,3])for(const name of ['novice','coast','flow']){
+  process.env.ZONE=zone
+  for(let i=0;i<Number(process.env.RUNS||3);i++){
+   const seed=i*153+34,r=scenario(strategies[name],seed,0,false)
+   console.log([zone,name,seed,r.joined?r.joined.toFixed(2):'',r.alone.toFixed(2),r.grabs,r.kept.toFixed(2)].join(','))
+  }
+ }
+}else if(process.env.MATRIX){
  // Long-form CSV makes two builds comparable down to the kart and seed.
  console.log('course,class,kart,strategy,seed,time,rank,scrape,edge,pops,near,wall,finished')
  const courses=runInThisContext(source('tracks.js')+'\ncircuits.map(c=>!c.arena)')

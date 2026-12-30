@@ -83,6 +83,12 @@ function chaseLine(p,x){
  if(abs(gap)<18)return holder.x
  return x
 }
+// The fountain tows stragglers back to the fight. It drops the line
+// before weapon range and never carries the holder or a parked seat.
+function capTow(p){
+ if(!holder||p===holder||!controlled(p)||!p.throttle||p.braking)return 0
+ return clamp((holder.s-p.s-54)/80)
+}
 function chaseSpeed(p,top){
  if(!holder)return top
  if(holder===p)return top*.935
@@ -111,11 +117,12 @@ function capInstruction(p){
  const lead=cars.reduce((a,b)=>a.s>b.s?a:b)
  const gap=capGap(p)
  if(holder===p){
-  if(p.v<10)return 'DRIVE TO SCORE!'
-  return lead.s>p.s+28?'CATCH THE LEADER!':'YOUR CAP · DODGE!'
+  if(p.v<10||!capMoving(p))return 'YOUR CAP · DRIVE!'
+  return lead.s>p.s+28?'YOUR CAP · '+Math.ceil(lead.s-p.s)+'/50 m BACK':'YOUR CAP · DODGE!'
  }
  if(canStealQuake(p)&&drinkTarget(p)===holder&&!holder.guard)return drinkButton(p)+' · STEAL WITH QUAKE'
  if(lead===p&&gap<-8)return gap<=-50?'KEEP THE LEAD!':'LEAD BY 50 m · '+Math.ceil(50+gap)+' TO GO'
+ if(capTow(p)>.05&&abs(gap)>53)return 'FIZZ TOW · '+Math.ceil(holder.s-p.s)+' m'
  if(lock>0)return 'STEAL IN '+lock.toFixed(1)+' s'
  if(p.follow>.02)return 'SURF · '+Math.ceil(p.follow*100)+'%'
  if(abs(gap)<7&&!lock)return 'BUMP THE CARRIER!'

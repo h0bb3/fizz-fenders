@@ -175,14 +175,19 @@ function human(p,t,dt){
  // the turn, a drift, or leaving the bend frees them immediately.
  const slip=p.drift||p.air||p.boost||p.surf?0:clamp((abs(t.k)-.003)*103)*clamp(1-p.turn*Math.sign(t.k)*1.8)
  let top=(drive+gravity)*(1-.32*slip)
+ const tow=chase?capTow(p):0
  if(chase)top=chaseSpeed(p,top)
+ if(tow)top=mix(top,89*raceClass().pace,tow)
  // The pedal sets both pickup and cruising pace. A pop or a wake
  // still carries a coasting driver, exactly as with digital controls.
  const pedal=p.boost||p.surf?1:gas
  if(pedal>0&&pedal<1)top*=Math.sqrt(pedal)
  if(brake){p.v=max(0,p.v-dt*(12+35*brake));p.boost=p.jet=p.surf=0}
  else if(gas||p.boost||p.surf){
-  if(p.v<top)p.v=min(top,p.v+(p.scrape?0:dt*pedal)*(p.boost?34+p.vehicle.accel:p.surf?40:p.vehicle.accel*raceClass().pace+gravity))
+  if(p.v<top){
+   const accel=p.boost?34+p.vehicle.accel:p.surf?40:p.vehicle.accel*raceClass().pace+gravity
+   p.v=min(top,p.v+(p.scrape?0:dt*pedal)*(accel+28*tow))
+  }
   else p.v=max(top,p.v-dt*(19+8*slip))
  }else p.v=max(0,p.v-dt*(12-gravity))
  // The tyres load up with speed. Leave the steering alone in a bend
@@ -199,6 +204,9 @@ function human(p,t,dt){
  if(p.drift&&p.x*p.drift>3&&t.k*p.drift>.004&&p.x*lateral>0){
   lateral*=1-.88*clamp((abs(p.x)-3)/3.65)
  }
+ // Only the distant part of a Cap Chase gets tow assistance. The
+ // wheel still works and chooses the lane for the final approach.
+ if(tow)lateral=mix(lateral,p.turn*7-p.x*.75,tow)
  if(away)lateral=steer*max(lateral*steer,abs(turn)*7.4)
  if(p.scrape)lateral=-p.side*max(-p.side*lateral,8.5)
  const response=away?21:p.drift?(p.counter?10:6.7):p.vehicle.grip

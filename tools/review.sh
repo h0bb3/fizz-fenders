@@ -51,3 +51,13 @@ browser 'assert=$("openPhones").disabled&&$("openPhones").textContent==="Play on
  '=loss.restoreContext();true' wait=1200 :.15 \
  'assert=!graphicsLost&&redrawn===1&&$("graphicsHelp").hidden&&state==="paused"&&time===last' \
  Escape:.1 ArrowUp:.9 'assert=state==="playing"&&time>last'
+# A straggler gets a tow while driving, then loses the extra speed at
+# fighting distance. The carrier never sees an instruction to chase itself.
+browser Digit4:.1 KeyG:.1 Enter:.14 ArrowUp+KeyW+KeyI+Numpad8:3.3 \
+ '=countdown=0;botReady=Infinity;for(const p of cars){p.s=300+p.i*6;p.v=44;p.vx=p.x=0;p.safe=10};player.s=63;takeCap(cars[5]);lock=0;true' \
+ ArrowUp+KeyW+KeyI+Numpad8:1.55 \
+ 'assert=capTow(player)===1&&player.v>73&&$("ticker").textContent.includes("FIZZ TOW")&&holder===cars[5]' \
+ 'assert=huds.every(h=>[...h("capTable").querySelectorAll("span")].every(el=>el.scrollWidth<=el.clientWidth+1))' .work/tow \
+ '=player.s=holder.s-35;true' ArrowUp+KeyW+KeyI+Numpad8:.1 'assert=capTow(player)===0' \
+ '=player.s=holder.s-32;takeCap(player);true' ArrowUp+KeyW+KeyI+Numpad8:.12 \
+ 'assert=holder===player&&capTow(player)===0&&$("ticker").textContent.includes("YOUR CAP")&&!$("ticker").textContent.includes("CATCH")'
