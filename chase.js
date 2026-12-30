@@ -98,23 +98,49 @@ function chaseMenu(){
   $('go').innerHTML='<kbd>ENTER</kbd> PLAY <em>❯❯</em>'
  }
 }
+// Keep the clock and the next move separate from the running score.
+// The leader on points and the carrier often aren't the same driver.
+function capInstruction(p){
+ if(!holder)return 'RACE FOR THE CAP'
+ const lead=cars.reduce((a,b)=>a.s>b.s?a:b)
+ const gap=capGap(p)
+ if(holder===p){
+  if(p.v<10)return 'DRIVE TO SCORE!'
+  return lead.s>p.s+28?'CATCH THE LEADER!':'YOUR CAP · DODGE!'
+ }
+ if(p.item===1&&drinkTarget(p)===holder&&!p.threat)return drinkButton(p)+' · STEAL WITH QUAKE'
+ if(lead===p&&gap<-8)return gap<=-50?'KEEP THE LEAD!':'LEAD BY 50 m · '+Math.ceil(50+gap)+' TO GO'
+ if(p.follow>.02)return 'STAY ON GOLD FIZZ!'
+ if(abs(gap)<7&&!lock)return 'BUMP THE CARRIER!'
+ return gap>0&&gap<58?'SURF GOLD TO STEAL':'CATCH THE GOLD CAP!'
+}
 function chaseHUD(p,$){
- const t=$('ticker')
- t.hidden=!chase
+ const t=$('ticker'),table=$('capTable')
+ t.hidden=table.hidden=!chase
+ $('leftHUD').hidden=chase
  if(!chase)return
- const gap=capGap(p),mine=holder===p
- const front=Math.max(...cars.map(o=>o.s))
- $('lap').textContent=p.kept.toFixed(1)+' s HELD'
- $('score').textContent=views>1?'P'+(p.i+1)+' · '+roster[p.id].name:p.takes+(p.takes===1?' GRAB':' GRABS')
- t.children[0].textContent=Math.ceil(chaseLength-time)+'s'
- t.children[1].textContent=!holder?'RACE FOR THE CAP':mine?(lock?'YOUR CAP':front>p.s+28?'CATCH UP!':'DEFEND!'):
-   gap<-7&&p.s===front?(gap<=-50?'HOLD THE LEAD':'SPRINT '+Math.ceil(50+gap)+' m'):
-   roster[holder.id].name.toUpperCase()+' · '+Math.round(abs(gap))+' m '+(gap>=0?'AHEAD':'BACK')
+ const mine=holder===p
+ const cast=cars.map(o=>o.id).join()+':'+seats
+ if(table.cast!==cast){
+  table.cast=cast
+  table.innerHTML='<header>TIME HELD</header>'+cars.map(o=>{
+   const name=o.human?(seats===1?'YOU':'P'+(o.i+1)):roster[o.id].name
+   return '<div><b></b>'+portraits[o.id]+'<span>'+escapeHTML(name)+'</span><i>CAP</i><em></em></div>'
+  }).join('')
+ }
+ for(const [rank,o] of sortedCars().entries()){
+  const row=table.children[o.i+1]
+  if(row.style.order!==String(rank+1))row.style.order=rank+1
+  const cls=(o===holder?'carrier ':'')+(o===p?'me':'')
+  if(row.className!==cls)row.className=cls
+  setText(row.firstChild,String(rank+1))
+  setText(row.lastChild,o.kept.toFixed(1)+'s')
+ }
+ setText(t.children[0],Math.ceil(chaseLength-time)+'s')
+ setText(t.children[1],capInstruction(p))
  t.className=mine?'mine':''
  t.children[2].style.width=(lock?lock/capGrace:p.follow)*100+'%'
-
 }
-
 let crown
 function buildCrown(){
  crown=group(scene)
