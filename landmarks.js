@@ -656,7 +656,8 @@ function newyear(frame){
  // Each burst is a ball of sparks with a smaller ball inside it.
  const rays=Array.from({length:each},(_,j)=>{const y=1-2*(j+.5)/each,r=sqrt(1-y*y),a=j*2.39996;return V(cos(a)*r,y,sin(a)*r).multiplyScalar(j%3?1:.5)})
  const aim=rays.map(ray=>new T.Quaternion().setFromUnitVectors(V(0,1,0),ray.clone().normalize())),still=new T.Quaternion(),place=V(),size3=V()
- const round=shells.map(()=>-1)
+ const round=shells.map(()=>-1),fired=shells.map(()=>-1)
+ let struck=false
  for(let i=0;i<shells.length*each;i++)sparks.setColorAt(i,colors[0])
  // Confetti comes down over the line.
  const confetti=new T.InstancedMesh(unitBox,new T.MeshBasicMaterial(),150)
@@ -670,10 +671,15 @@ function newyear(frame){
   hands[0].rotation.y=bearing-(11+minutes/60)*TAU/12
   hands[1].rotation.y=bearing-minutes*TAU/60
   hands[2].rotation.y=bearing-(lap<20?Math.floor(lap*3)*TAU/60:0)
-  const midnight=lap>=20
+  const midnight=lap>=20,turned=midnight!==struck
+  struck=midnight
+  if(turned&&midnight)cue('midnight',null,{x:mid.x,y:top,z:mid.z})
   for(const [b,[x,y,z,reach]] of shells.entries()){
    const period=midnight?1.5:2.9+.37*b,turn=t/period+b*.37,f=turn%1,n=Math.floor(turn)
    if(n!==round[b]){round[b]=n;const c=colors[(n+b*3)%colors.length];for(let j=0;j<each;j++)sparks.setColorAt(b*each+j,c);sparks.instanceColor.needsUpdate=true}
+   // Every shell is in a new round on the frame the pace changes. Those are not heard.
+   if(turned)fired[b]=n
+   else if(f>=.2&&fired[b]!==n){fired[b]=n;cue('burst',null,{x,y,z})}
    for(let j=0;j<each;j++){
     if(f<.2){
      const rise=f/.2,size=.7

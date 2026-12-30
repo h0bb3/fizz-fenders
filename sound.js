@@ -17,16 +17,20 @@ const shots={
  wall:{db:-8,gap:.35},bump:{db:-9,gap:.25},land:{db:-8},splash:{db:-5},surface:{db:-8},up:{db:-14,tuned:1},down:{db:-15,tuned:1},
  use1:{db:-5},use2:{db:-6},use3:{db:-6},use4:{db:-6},use5:{db:-6},use6:{db:-6},use7:{db:-6},
  hit1:{db:-3,duck:5},hit2:{db:-4,duck:4},hit3:{db:-4,duck:4},hit4:{db:-3,duck:8},hit5:{db:-4,duck:4},hit7:{db:-5},
- hic:{db:-5},snap:{db:-6},thaw:{db:-7},shutter:{db:-5,gap:.5},block:{db:-4,duck:3},cap:{db:-4,duck:3},caplost:{db:-4,duck:4},line:{db:-5}
+ hic:{db:-5},snap:{db:-6},thaw:{db:-7},shutter:{db:-5,gap:.5},
+ burst1:{db:-6,room:1},burst2:{db:-6,room:1},burst3:{db:-6,room:1},twelve:{db:-4,room:1,tuned:1},block:{db:-4,duck:3},cap:{db:-4,duck:3},caplost:{db:-4,duck:4},line:{db:-5}
 }
+for(let i=1;i<=10;i++)shots['gate'+i]={db:-6,tuned:1}
 for(let i=0;i<4;i++){shots['tell1-'+i]={db:-7,tuned:1};shots['tell2-'+i]={db:-5,tuned:1}}
+// Only the course where midnight strikes needs these. They are fetched when it is chosen.
+const newYear=Object.keys(shots).filter(name=>/^(burst|twelve|gate)/.test(name))
 const warnings=[1,2,3,4,5,6].map(i=>'warn'+i),warningTime=2.1,warningLevel=-7
 // Each seat stands between the speakers about where its picture is, and its motor has a pitch of its own.
 const places=[[0],[-.7,.7],[-.45,.45,-.95],[-.45,.45,-.95,.95]],pitch=[1,1.12,.9,1.25]
 const level=d=>10**(d/20)
 // Across runs to the left as the audience sees it.
 const garagePlace=i=>clamp(-(($('join').hidden?lineupGrid:lineupRow)[seats].at[i][0])/4.5,-.9,.9)
-const all=['tick','go','race','select','engine','drift','tell1-0','pop','tell2-0','pickup',...Object.keys(tunes),...beds,...warnings,...Object.keys(shots)]
+const all=['tick','go','race','select','engine','drift','tell1-0','pop','tell2-0','pickup',...Object.keys(tunes),...beds,...warnings,...Object.keys(shots)].filter(name=>!newYear.includes(name))
 let volume=clamp(+saved.get('volume',.8)||0),format='ogg',loading=null,failed=''
 let ctx,out,trim,wash,duck,still,effects,room,seat=[]
 let tune=null,wanted='',stingEnd=0,sulkAt=0,raced=false,called=false,counting=false,held=0,freeze='',rank=[0,0,0]
@@ -42,8 +46,8 @@ async function fetchSound(name){
   catch(e){if(type==='mp3')throw e}                  // no Ogg Opus here: older Safari
  }
 }
-async function load(){
- const queue=[...new Set(all)]
+async function load(names=all){
+ const queue=[...new Set(names)]
  await fetchSound(queue.shift())                     // settles the format before the rest is asked for
  await Promise.all(Array.from({length:6},async()=>{
   while(queue.length){const name=queue.shift();try{await fetchSound(name)}catch(e){failed=e.message}}
@@ -63,7 +67,7 @@ function wire(){
   const pan=ctx.createStereoPanner();pan.connect(effects)
   // The shutter has a way of its own past the effects: it is the last thing heard before the silence.
   const shutter=ctx.createStereoPanner();shutter.connect(out)
-  const water=filter(pan);seat[i]={pan,water,shutter,bus:gain(water),loop:{},warning:null,hiccups:0}
+  const water=filter(pan);seat[i]={pan,water,shutter,bus:gain(water),loop:{},warning:null,hiccups:0,gates:0}
  }
 }
 const glide=(param,value,t=.06)=>param.setTargetAtTime(value,ctx.currentTime,t)
@@ -76,7 +80,7 @@ function source(name,to,db,{rate=1,at=0,offset=0}={}){
 function fade(v,at=ctx.currentTime,length=.06){v.g.gain.cancelScheduledValues(at);v.g.gain.setTargetAtTime(0,at,length/3);v.s.stop(at+length*2)}
 function count(key){heard[key]=(heard[key]||0)+1}
 const crowd=()=>[0,2,3.5,4.5][seats-1]
-function shot(name,p,{db=0,at=0,rate=1}={}){
+function shot(name,p,{db=0,at=0,rate=1,side=null}={}){
  const spec=shots[name];if(!spec||!buffers[name])return
  const i=spec.room||!p?-1:p.i,key=name+':'+i,now=ctx.currentTime,since=now-(last[key]??-9)
  if(since<(spec.gap||.04)||voices.size>=28)return
@@ -88,7 +92,9 @@ function shot(name,p,{db=0,at=0,rate=1}={}){
  last[key]=now;count(key)
  if(spec.tuned&&tune?.name==='last')rate*=2**(2/12)  // the band plays the last lap a tone up
  if(name==='shutter')seat[i].shutter.pan.value=places[seats-1][i]
- const v=source(name,i<0?room:name==='shutter'?seat[i].shutter:seat[i].bus,spec.db+db-(i<0?0:crowd()*.6),{rate,at})
+ let place=null
+ if(side!==null){place=ctx.createStereoPanner();place.pan.value=side;place.connect(room)}
+ const v=source(name,place||(i<0?room:name==='shutter'?seat[i].shutter:seat[i].bus),spec.db+db-(i<0?0:crowd()*.6),{rate,at})
  voices.set(v.s,v)
  if(spec.duck&&db>-3){
   duck.gain.cancelScheduledValues(now);duck.gain.setTargetAtTime(level(-spec.duck/seats),now,.02);duck.gain.setTargetAtTime(1,now+.45,.3)
@@ -202,6 +208,43 @@ function mixSeat(p,active){
  if(here&&p.hic&&p.hiccups>me.hiccups)shot('hic',p,{rate:.94+.07*p.hiccups})
  me.hiccups=p.hic?p.hiccups:0
 }
+// ---- midnight: rockets round the bay, the clock and the ten gates down to the line
+let festive=null,volley=0,lastBurst=-9,bell=null
+// How a place in the world is heard by whoever is nearest: the level it loses, and its side for a single player.
+function hearing(at,near){
+ let best=null
+ for(const p of cars.slice(0,seats)){
+  const away=V(at.x,at.y,at.z).sub(p.obj.position),d=away.length()
+  if(!best||d<best.d)best={d,side:seats>1?0:clamp(away.dot(track(p.s).r)/max(1,d),-1,1)*.8}
+ }
+ return {db:-20*Math.log10(max(1,best.d/near)),side:best.side}
+}
+const partying=()=>state==='playing'&&countdown<=0||state==='won'||state==='over'
+// Ten shells burst up to seven times a second. The far ones are only seen, and no two start together.
+function burst(at){
+ const now=ctx.currentTime,h=hearing(at,95)
+ if(!partying()||h.db<-12||now-lastBurst<.24)return
+ lastBurst=now;volley++
+ shot('burst'+(1+volley%3),null,{db:h.db-(volley%2?2:0),side:h.side,rate:.94+.12*mod(volley*.618,1)})
+}
+// Twelve strokes on the beat of the band. Each one knows how far the clock is by then.
+function toll(){
+ if(!bell)return
+ if(!partying()){if(state!=='paused')bell=null;return}
+ const now=ctx.currentTime,loop=tune&&loops[tune.name],beat=loop?.[1]?loop[0]/loop[1]/4:.27
+ if(bell.next<now)bell.next=loop?.[1]&&!freeze?tune.started+Math.ceil((now+.02-tune.started)/beat)*beat:now+.02
+ if(bell.next>now+.06)return
+ const h=hearing(bell.at,60)
+ shot('twelve',null,{db:max(h.db,-9),side:h.side*.75,at:bell.next})
+ bell.next+=beat;if(--bell.left<=0)bell=null
+}
+// Gates passed since the start. A rewind does not count one twice.
+const gatesBy=s=>10*Math.floor(s/lengthM)+clamp(Math.floor((mod(s,lengthM)-lengthM+204)/20)+1,0,10)
+function gates(p,active){
+ const me=seat[p.i],n=gatesBy(p.s)
+ if(active&&p.i<seats&&!p.finish&&n>me.gates&&!p.rewind)shot('gate'+(10-mod(n-1,10)),p)
+ me.gates=active?max(me.gates,n):n
+}
 // A place gained or lost counts once it has held for most of a second. Only when you race alone.
 function watchPlace(p,dt){
  if(seats>1||trial||chase||p.finish||countdown>0||time<4){rank=[0,0,0];return}
@@ -213,7 +256,9 @@ function watchPlace(p,dt){
 }
 onCue=(name,p,x)=>{
  if(!ctx)return
- if(name==='start'){hushVoices();counting=false;held=countdown;return}
+ if(name==='burst'){burst(x);return}
+ if(name==='midnight'){if(partying())bell={left:12,next:0,at:x};return}
+ if(name==='start'){hushVoices();bell=null;counting=false;held=countdown;return}
  if(name==='tick'||name==='go'){shot(name);return}
  if(name==='select'){
   // With several players each pick is heard from where that kart stands in the garage.
@@ -257,6 +302,11 @@ function soundFrame(dt,mix){
  if(sulkAt&&ctx.currentTime>sulkAt){sulkAt=0;if(state==='won'||state==='over')shot('sulk')}
  const active=state==='playing'&&countdown<=0
  for(let i=0;i<4;i++)mixSeat(cars[i],active)
+ if(circuits[zone].midnight){
+  festive??=loading.then(()=>load(newYear)).catch(e=>{failed=e.message})
+  for(let i=0;i<4;i++)gates(cars[i],active)
+  toll()
+ }else bell=null
  const racing=cars.slice(0,seats).filter(p=>!p.finish)
  const under=active&&racing.length?racing.filter(p=>musicState(p).underwater).length/racing.length:0
  // One of four under water takes a quarter of the way down. The tune drops into the sea with the last of them.
@@ -281,6 +331,6 @@ addEventListener('keydown',event=>{
 // Frames stop in a hidden tab, so the sound has to be told.
 document.addEventListener('visibilitychange',()=>{if(ctx)document.hidden?ctx.suspend():ctx.resume()})
 // For the checks: what is playing and how often each sound was heard, by name and seat (-1 is the room).
-soundFrame.check=()=>({format,volume,failed,names:[...new Set(all)],buffers,loading,tune:tune?.name||'',started:tune?.started,freeze,heard,seat,ctx,out,trim,wash,duck,still,effects,rate:tune?.s.playbackRate.value})
+soundFrame.check=()=>({format,volume,failed,names:[...new Set(all)],newYear,buffers,loading,tune:tune?.name||'',started:tune?.started,freeze,heard,seat,ctx,out,trim,wash,duck,still,effects,rate:tune?.s.playbackRate.value})
 return soundFrame
 })()

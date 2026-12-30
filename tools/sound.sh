@@ -50,6 +50,21 @@ drive KeyV:.2 "$ready" Enter:.1 ArrowUp:2.6 "$aim" 'assert=aim(player,cars[1],ca
 drive Digit2:.2 "$ready" Enter:.1 ArrowUp+KeyW:2.6 "$aim" "$tap" 'assert=aim(cars[0],cars[1])' ArrowUp+KeyW:2.2 "$(is 'cars[0].hitCount===1&&h("shutter:0")===1&&!h("shutter:1")&&h("silence")===1&&h("thaw:1")===1')" "$quiet" 'assert=loud>.05&&rest<.001' \
  'assert=aim(cars[3],cars[0],cars[1])' ArrowUp+KeyW:2.8 "$(is 'cars[3].hitCount===1||cars[3].hitCount===2')" "$(is 'h("shutter:0")===1&&!h("shutter:1")&&h("silence")===2')"
 }
+midnight() {
+# The New Year course: its files come when it is chosen, the garage is silent, and the race counts down.
+party='=(async()=>{for(let i=0;i<100;i++){const c=soundFrame.check();if(c.newYear.every(n=>c.buffers[n]))break;await new Promise(r=>setTimeout(r,100))}return "new year sounds "+soundFrame.check().newYear.filter(n=>c0(n)).length})()'
+log='=window.c0=n=>soundFrame.check().buffers[n];window.said=[];window.heardOf=(n)=>said.filter(x=>x[0].startsWith(n));1'
+watch='=(()=>{const c=soundFrame.check(),s=c.ctx.createBufferSource.bind(c.ctx);c.ctx.createBufferSource=()=>{const n=s(),go=n.start.bind(n);n.start=(at=0,o)=>{const c=soundFrame.check(),name=[...c.newYear].find(k=>c.buffers[k]===n.buffer);if(name)said.push([name,Math.max(at,c.ctx.currentTime)]);return go(at,o)};return n};return 1})()'
+drive KeyV:.2 "$ready" "$log" "$watch" 'assert=!soundFrame.check().newYear.some(c0)&&!performance.getEntriesByType("resource").some(r=>/burst|twelve|gate\d/.test(r.name))' \
+ Tab:.1 :.4 Tab:.1 :.4 Tab:.1 :.4 Tab:.1 :1 'assert=circuits[zone].midnight' '=clock=18.5;1' "$party" :2.6 'assert=said.length===0' "$meter" \
+ Enter:.1 ArrowUp:2.6 '=said.length=0;botReady=Infinity;for(const p of cars){p.safe=99;p.s=p.i*9;p.x=p.i%2*8-4}clock=19.4;1' ArrowUp:5.4 \
+ '=JSON.stringify(said.map(x=>[x[0],+(x[1]-said[0][1]).toFixed(2)]))' \
+ 'assert=(()=>{const t=heardOf("twelve").map(x=>x[1]),b=36.923083/128;return t.length===12&&t.every((x,i)=>!i||Math.abs(x-t[i-1]-b)<.005)&&Math.abs((t[0]-soundFrame.check().started)/b%1-.5)>.48})()' \
+ 'assert=(()=>{const b=heardOf("burst").map(x=>x[1]);return b.length>4&&b.every((x,i)=>!i||x-b[i-1]>.2)&&new Set(heardOf("burst").map(x=>x[0])).size===3})()' "$levels" 'assert=peak<1' \
+ '=said.length=0;player.s=lengthM-225;player.v=46;player.x=0;1' ArrowUp:5.6 '=heardOf("gate").map(x=>x[0]).join()' \
+ 'assert=heardOf("gate").map(x=>x[0]).join()==="gate10,gate9,gate8,gate7,gate6,gate5,gate4,gate3,gate2,gate1"' "$levels" 'assert=peak<1&&!soundFrame.check().failed' \
+ Escape:.1 KeyQ:.2 'assert=state==="title"' '=said.length=0;clock=18.9;1' :2.5 'assert=said.length===0'
+}
 four() {
 drive Digit4:.2 "$ready" "$meter" KeyB:.15 KeyN:.15 KeyH:.15 \
  "$(is '[1,2,3].every(i=>h("select:"+i)===1)&&new Set(c.seat.slice(1).map(s=>s.pan.pan.value.toFixed(1))).size===3')" Enter:.1 ArrowUp+KeyW+KeyI+Numpad8:6.4 \
@@ -71,4 +86,4 @@ drive '=(()=>{const d=BaseAudioContext.prototype.decodeAudioData;BaseAudioContex
 drive '=window.fetch=()=>Promise.reject(Error("offline"));1' KeyV:.2 Enter:.1 ArrowUp:5 'assert=player.v>25&&state==="playing"&&!synth&&!Object.keys(soundFrame.check().buffers).length'
 HASH='#seed=5&sound=synth' drive KeyV:.2 Enter:.1 ArrowUp:3 'assert=synth&&onCue===null&&typeof soundFrame==="undefined"&&!!motor'
 }
-if [ $# = 0 ]; then race; drinks; shutter; four; modes; fallback; else "$1"; fi
+if [ $# = 0 ]; then race; drinks; shutter; midnight; four; modes; fallback; else "$1"; fi

@@ -129,6 +129,13 @@ These are the files the build opened. Some instruments were loaded and in the en
 `wood_click_f_rr1.wav`, `wood_click_f_rr2.wav`, `wood_click_ff.wav`
 </details>
 
+<details><summary>VCSL: Idiophones/Struck Idiophones/Tubular Bells 1 (1)</summary>
+
+<https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Tubular%20Bells%201>
+
+`chimes_E3_ff_rr2.wav`
+</details>
+
 <details><summary>VCSL: Idiophones/Struck Idiophones/Xylophone/Hard Mallets (8)</summary>
 
 <https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Xylophone/Hard%20Mallets>
@@ -136,11 +143,11 @@ These are the files the build opened. Some instruments were loaded and in the en
 `Xylo_Hard_C4_ff_01_far.wav`, `Xylo_Hard_C5_ff_01_far.wav`, `Xylo_Hard_C6_ff_01_far.wav`, `Xylo_Hard_C7_ff_01_far.wav`, `Xylo_Hard_G3_ff_01_far.wav`, `Xylo_Hard_G4_ff_01_far.wav`, `Xylo_Hard_G5_ff_01_far.wav`, `Xylo_Hard_G6_ff_01_far.wav`
 </details>
 
-<details><summary>VCSL: Membranophones/Struck Membranophones/Bass Drum 1 (3)</summary>
+<details><summary>VCSL: Membranophones/Struck Membranophones/Bass Drum 1 (4)</summary>
 
 <https://github.com/sgossner/VCSL/tree/master/Membranophones/Struck%20Membranophones/Bass%20Drum%201>
 
-`BDrumNew_hit_v5_rr1_Sum.wav`, `BDrumNew_hit_v5_rr2_Sum.wav`, `BDrumNew_hit_v7_rr1_Sum.wav`
+`BDrumNew_hit_v3_rr1_Sum.wav`, `BDrumNew_hit_v5_rr1_Sum.wav`, `BDrumNew_hit_v5_rr2_Sum.wav`, `BDrumNew_hit_v7_rr1_Sum.wav`
 </details>
 
 <details><summary>VCSL: Membranophones/Struck Membranophones/Snare Drum, Modern 1 (6)</summary>
@@ -249,10 +256,12 @@ These are the files the build opened. Some instruments were loaded and in the en
 | Bathtub water splashes.ogg | gradha | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Bathtub_water_splashes.ogg><br>first published at <http://www.pdsounds.org/sounds/bathtub_water_splashes> |
 | Clapping hurray.ogg | starlite | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg><br>first published at <http://www.pdsounds.org/sounds/clapping_hurray> |
 | Emptying syringe in water fast.ogg | ezwa | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Emptying_syringe_in_water_fast.ogg><br>first published at <http://www.pdsounds.org/sounds/emptying_syringe_in_water_fast> |
+| Fireworks piece.ogg | stephan | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Fireworks_piece.ogg><br>first published at <http://www.pdsounds.org/sounds/fireworks_piece> |
 | Hydraulic lift pushing up.ogg | stephan | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Hydraulic_lift_pushing_up.ogg><br>first published at <http://www.pdsounds.org/sounds/hydraulic_lift_pushing_up> |
 | Icedtea.ogg | tamanders | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Icedtea.ogg><br>first published at <http://www.pdsounds.org/sounds/icedtea> |
 | Lift truck 1.ogg | ezwa | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Lift_truck_1.ogg><br>first published at <http://www.pdsounds.org/sounds/lift_truck_1> |
 | Ringing light metal piece on hard floor.ogg | stephan | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Ringing_light_metal_piece_on_hard_floor.ogg><br>first published at <http://www.pdsounds.org/sounds/ringing_light_metal_piece_on_hard_floor> |
+| Silvester fireworks from the street 02 cool stuff.ogg | stephan | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Silvester_fireworks_from_the_street_02_cool_stuff.ogg><br>first published at <http://www.pdsounds.org/sounds/silvester_fireworks_from_the_street_02_cool_stuff> |
 | Water bubbles chortling.ogg | stephan | Public domain, given by the author | <https://commons.wikimedia.org/wiki/File:Water_bubbles_chortling.ogg><br>first published at <http://www.pdsounds.org/sounds/water_bubbles_chortling> |
 | impact_bell_heavy_000.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
 | impact_bell_heavy_001.ogg (Impact Sounds) | Kenney, kenney.nl | CC0 1.0 | <https://github.com/Boyquotes/kenney-impact-sounds-for-godot> |
