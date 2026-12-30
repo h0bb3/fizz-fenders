@@ -314,13 +314,71 @@ function mapHUD($,self){
   for(let [col,w] of [['#121436bb',24],['#fff7dd',9]]){path.strokeStyle=col;path.lineWidth=w;path.stroke()}
  }
  c.drawImage(roadMap,0,0)
- for(let i=trial?0:cars.length-1;i>=0;i--){
-  let p=cars[(i+self.i)%cars.length];c.beginPath();c.arc(...xy(track(p.s).p),i?12:19,0,TAU);c.fillStyle=i?'#'+C(roster[p.id].paint).getHexString():'#ffcc1a';c.fill()
-  c.strokeStyle=i?'#fff':'#121436';c.lineWidth=5;c.stroke()
-  if(holder===p){
-   c.beginPath();c.arc(...xy(track(p.s).p),25,0,TAU)
-   c.strokeStyle='#ffae13';c.lineWidth=9;c.stroke()
+ // Reserve the bright numbered bottle caps for local players. Put the
+ // viewer at the exact position and fan out ties with short pointer lines.
+ const spots=[]
+ for(let i=cars.length-1;i>=0;i--){
+  const p=cars[i]
+  if(p.human||trial)continue
+  const [x,y]=xy(p.obj.position)
+  c.beginPath();c.arc(x,y,11,0,TAU)
+  c.fillStyle='#'+C(roster[p.id].paint).getHexString();c.fill()
+  c.strokeStyle=p===holder?'#ffcd21':'#fff';c.lineWidth=p===holder?10:4;c.stroke()
+ }
+ for(let i=0;i<seats;i++){
+  const p=cars[(self.i+i)%seats],r=seats===1?19:24
+  const [u,v]=xy(p.obj.position)
+  let x=clamp(u,r,420-r),y=clamp(v,r,350-r)
+  for(let n=0;n<16&&spots.some(([a,b])=>(x-a)**2+(y-b)**2<(2*r-2)**2);n++){
+   x=clamp(u+cos(n*2.4)*(r*2.2+n*2.6),r,420-r)
+   y=clamp(v+sin(n*2.4)*(r*2.2+n*2.6),r,350-r)
   }
+  spots.push([x,y,p])
+ }
+ for(const [x,y,p] of spots){
+  const [u,v]=xy(p.obj.position)
+  c.beginPath();c.moveTo(u,v);c.lineTo(x,y)
+  c.strokeStyle='#141232';c.lineWidth=10;c.stroke()
+  c.strokeStyle=seatTint[p.i];c.lineWidth=5;c.stroke()
+ }
+ for(const [x,y,p] of spots.reverse()){
+  c.beginPath();c.arc(x,y,seats===1?18:22,0,TAU)
+  c.fillStyle=seatTint[p.i];c.fill()
+  c.strokeStyle='#141232';c.lineWidth=5;c.stroke()
+  if(holder===p||seats>1&&p===self){
+   c.beginPath();c.arc(x,y,28,0,TAU)
+   c.strokeStyle=p===holder?'#ffb200':'white';c.lineWidth=7;c.stroke()
+  }
+  if(seats>1){
+   c.fillStyle='#141232';c.textAlign='center';c.textBaseline='middle'
+   c.font='41px Lilita';c.fillText(String(p.i+1),x,y+3)
+  }
+ }
+}
+const seatTint=['#ffcf1c','#55ffe4','#ff829b','#c2a8ff']
+const markerPoint=V()
+function seatMarkers(p,cam,racing){
+ const box=huds[p.i]('rivals')
+ box.hidden=!racing||seats<2
+ if(box.hidden)return
+ if(!box.childElementCount)box.innerHTML=seatTint.map((t,i)=>'<b style="--seat:'+t+'">P'+(i+1)+'</b>').join('')
+ const used=[]
+ for(let i=0;i<4;i++){
+  const label=box.children[i],o=cars[i]
+  label.hidden=true
+  if(i>=seats||i===p.i||!o.obj.visible||o.obj.position.distanceToSquared(cam.position)>100*100)continue
+  const a=markerPoint.copy(o.obj.position)
+  a.y+=4.24+glideLift(o.air)*4.65
+  a.project(cam)
+  if(abs(a.x)>.95||abs(a.y)>.93||abs(a.z)>1)continue
+  const x=clamp((1+a.x)*50,6,94)
+  let y=clamp((1-a.y)*50,19,78)
+  while(used.some(([u,v])=>abs(u-x)<8&&abs(v-y)<7))y-=7
+  if(y<15||x<23&&y<39&&chase||x>75&&y<22)continue
+  used.push([x,y])
+  label.hidden=false
+  label.style.left=x.toFixed(2)+'%'
+  label.style.top=y.toFixed(2)+'%'
  }
 }
 function wind(p,$){
@@ -461,6 +519,7 @@ function renderRace(){
   }
   seeThrough(p,racing&&viewDir>0)
   if(trial&&ghost&&racing)ghost.visible=ghost.visible&&ghostS>p.s-1.6&&viewDir>0
+  if(racing)seatMarkers(p,cam,racing)
   showDrinks(p,racing,viewDir,cam)
   const ahead=tabS-mod(p.s,lengthM)
   for(const [j,g] of tabs.entries()){
