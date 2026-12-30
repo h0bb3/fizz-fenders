@@ -61,10 +61,10 @@ Append a record to `items` in `items.js`. Keep zero empty. For example, a single
 
 ```js
 {name:'Drink name',short:'Name',color:0x32b4ff,use:useDrink,range:55,
- call:'WARNING',tone:510,tip:'Short instruction for the garage.'}
+ tone:510,tip:'Short instruction for the garage.'}
 ```
 
-Export `function useDrink(p)` there. `fire(p)` calls it once and clears the slot. Add its ID to `drinkRacks`, where each row holds equal length arrays `[lateralOffsets,firstLapIDs,secondLapIDs]`. Tracks set longitudinal distances. `flavor(p,d)` is shared between the visible can and actual pickup. It handles position and lap. Time Trial has no pickups. Its ghost record uses the `clean-lap` prefix so earlier boosted laps cannot set the new target. Add the printed symbol to `seal(id)` in `fountain.js`. The pocket and help use the same art. Add a matching `.drinkN` background in `style.css`.
+Use the catalog name on warnings and misses so each drink has a single name. The last 0.30 s of Still Soda escape input after thaw is consumed without spending a can. Export `function useDrink(p)` there. `fire(p)` calls it once and clears the slot. Add its ID to `drinkRacks`, where each row holds equal length arrays `[lateralOffsets,firstLapIDs,secondLapIDs]`. Tracks set longitudinal distances. `flavor(p,d)` is shared between the visible can and actual pickup. It handles position and lap. Time Trial has no pickups. Its ghost record uses the `clean-lap` prefix so earlier boosted laps cannot set the new target. Add the printed symbol to `seal(id)` in `fountain.js`. The pocket and help use the same art. Add a matching `.drinkN` background in `style.css`.
 
 Set up timers in `resetDrinks(p)` and decay them in `drinkStep(p,dt)`. Use `drinkTarget(p,id)`, `warn(p,o,id)` and `strike(o)` for telegraphed hits. Include a counter and a fallback with no target. Respect immunity, the shortened effect near the finish and `p.highest` during rewind. `collectDrink` handles pickup and `rivalDrink` handles CPU timing. In `fountain.js`, build props in `buildFountain()`, pose them in `drawDrink()`, select visible props per camera in `showDrinks()` and expose instructions in `drinkHUD()`. Check controller labels and cues in `padGauges()` and `pad/pad.js`. Extend `tools/drinks.sh` and `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
 

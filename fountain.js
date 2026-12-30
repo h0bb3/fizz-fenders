@@ -214,7 +214,7 @@ function drinkHUD(p,$){
  const steal=chase&&aim===holder&&canStealQuake(p)
  const verb=aiming?abs(aiming.x-p.x)<2.35?'LOCKED!':aiming.x>p.x?'AIM RIGHT →':'← AIM LEFT':
   counter?'COUNTER NOW':id===6&&count?'FREEZE ×'+count:
-  aim?.reflect?'FLIP TOP!':aim?.guard?'GUARDED':aim?[null,steal?'STEAL':'SPIN','LINE UP','INFECT','REWIND','HOOK'][id]||soda.call||'TARGET':
+  aim?.reflect?'FLIP TOP!':aim?.guard?'GUARDED':aim?[null,steal?'STEAL':'SPIN','LINE UP','INFECT','REWIND','HOOK'][id]||'TARGET':
   ['','SHIELD','AIM FOR RING','SHIELD','SHIELD','HOOK RAIL','SHIELD','RETURN A HIT'][id]||''
  const name=aim?(aim.human?'P'+(aim.i+1):roster[aim.id].name.toUpperCase()):''
  const hint=verb+(aim&&fizzGap(p,aim)<0?' ↓':'')
@@ -227,19 +227,20 @@ function drinkHUD(p,$){
  const status=p.stuck?'still':p.rewind?'rewinding':p.hic?'hic':p.drag?'dragged':''
  if(overlay.dataset.effect!==status)overlay.dataset.effect=status
  let cue=''
- inc.hidden=!hit&&!p.hic&&!p.stuck&&!p.rewind
+ const flip=!hit&&!p.hic&&!p.stuck&&!p.rewind&&p.flipTime>0
+ inc.hidden=!flip&&!hit&&!p.hic&&!p.stuck&&!p.rewind
  if(!inc.hidden){
-  const icon=hit?.id||(p.stuck?6:p.rewind?4:3)
+  const icon=flip?7:hit?.id||(p.stuck?6:p.rewind?4:3)
   if(inc.icon!==icon){inc.icon=icon;inc.lastElementChild.src=drinkIcons[icon]}
   const duration=hit?.left||0,safe=hit&&p.guard>=duration
   const ready=p.pressure>=.38
   if(hit&&!safe)cue=ready?(duration<=(p.pressure===1?1.3:.76)?'RELEASE NOW!':'HOLD DRIFT'):'DRIFT + POP'
-  const action=!hit?p.stuck?key+' TO ESCAPE':p.rewind?'REWIND!':'BUMP TO PASS':
+  const action=flip?p.flipText:!hit?p.stuck?key+' TO ESCAPE':p.rewind?'REWIND!':'BUMP TO PASS':
    safe?'BLOCK READY':id===7||id===1?key+' TO COUNTER':hit.id===2&&!ready?'DODGE OR POP':cue
   setText(inc.children[0],action)
-  setText(inc.children[2],hit?items[hit.id].call+' · '+roster[hit.from.id].name.toUpperCase():p.stuck?'STILL SODA · 0 BPM':p.rewind?'REWIND ROOT':'HIC-HOP!')
-  inc.classList.toggle('safe',!!safe)
-  inc.children[1].style.transform='scaleX('+clamp(hit?duration/hit.total:p.hic?p.hic/3.42:p.rewind?p.rewind/rewindFrames:p.stuck/.49)+')'
+  setText(inc.children[2],flip?'FLIP TOP · FOAM':hit?items[hit.id].name.toUpperCase()+' · '+(hit.from.human?'P'+(hit.from.i+1):roster[hit.from.id].name.toUpperCase()):p.stuck?'STILL SODA · 0 BPM':p.rewind?'REWIND ROOT':'HIC-HOP!')
+  inc.classList.toggle('safe',!!safe||flip)
+  inc.children[1].style.transform='scaleX('+clamp(flip?p.flipTime/1.28:hit?duration/hit.total:p.hic?p.hic/3.42:p.rewind?p.rewind/rewindFrames:p.stuck/.49)+')'
  }
  return cue
 }

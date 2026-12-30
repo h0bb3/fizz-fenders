@@ -1,13 +1,13 @@
 // The index is the pocket ID on the TV and on the controllers. Zero is empty.
 const items=[
  null,
- {name:'Cap Quake',short:'Quake',color:0xff275a,use:capQuake,range:49,call:'QUAKE',tone:244,tip:'Pop one rival or cancel an incoming attack.'},
- {name:'Straw Jets',short:'Jets',color:0x00c5f9,use:strawJets,range:55,call:'JET SPRAY',tone:765,tip:'Line up with your target or fly through the blue ring.'},
- {name:'Hic-Hop',short:'Hic!',color:0x95eb19,use:hicHop,range:71,call:'HICCUPS',tone:416,tip:'Give a rival the hiccups. Bump someone to pass them on.'},
- {name:'Rewind Root',short:'Root',color:0xba60ff,use:rewindRoot,range:88,call:'REWIND',tone:545,tip:'Pull the kart ahead back along its own tracks.'},
- {name:'Bendy Straw',short:'Bendy',color:0xff8215,use:bendyStraw,range:92,call:'TETHER',tone:348,tip:'Reel in a rival. Out front, hook the rail for a swing.'},
- {name:'Still Soda',short:'Still',color:0xffce35,use:stillSoda,range:Infinity,call:'FREEZE',tone:871,tip:'Freeze the pack. Tap Drink to break out early.'},
- {name:'Flip Top',short:'Shield',color:0x13d5b2,use:flipTop,range:0,call:'FLIP',tone:615,tip:'Bounce the next hit back as a puff of foam.'}
+ {name:'Cap Quake',short:'Quake',color:0xff275a,use:capQuake,range:49,tone:244,tip:'Pop one rival or cancel an incoming attack.'},
+ {name:'Straw Jets',short:'Jets',color:0x00c5f9,use:strawJets,range:55,tone:765,tip:'Line up with your target or fly through the blue ring.'},
+ {name:'Hic-Hop',short:'Hic!',color:0x95eb19,use:hicHop,range:71,tone:416,tip:'Give a rival the hiccups. Bump someone to pass them on.'},
+ {name:'Rewind Root',short:'Root',color:0xba60ff,use:rewindRoot,range:88,tone:545,tip:'Pull the kart ahead back along its own tracks.'},
+ {name:'Bendy Straw',short:'Bendy',color:0xff8215,use:bendyStraw,range:92,tone:348,tip:'Reel in a rival. Out front, hook the rail for a swing.'},
+ {name:'Still Soda',short:'Still',color:0xffce35,use:stillSoda,range:Infinity,tone:871,tip:'Freeze the pack. Tap Drink to break out early.'},
+ {name:'Flip Top',short:'Flip Top',color:0x13d5b2,use:flipTop,range:0,tone:615,tip:'Bounce the next hit back as a puff of foam.'}
 ]
 // Racks use the same lane offsets on every circuit. Lap two changes the menu.
 const drinkRacks=[
@@ -43,7 +43,7 @@ const rewindFrames=35
 function resetDrinks(p){
  Object.assign(p,{threat:null,activeHits:0,frozenCount:0,developUntil:0,
   sip:0,usedDrink:0,flinch:0,hitDrink:0,laugh:0,laughDrink:0,hicJolt:0,yanked:0,tethered:0,strawSide:0,
-  safe:0,drag:0,stuck:0,hic:0,hiccups:0,passLock:0,passes:0,
+  safe:0,drag:0,stuck:0,thaw:0,flipTime:0,flipText:'',hic:0,hiccups:0,passLock:0,passes:0,
   rewind:0,historyHead:0,historySize:0,aim:null,straw:null,strawTime:0,strawPop:0,
   bubble:0,itemWait:0,nextDrink:0,lastRack:null,highest:-Infinity,reflect:0,shot:0,hitBy:0,served:0})
  p.history??=Array.from({length:rewindFrames},()=>({}))
@@ -101,10 +101,14 @@ function blockDrink(o){
  if(o.reflect){
   // A flip sends a harmless foam blast back, never a second full attack.
   if(!p.guard){p.drag=max(p.drag,.41);drinkHit(p,7,o)}
-  flashDrink(p,p.guard?'FOAM BLOCK!':'SENT BACK!',ice)
+  const name=c=>c.human?'P'+(c.i+1):roster[c.id].name.toUpperCase()
+  o.flipTime=p.flipTime=1.28
+  o.flipText=name(p)+(p.guard?' BLOCKED':' SLOWED')
+  p.flipText=p.guard?'FOAM BLOCKED':name(o)+' SLOWED YOU'
+  flashDrink(p,p.guard?'FOAM BLOCK!':'FOAMED!',ice)
   if(controlled(p))sound(722,.19,'triangle',116)
  }
- flashDrink(o,o.reflect?'FLIPPED!':'POP BLOCK!',ice)
+ flashDrink(o,o.reflect?'FLIP TOP!':'POP BLOCK!',ice)
  if(controlled(o))sound(886,.33,'sine',1354)
  if(controlled(p)&&!o.reflect&&hit.id!==6)alertHUD(p,'BLOCKED!',.65)
 }
@@ -217,7 +221,7 @@ function strike(o){
  if(p.finish||o.finish||abs(gap)>items[id].range+12||id===2&&abs(o.x-p.x)>2.35||id===4&&gap<=0){
   if(id===5){p.strawTime=0;p.straw=null}
   cue('miss',o,id)
-  flashDrink(o,items[id].call+' MISSED!',ice,.55)
+  flashDrink(o,items[id].name.toUpperCase()+' MISSED!',ice,.55)
   if(controlled(p))alertHUD(p,'MISSED!',.54)
   return
  }
@@ -252,7 +256,7 @@ function strike(o){
   impact='FROZEN!'
  }
  drinkHit(o,id,p)
- if(id!==6&&controlled(p))alertHUD(p,items[id].short.toUpperCase()+' HIT!',.67)
+ if(id!==6&&controlled(p))alertHUD(p,items[id].name.toUpperCase()+' HIT!',.67)
  flashDrink(o,impact,items[id].color,id===6?o.stuck:.68)
  if(controlled(o)){
   shake=.084
@@ -277,12 +281,15 @@ function rememberLane(p){
  p.historySize=min(rewindFrames,p.historySize+1)
 }
 function drinkStep(p,dt){
- for(const key of ['bubble','safe','drag','passLock','reflect','shot','strawPop','sip','flinch','laugh','hicJolt','yanked','tethered'])p[key]=max(0,p[key]-dt)
+ for(const key of ['thaw','flipTime','bubble','safe','drag','passLock','reflect','shot','strawPop','sip','flinch','laugh','hicJolt','yanked','tethered'])p[key]=max(0,p[key]-dt)
  if(p.strawTime){
   p.strawTime=max(0,p.strawTime-dt)
   if(!p.strawTime)p.straw=null
  }
  if(p.stuck){
+  // A last escape tap can arrive just after the sepia frame disappears.
+  // Consume the edge in human() so it cannot spend the next pickup.
+  p.thaw=.30
   p.stuck=max(0,p.stuck-dt)
   if(controlled(p)&&input(p,'fire')){
    p.stuck=0

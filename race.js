@@ -118,7 +118,10 @@ function human(p,t,dt){
  const gas=+input(p,'up'),brake=+input(p,'down')
  const turn=+input(p,'right')-input(p,'left')
  const steer=Math.sign(turn)
- if(input(p,'fire'))fire(p)
+ if(input(p,'fire')){
+  if(!p.thaw)fire(p)
+  else if(p.item)alertHUD(p,'CAN SAVED!',.45)
+ }
  // Drift direction is discrete. A phone can still steer a gentle arc.
  const away=abs(p.x)>5.9&&turn*p.x<0
  // Catch the bumper on the first input frame, even when crossing from
@@ -416,7 +419,7 @@ function parkFinisher(p){
  p.parked=true
  endHits(p,true)
  p.threat=p.straw=p.aim=null
- for(const key of ['v','vx','turn','drift','slide','pressure','boost','surf','jet','air','land','hop','kick','spin','guard','reflect','deflect','pulse','bubble','strawSide','strawTime','strawPop','drag','hic','hicJolt','rewind','stuck','scrape','wall','bump','braking','flinch','sip','laugh','tethered','yanked','shot','item','developUntil'])p[key]=0
+ for(const key of ['v','vx','turn','drift','slide','pressure','boost','surf','jet','air','land','hop','kick','spin','guard','reflect','deflect','pulse','bubble','strawSide','strawTime','strawPop','drag','thaw','flipTime','hic','hicJolt','rewind','stuck','scrape','wall','bump','braking','flinch','sip','laugh','tethered','yanked','shot','item','developUntil'])p[key]=0
 }
 function driveField(dt){
  for(let p of cars)if(!p.finish){

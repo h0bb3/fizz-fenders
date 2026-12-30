@@ -14,6 +14,7 @@ nice -n 19 env HZ=24 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  ArrowUp+KeyW:.7 'assert=victim.spin&&player.hitCount===1' \
  '=serve(3);victim.item=7;true' ArrowUp+KeyW+KeyX:.25 ArrowUp+KeyW+KeyE:.16 \
  'assert=victim.blocked===1&&!victim.threat&&victim.deflect&&player.drag&&!victim.item' \
+ 'assert=$("incoming").innerText.includes("P2 SLOWED YOU")&&huds[1]("incoming").innerText.includes("P1 SLOWED")&&$("incoming").innerText.includes("FLIP TOP")' \
  '=serve(4);victim.item=1;true' ArrowUp+KeyW+KeyX:.29 ArrowUp+KeyW+KeyE:.22 \
  'assert=victim.blocked===1&&!victim.threat&&!victim.item&&victim.pulse>0' \
  '=serve(3)' ArrowUp+KeyW+KeyX:.13 ArrowUp+KeyW:1.32 \
@@ -38,6 +39,9 @@ nice -n 19 env HZ=24 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  '=const stop=victim.s;true' ArrowUp+KeyW:.14 'assert=victim.s===stop' ArrowUp+KeyW+KeyE:.14 \
  'assert=!victim.stuck&&!victim.kart.still.value&&victim.s>stop&&victim.item===3&&victim.served===0' \
  '=player.item=6;true' ArrowUp+KeyW+KeyX:.13 'assert=player.bubble&&!player.item&&!victim.threat' \
+ '=serve(6);victim.stuck=.04;true' ArrowUp+KeyW:.17 '=victim.item=3;true' ArrowUp+KeyW+KeyE:.1 \
+ 'assert=!victim.stuck&&victim.item===3&&!victim.served&&victim.thaw>0' ArrowUp+KeyW:.24 ArrowUp+KeyW+KeyE:.1 \
+ 'assert=!victim.item&&victim.served===1' \
  '=serve(1);const rack=drinks.find(d=>d.item===6);true' \
  'assert=flavor(victim,rack)===7&&flavor(cars[5],rack)===6&&flavor(player,rack)!==6' \
  '=const brush=v=>{const car={...player,vx:v,x:limit,v:50};hitWall(car);return car.v};true' \
