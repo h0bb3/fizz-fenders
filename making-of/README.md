@@ -266,7 +266,10 @@ Who does what, from 17:40 on 30 December:
 | 20:09 | The lead's third package answers the first round's three majors, 80 minutes after the first critic reported. The finish holds on the line for a second and a half, two for a photo finish, with a slow-motion shot and a ticket for each seat. Holding only the gas at the easiest class: "throttle-only podiums 4→0, all sixth", over 36 seeded races for each way of driving, while a clumsy driver who does steer keeps the podium 36 times of 36. The lens sits higher, a rival close to it is cut away, the straw fades at the lens. Cap Chase shows all six scores and what to do next. The time trial has no drinks. |
 | 20:18 | The track builder's pass over the critics' list is live. Boards stand on legs above the posts and have backs, arrows begin 30 metres before every sharp bend, fish keep off the road at the water exit, and pennants on drinking straws hang over every calm stretch, "so two a second rush overhead". The older courses keep their shape: "an easier snap would change lap times, ghosts and records." |
 | 20:23 | The phone layer's author is gone (its session ended with its task), so a new maintainer of the same family starts on the major finding, with the reviewer's words and the order to look for the same class of fault elsewhere. |
+| 20:27 | The drivers act the finish. On the run-in "everyone leans out over the bonnet with gritted teeth"; on the line the winner's arms and hat fly up, and "the loser of a close finish looks across at the winner, hands on cheeks and mouth open, then melts over the wheel". With several players each one's driver takes the defeat in turn, "so everybody on the sofa gets a reaction from their own". |
 | 20:31 | The track builder measures what the new walls do on all five courses and finds no trap, and one price that may be too high: a driver who holds the stick all the way round Highpour's ring is "pinned on the inside rail at about 85 km/h instead of 170", seven seconds a lap. It is what the third critic called being glued to the wall; the lead's next package is about exactly that. |
+| 20:35 | The reviewer reads the lead's change to the public phone server before anybody deploys it: "Clear to deploy … The diff touches no limit, origin rule or dependency." It reran three of its old attacks to be sure. |
+| 20:44 | The owner writes to the track builder himself, past the producer: he wants a Happy New Year 2027 course. It is 30 December. "Midnight Pop" goes into work as the cup's finale: ten gates count the road down to the line, which runs through the zero of a lit 2027, and the leap crosses the face of a clock about to strike twelve. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -285,6 +288,8 @@ Who does what, from 17:40 on 30 December:
 ![The glass heads as proposed: today on the left, the proposal on the right](media/build/glass-heads.jpg)
 
 ![The finish gets its moment: what a critic asked for first](media/build/finish-moment.jpg)
+
+![The finish acted, four frames of one photo finish: the strain, the line, the cheer, the loser](media/build/finish-acting.jpg)
 
 ![After the first critique round: boards on legs, arrows before the bend, pennants over the calm stretch](media/build/roadside-pass.jpg)
 
