@@ -17,7 +17,7 @@ const scenario=new Function('strategy','seed','heavy','trace',[
  source('chase.js'),source('race.js'),
  String.raw`
 const FIXED_SEED=true,launchParam=()=>seed
-const $=()=>({}),portraits=[],pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
+const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
 const noop=()=>{},cup=false,cupReset=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 classId=Number(process.env.CLASS??1)
 chase=!!process.env.CHASE;modeId=chase?2:0
@@ -28,11 +28,11 @@ let score=0,finishTimer=0,hero=0,shake=0, held={}
 function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const input=(p,action)=>!!held[action]
 const fleet=roster.map(()=>vehicles.map(()=>({rig:null})))
-for(let i=0;i<4;i++)cars.push({obj:{add:noop}})
+for(let i=0;i<fieldSize;i++)cars.push({obj:{add:noop}})
 stockDrinks((s,x,item,rack,lane)=>drinks.push({s,x,item,rack,alt:drinkRacks[rack][2]?.[lane]}))
 reset()
 countdown=0
-let wall=0,edge=0,impacts=0,near=0,n=0,lead=0,passes=0,rank=4,drifts=0,steps=0,dishes=0,arm=0,tonic=0,slip=0,peakX=0
+let wall=0,edge=0,impacts=0,near=0,n=0,lead=0,passes=0,rank=fieldSize,drifts=0,steps=0,dishes=0,arm=0,tonic=0,slip=0,peakX=0
 let log=[],routeS=-Infinity,closest=Infinity,scrub=0,pops=0,full=0,blocked=0,attacked=0
 for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
  const p=player,s=p.s,k=track(s+9).k,curve=track(s).k

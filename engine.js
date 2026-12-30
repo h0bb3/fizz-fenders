@@ -138,6 +138,9 @@ function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
   source.start(t);
 }
 
+function escapeHTML(s){
+ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+}
 const $ = id => document.getElementById(id);
 let state = 'title', score = 0, best = null, shake = 0;
 let _helpFrom = 'title';

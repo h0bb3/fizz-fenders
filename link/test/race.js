@@ -145,7 +145,7 @@ async function race(transport){
     await tap(0,'next')
     await wait(()=>state==='playing')
     await Promise.all(pads.map((_,i)=>tap(i,'auto')))
-    await wait(()=>cars.every(p=>p.throttle && p.v>5))
+    await wait(()=>cars.slice(0,4).every(p=>p.throttle && p.v>5))
     // The data channel can stay open while snapshots silently stop.
     if(transport==='rtc'){
       await pads[0].evaluate(()=>{
@@ -184,7 +184,7 @@ async function race(transport){
       },10)
     })
     await wait(()=>state==='won'||state==='over')
-    assert.ok(await tv.evaluate(()=>cars.every(p=>p.finish>0)))
+    assert.ok(await tv.evaluate(()=>cars.slice(0,4).every(p=>p.finish>0)))
     await pads[0].locator('#next').waitFor()
     assert.ok(await pads[0].locator('#next').isDisabled())
     const next=await pads[0].locator('#next').boundingBox()

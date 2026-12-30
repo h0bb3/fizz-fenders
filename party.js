@@ -75,7 +75,7 @@ function partyMenu(){
   const i=p.i,local=!phones[i]&&!gamepads[i]
   const steer=local?['← →','A D','J L','4 6'][i]:phones[i]?'Phone':'Pad'
   const kart=local?'<kbd>'+['V','B','N','H'][i]+'</kbd>':' · '
-  return '<div>P'+(i+1)+' <kbd>'+steer+'</kbd> '+roster[p.id].name+kart+vehicles[carChoice[i]].name+'</div>'
+  return '<div>P'+(i+1)+' <kbd>'+steer+'</kbd> '+escapeHTML(roster[p.id].name)+kart+vehicles[carChoice[i]].name+'</div>'
  }).join('')
  $('guide').classList.toggle('packed',seats>2)
 }

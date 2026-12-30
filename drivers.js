@@ -107,12 +107,35 @@ function buildDriver(parent,id,vehicle){
  }
  // Fruit crowns give a distinct silhouette from the chase camera too.
  const crown=group(head,0,h*.9,0);crown.name='leaf'
+ if(id===4){
+  // Nubbs kept his boater and waxed whiskers when he retired from the stage.
+  for(const d of [-1,1]){
+   orb(face,mat,d*.59,.28,.21,.38,.38,.41)
+   orb(face,mat,d*.36,-.35,.49,.33,.31,.38)
+   const tip=orb(face,0x522233,d*.21,-.19,-.803,.258,.108,.107)
+   tip.rotation.z=d*.31
+   pipe(face,0x522233,[[d*.14,-.18,-.83],[d*.38,-.16,-.81],[d*.47,-.071,-.762],[d*.45,-.03,-.74]],.048)
+  }
+  orb(face,shiny(t.skin),0,-.106,-.809,.132,.102,.136)
+  cyl(crown,0xe89c41,0,-.012,0,.83,.079,.81,32)
+  cyl(crown,0xffdb75,0,.135,0,.577,.31,.59,32)
+  cyl(crown,light(punch),0,.085,0,.591,.128,.595,32)
+  ring(crown,vanilla,0,.288,0,.54,.026).rotation.x=PI/2
+  ring(crown,vanilla,0,.002,0,.814,.036).rotation.x=PI/2
+ }else if(id===5){
+  for(const d of [-1,1]){
+   pipe(crown,0x296431,[[d*.53,-.42,0],[d*.31,.11,0],[0,.37,0]],.061)
+   const l=orb(crown,shiny(d<0?t.leaf:0x158e5f),d*.32,.37,0,.41,.13,.23)
+   l.rotation.z=d*.23
+  }
+ }else{
  cyl(crown,0x57344d,0,.115,0,.057,.3,.101).rotation.z=.22
  for(let j=0;j<([2,5,1,7][id]??2);j++){
   const l=group(crown,0,.085,0);l.rotation.y=id===0?j*PI+.17:j*2.39
   l.rotation.z=j%2?.97:.47
   orb(l,shiny(j%2?t.leaf:0x10c868),.33,0,0,.457,.112,.209)
   bar(l,0x86e744,V(0,.068,0),V(.7,.11,0),.026,.009)
+ }
  }
  finish(crown)
  if(id===1)for(let i=0;i<6;i++)orb(face,mat,.47*sin(i*PI/3),.47,.46*cos(i*PI/3),.33,.32,.3)
@@ -133,6 +156,17 @@ function buildDriver(parent,id,vehicle){
  ring(body,ink,0,.47,-.71,.404,.051).rotation.x=.67
  bar(body,darkChrome,V(0,.47,-.71),V(0,.01,-1.22),.06)
  finish(face)
+ let jo,otherEyes
+ if(id===5){
+  const mo=group(head,-.515,-.01,-.16)
+  mo.add(face,eyes)
+  mo.scale.setScalar(.66)
+  mo.rotation.z=.14
+  jo=mo.clone();head.add(jo)
+  jo.position.set(.515,.04,.16);jo.rotation.z=-.12
+  otherEyes=jo.getObjectByName('eyes')
+  jo.rotation.y=PI
+ }
  // Bake the torso without the moving head.
  body.remove(head);finish(body);body.add(head)
  finish(arm);body.add(arm)
@@ -147,7 +181,7 @@ function buildDriver(parent,id,vehicle){
  }
  orb(wave,shiny(vanilla),-.79,1.31,-.23,.126,.184,.146).rotation.z=-.66
  finish(wave)
- return {head,grip:arm,wave,eyes,leaf:crown}
+ return {head,grip:arm,wave,eyes,leaf:crown,jo,otherEyes}
 }
 
 // poseTime follows the finish camera during playback. Do not advance physics here.
@@ -164,6 +198,11 @@ function poseDriver(k,p,dt,title,waving,poseTime,kick){
  const blink=clamp(1-abs(mod(poseTime+p.id*.19,3.8)-2.87)*11)
  const squish=p.spin?.18*sin(PI*p.spin/.4):p.land?.14*sin(p.land/.21*PI):-.046*kick
  k.eyes.scale.y=max(.095,1-blink*.96)
+ if(k.jo){
+  k.otherEyes.scale.y=max(.095,1-clamp(1-abs(mod(poseTime,3.8)-1.4)*12))
+  k.jo.rotation.y=PI+(title?-1.98+.27*sin(poseTime*2):.28*sin(poseTime*2.7))-p.turn*.22
+  k.jo.position.y=.044+.049*sin(poseTime*7)
+ }
  k.head.scale.set(1+squish*.48,1-squish,1+squish*.48)
  k.leaf.rotation.z=.055*sin(poseTime*4.2+p.i)+.22*p.slide+.42*sin(poseTime*14)*p.bump
  k.leaf.rotation.x=.16*(p.v/55)+.15*sin(poseTime*19)*clamp(p.v/51)+.38*kick

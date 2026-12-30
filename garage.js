@@ -127,10 +127,31 @@ const jetPaint=new T.ShaderMaterial({
  }`
 })
 function buildKart(id,vehicle){
- const fat=vehicle.heavy
+ const fat=vehicle.heavy,dart=vehicle.dart
  const t=roster[id],rig=group(),body=group(rig),can=group(body),color=shell(t.paint),accent=shell(t.trim)
  const r=fat?.58:.51,axle=fat?1.18:1.04
  if(fat)body.position.y=.07
+ if(dart){
+  // A bottle-shaped monocoque. The front cap is the nose, with two raked fins aft.
+  const path=[[.03,-2.16],[.27,-2.16],[.31,-2.03],[.36,-1.62],[.83,-.96],[.91,-.6],[.91,.54],[.74,1.43],[.69,1.55],[.01,1.55]]
+  const bottle=mesh(can,new T.LatheGeometry(path.map(([x,y])=>new T.Vector2(x,y)),28),color,0,.72,0)
+  bottle.rotation.x=PI/2;bottle.scale.z=.78
+  for(const d of [-1,1]){
+   const fin=group(can,.77*d,.87,1.15)
+   fin.rotation.z=-.34*d;fin.rotation.x=.38
+   orb(fin,accent,0,.21,0,.124,.77,.41)
+   orb(fin,chrome,0,.34,-.24,.088,.7,.144)
+   orb(fin,light(vanilla),0,.44,.17,.13,.33,.118)
+   pipe(can,chrome,[[d*.21,.48,-2.14],[d*.71,.4,-1.55],[d*.92,.42,-.75],[d*.94,.47,.86]],.085,12)
+   orb(can,accent,d*.76,.69,-.16,.22,.21,1.16)
+  }
+  cyl(can,accent,0,.72,-2.15,.38,.21,.38,16).rotation.x=PI/2
+  ring(can,chrome,0,.72,-2.25,.36,.065)
+  ring(can,chrome,0,.72,1.55,.647,.072)
+  ring(can,accent,0,.72,1.49,.707,.069)
+  cyl(can,chrome,0,.72,1.56,.61,.09,.61,32).rotation.x=PI/2
+  orb(can,rubber,0,1.12,0,.68,.26,.88)
+ }else{
  box(can,darkChrome,0,.37,0,1.75,.28,2.95)
  orb(can,color,0,.71,0,1.12,.599,1.485)
  orb(can,rubber,0,1.11,0,.73,.265,.92)
@@ -141,6 +162,7 @@ function buildKart(id,vehicle){
   ring(can,accent,0,.727,d*1.405,.737,.049)
   ring(can,light(vanilla),0,.727,d*1.31,.733,.02)
   cyl(can,d<0?color:chrome,0,.727,d*1.558,.646,.055,.646,40).rotation.x=PI/2
+ }
  }
  ring(can,darkChrome,0,.727,1.593,.542,.021)
  orb(can,ink,0,.57,1.607,.25,.19,.041)
@@ -172,13 +194,13 @@ function buildKart(id,vehicle){
   ring(can,chrome,x,.78,1.82,.198,.039)
   orb(can,light(punch),x,.78,1.824,.158,.158,.018)
   orb(can,light(gold),x,.78,1.84,.092,.092,.018)
-  orb(can,color,d*.872,.672,-.06,.259,.377,1.26)
+  if(!dart)orb(can,color,d*.872,.672,-.06,.259,.377,1.26)
   pipe(can,chrome,[[d*1.01,.36,.8],[d*1.12,.38,.4],[d*1.12,.38,-.45],[d*1.012,.36,-.9]],.082)
   orb(can,darkChrome,d*.707,.78,-1.44,.285,.248,.291)
   orb(can,light(vanilla),d*.707,.78,-1.62,.224,.19,.14)
   ring(can,chrome,d*.707,.78,-1.668,.208,.042)
-  pipe(can,chrome,[[d*.75,.47,-1.66],[d*1.22,.42,-1.72],[d*1.235,.35,-1.83],[d*1.16,.33,-1.87]],.091,9)
-  orb(can,accent,d*1.168,.369,-1.782,.116,.085,.12)
+  if(!dart)pipe(can,chrome,[[d*.75,.47,-1.66],[d*1.22,.42,-1.72],[d*1.235,.35,-1.83],[d*1.16,.33,-1.87]],.091,9)
+  if(!dart)orb(can,accent,d*1.168,.369,-1.782,.116,.085,.12)
   if(fat){
    bar(can,darkChrome,V(d*.68,.83,1.16),V(d*.81,1.49,1.4),.079)
    box(can,accent,d*1.28,1.49,1.395,.077,.32,.59)
@@ -186,13 +208,14 @@ function buildKart(id,vehicle){
   }
  }
  if(fat)box(can,color,0,1.47,1.4,2.53,.132,.529)
- pipe(can,chrome,[[-1.16,.33,-1.87],[-.66,.295,-1.96],[0,.294,-1.982],[.66,.295,-1.96],[1.16,.33,-1.87]],.084)
- ring(can,chrome,0,.79,-1.615,.419,.03)
+ if(!dart)pipe(can,chrome,[[-1.16,.33,-1.87],[-.66,.295,-1.96],[0,.294,-1.982],[.66,.295,-1.96],[1.16,.33,-1.87]],.084)
+ const nose=dart?-2.29:-1.62
+ ring(can,chrome,0,.79,nose,.419,.03)
  const badge=texture(256,256,(c,w,h)=>{
   c.fillStyle='#fff7e2';c.beginPath();c.arc(128,128,128,0,TAU);c.fill()
   c.fillStyle='#1b1740';c.font='172px Lilita';c.textAlign='center';c.transform(1,0,-.14,1,0,0);c.fillText(t.number,152,185)
  })
- panel(can,print(badge,{transparent:true}),0,.79,-1.62,.787,.787).rotation.y=PI
+ panel(can,print(badge,{transparent:true}),0,.79,nose-.006,.787,.787).rotation.y=PI
  finish(can)
  if(kartLine)penLine(can,vehicle)
  const pilot=buildDriver(body,id,vehicle),wheels=[],jets=[],template=wheelTemplate(t,fat)

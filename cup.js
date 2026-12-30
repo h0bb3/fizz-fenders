@@ -1,7 +1,7 @@
 // The Cup runs one sprint per track. Build the later courses on first
 // entry. Returning to the garage or replaying never creates another copy.
 let cup=false,heat=0,selected=0
-const totals=[0,0,0,0],prizes=[7,4,2,1],worlds=[]
+const totals=Array(fieldSize).fill(0),prizes=[10,7,5,3,2,1],worlds=[]
 function switchCircuit(i){
  if(zone===i)return
  worlds[zone]={frames,lengthM,diveIn,diveOut,jumpS,world,sky,sea,bubbles,fishShoals,reefWorld,eruption,tabs,landmarks,roadMap}
@@ -59,7 +59,7 @@ function cupMenu(){
 }
 function awardCup(){
  const order=sortedCars(),final=heat===circuits.length-1
- for(let i=0;i<4;i++)totals[order[i].i]+=prizes[i]
+ for(let i=0;i<fieldSize;i++)totals[order[i].i]+=prizes[i]
  // A tie goes to the kart that placed higher in the latest sprint.
  const table=order.slice().sort((a,b)=>totals[b.i]-totals[a.i])
  const winner=final?table[0]:order[0]
@@ -67,8 +67,8 @@ function awardCup(){
  const rows=table.map((p,i)=>{
   const label=p.human?'<small>P'+(p.i+1)+'</small>':''
   const pos=order.indexOf(p)
-  return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+roster[p.id].name+'</span>'+label+
-   '<em>'+['1st','2nd','3rd','4th'][pos]+' &nbsp; +'+prizes[pos]+'</em><span>'+totals[p.i]+(totals[p.i]===1?' pt':' pts')+'</span></div>'
+  return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+escapeHTML(roster[p.id].name)+'</span>'+label+
+   '<em>'+ordinal(pos+1).toLowerCase()+' &nbsp; +'+prizes[pos]+'</em><span>'+totals[p.i]+(totals[p.i]===1?' pt':' pts')+'</span></div>'
  }).join('')
  endRound(winner.human,{title:final?roster[winner.id].name.toUpperCase()+' WINS!':'FIZZ CUP',detail:''})
  $('over-detail').innerHTML='<div class="roundLabel">HEAT '+(heat+1)+' · '+circuits[heat].name.toUpperCase()+' · 1ST '+formatScore(order[0].finish)+'</div><div class="order">'+rows+'</div>'

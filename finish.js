@@ -20,8 +20,8 @@ function reviewFinish(dt){
   $('over').classList.add('reviewing')
   const runner=cars.filter(p=>p!==winner).sort((a,b)=>(a.finish||Infinity)-(b.finish||Infinity)||b.s-a.s)[0]
   const diff=runner.finish-tape.stamp
-  const gap=runner.finish&&diff<.8?' &nbsp; · &nbsp; '+roster[runner.id].name.toUpperCase()+' '+timeGap(diff)+(diff>=.1?' s':''):''
-  $('filmResult').innerHTML=portraits[winner.id]+' '+roster[winner.id].name.toUpperCase()+' &nbsp; '+formatScore(tape.stamp,3)+gap
+  const gap=runner.finish&&diff<.8?' &nbsp; · &nbsp; '+escapeHTML(roster[runner.id].name.toUpperCase())+' '+timeGap(diff)+(diff>=.1?' s':''):''
+  $('filmResult').innerHTML=portraits[winner.id]+' '+escapeHTML(roster[winner.id].name.toUpperCase())+' &nbsp; '+formatScore(tape.stamp,3)+gap
  }
  const length=1.65
  filmTime=min(length,filmTime+dt*.4)

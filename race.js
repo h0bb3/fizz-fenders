@@ -4,11 +4,11 @@ const tabLane=p=>circuits[zone].tabSide*(p.lap===1?3.5:-3.5)
 let laps=2,finishLine=laps*lengthM
 const limit=width-1.6
 const cars=[],drinks=[],wakes=[]
-const crew=[0,1,2,3]
+const crew=Array.from({length:fieldSize},(_,i)=>i)
 function swapDriver(i,direction){
  const id=mod(crew[i]+direction,roster.length)
  if(seats===1){
-  for(let j=0;j<4;j++)crew[j]=(id+j)%roster.length
+  for(let j=0;j<fieldSize;j++)crew[j]=(id+j)%roster.length
  }else{
   const j=crew.indexOf(id)
   if(j>=0)crew[j]=crew[i]
@@ -55,10 +55,10 @@ function reset(){
  freezeReady=botReady=0
  wakes.length=0
  for(let d of drinks)d.reset=0
- for(let i=0;i<4;i++){
+ for(let i=0;i<fieldSize;i++){
   const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
-  Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7][i]:-9,x:seats===1?[0,-4,1,5.2][i]:[-2.08,2.08,-6.27,6.27][i],
+  Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7,-13,-15][i]:i<4?-9:-15,x:seats===1?[0,-4,1,5.2,-4.75,4.7][i]:[-2.08,2.08,-6.27,6.27,-3.9,3.9][i],
    notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
    contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
@@ -203,7 +203,7 @@ function hitWall(p){
 function cpu(p,t,dt){
  p.next-=dt
  const gap=Math.max(...cars.slice(0,seats).map(o=>o.s))-p.s
- const hunter=p.i===1,cutter=p.i===2
+ const hunter=p.i===1||p.i===5,cutter=p.i===2||p.i===4
  const {pace,skill}=raceClass()
  const anticipation=track(p.s+11*pace)
  const bend=t.k*.5+anticipation.k*.5
@@ -233,13 +233,13 @@ function cpu(p,t,dt){
  }
  p.drift=abs(t.k)>.011&&p.next<1.38?Math.sign(t.k):0
  p.pressure=p.drift?clamp(1-p.next*.7):0
- const recover=clamp(gap*(gap<0?.14:.24),-10,[11,13,12,10][p.i])
+ const recover=clamp(gap*(gap<0?.14:.24),-10,[11,13,12,10,9,10][p.i])
  // The long race has a faster second gear when running well behind.
  const catchUp=laps===2&&!chase?clamp((gap-32)*.17,0,5.6):0
- const cruise=[44,43.6,46.8,42][p.i]+recover+catchUp-abs(t.k)*(75-16*skill)+skill*3.4
+ const cruise=[44,43.6,46.8,42,41.7,42.4][p.i]+recover+catchUp-abs(t.k)*(75-16*skill)+skill*3.4
  let top=(p.jet?74:p.boost?65:p.surf?max(cruise,59):cruise)*pace-t.f.y*9.5
  if(chase)top=chaseSpeed(p,top)
- p.v+=clamp(top-p.v,-dt*15,dt*pace*(p.boost?55:19+p.i*1.7+skill*1.8))
+ p.v+=clamp(top-p.v,-dt*15,dt*pace*(p.boost?55:19+(p.i%4)*1.7+skill*1.8))
 }
 function tickCar(p,dt){
  if(drinkStep(p,dt))return
@@ -355,7 +355,7 @@ function raceStep(dt){
    return
   }
   score=player.finish
-  endRound(place===1,{title:['','1ST PLACE!','2ND PLACE','3RD PLACE','4TH PLACE'][place]})
+  endRound(place===1,{title:ordinal(place)+(place===1?' PLACE!':' PLACE')})
   $('over-detail').innerHTML=standings()+stats(player)
  }
 }
@@ -364,7 +364,7 @@ function standings(){
  const order=sortedCars(),first=order[0]
  const digits=order.some((p,i)=>i&&p.finish&&p.finish-order[i-1].finish<.1)?3:2
  return '<div class="order">'+order.map((p,i)=>{
-  let label=roster[p.id].name
+  let label=escapeHTML(roster[p.id].name)
   const viewer=p.human&&(seats===1?'YOU':'P'+(p.i+1))
   const gap=chase?p.takes+(p.takes===1?' grab':' grabs'):p.finish&&first.finish&&i?timeGap(p.finish-first.finish):''
   const value=chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish,digits):Math.ceil(finishLine-p.s)+' m left'

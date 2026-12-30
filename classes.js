@@ -1,3 +1,6 @@
+// Six positions share at most four human input slots and four cameras.
+const fieldSize=6
+const ordinal=n=>n+(['','ST','ND','RD'][n]||'TH')
 // The middle class keeps the original top speeds. Each class gets its own ghosts.
 const fizzClasses=[
  {name:'Easy Pop',pace:.84,skill:-1,windup:2.1},

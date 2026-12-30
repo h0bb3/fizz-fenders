@@ -33,7 +33,7 @@ function teamPhoto(){
    data.data.set(pixels.subarray(j,j+size*4),y*size*4)
   }
   ctx.putImageData(data,0,0)
-  portraits.push('<img src="'+canvas.toDataURL()+'" alt="'+roster[i].name+'">')
+  portraits.push('<img src="'+canvas.toDataURL()+'" alt="'+escapeHTML(roster[i].name)+'">')
  }
  target.dispose()
 }
@@ -116,7 +116,7 @@ function quakeRing(parent){
 function build(){
  prepareHUDs();buildBay();captureBay();buildTab();buildCrown()
  for(let id=0;id<roster.length;id++)fleet.push(vehicles.map(spec=>buildKart(id,spec)))
- for(let seat=0;seat<4;seat++){
+ for(let seat=0;seat<fieldSize;seat++){
   const obj=group(scene),aura=group(obj)
   shadow(obj,0,.053,0,4.52,5.25)
   const wave=quakeRing(obj)
@@ -152,7 +152,7 @@ function build(){
 function resetView(){
  $('board').replaceChildren()
  for(let p of cars){p.camX=p.x;p.fov=60}pool.length=marks.length=0
- $('pick').innerHTML='<div><kbd>←</kbd> <strong>'+roster[driverID].name+'</strong> <kbd>→</kbd></div><div><kbd>V</kbd> '+vehicles[modelID].name+'<small>'+vehicles[modelID].tag+'</small></div>'
+ $('pick').innerHTML='<div><kbd>←</kbd> <strong>'+escapeHTML(roster[driverID].name)+'</strong> <kbd>→</kbd></div><div><kbd>V</kbd> '+vehicles[modelID].name+'<small>'+vehicles[modelID].tag+'</small></div>'
  $('pick').firstChild.onclick=()=>screenInput('ArrowRight')
  $('pick').lastChild.onclick=()=>screenInput('KeyV')
 }
@@ -302,8 +302,8 @@ function mapHUD($,self){
   for(let [col,w] of [['#121436bb',24],['#fff7dd',9]]){path.strokeStyle=col;path.lineWidth=w;path.stroke()}
  }
  c.drawImage(roadMap,0,0)
- for(let i=trial?0:3;i>=0;i--){
-  let p=cars[(i+self.i)%4];c.beginPath();c.arc(...xy(track(p.s).p),i?12:19,0,TAU);c.fillStyle=i?'#'+C(roster[p.id].paint).getHexString():'#ffcc1a';c.fill()
+ for(let i=trial?0:cars.length-1;i>=0;i--){
+  let p=cars[(i+self.i)%cars.length];c.beginPath();c.arc(...xy(track(p.s).p),i?12:19,0,TAU);c.fillStyle=i?'#'+C(roster[p.id].paint).getHexString():'#ffcc1a';c.fill()
   c.strokeStyle=i?'#fff':'#121436';c.lineWidth=5;c.stroke()
   if(holder===p){
    c.beginPath();c.arc(...xy(track(p.s).p),25,0,TAU)
@@ -389,7 +389,7 @@ function hud(p,$){
  const cue=drinkHUD(p,$)
  $('mirror').hidden=!lookingBack(p)
  if(!chase)setText($('score'),views>1?'P'+(p.i+1)+' · '+roster[p.id].name:formatScore(time))
- if(!trial)markup($('place'),rank+'<small>'+['','ST','ND','RD','TH'][rank]+'</small>')
+ if(!trial)markup($('place'),rank+'<small>'+ordinal(rank).slice(1)+'</small>')
  $('heatName').hidden=!cup||time>1.3
  if(!$('heatName').hidden)setText($('heatName'),circuits[heat].name.toUpperCase())
  if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+circuits.length:trial?'TIME TRIAL':'LAP '+p.lap+' / '+laps)
@@ -444,7 +444,7 @@ function liveBoard(){
   const title=chase?'CAP CHASE':circuits[zone].name.toUpperCase()
   board.innerHTML='<header><h2>'+title+'</h2><strong></strong></header>'+
    cars.map(p=>'<div class="result'+(p.human?' human':'')+'"><b></b>'+portraits[p.id]+
-    '<span>'+roster[p.id].name+'</span><small>'+(p.human?'P'+(p.i+1):'CPU')+
+    '<span>'+escapeHTML(roster[p.id].name)+'</span><small>'+(p.human?'P'+(p.i+1):'CPU')+
     '</small><em></em><span></span></div>').join('')
  }
  const stamp=chase?Math.ceil(chaseLength-time)+' s':formatScore(time)
@@ -474,7 +474,7 @@ function draw(dt){
  particles(dt);drawRibbons()
  const n=title?1:seats
  if(views!==n){views=n;layout()}
- for(let p of cars)hud(p,huds[p.i])
+ for(let i=0;i<huds.length;i++)hud(cars[i],huds[i])
  liveBoard()
  for(let i=0;i<views;i++)moveCamera(cams[i],title?cars[hero]:cars[i],dt,title)
  mixSound(player)
