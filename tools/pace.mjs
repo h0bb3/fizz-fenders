@@ -29,7 +29,7 @@ function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const input=(p,action)=>!!held[action]
 const fleet=roster.map(()=>vehicles.map(()=>({rig:null})))
 for(let i=0;i<4;i++)cars.push({obj:{add:noop}})
-stockDrinks((s,x,item)=>drinks.push({s,x,item}))
+stockDrinks((s,x,item,rack,lane)=>drinks.push({s,x,item,rack,alt:drinkRacks[rack][2]?.[lane]}))
 reset()
 countdown=0
 let wall=0,edge=0,impacts=0,near=0,n=0,lead=0,passes=0,rank=4,drifts=0,steps=0,dishes=0,arm=0,tonic=0,slip=0,peakX=0

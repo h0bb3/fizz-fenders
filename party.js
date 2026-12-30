@@ -97,11 +97,11 @@ function dropPad(seat){
  $('peers').children[seat].classList.remove('present','ready')
 }
 function padGauges(){
- return cars.map(p=>[
+ return cars.slice(0,4).map(p=>[
    p.id,p.model,p.human?p.item:0,Math.floor(p.pressure*100),
    !p.human?4:state==='title'?0:state==='playing'?1:state==='won'||state==='over'?3:2,
    trial?0:rankOf(p),p.item===1?cars.filter(o=>inRange(p,o)&&!o.guard).length:0,
    zone,modeId,heat,seats,
-   shaker?(p.guard>=warning?3:p.pressure>=.38&&warning<=(p.pressure===1?1.3:.76)?2:1):canLink(p,.36)?p.drift===1?4:5:0
+   p.threat?(p.guard>=p.threat.left?3:p.pressure>=.38&&p.threat.left<=(p.pressure===1?1.3:.76)?2:1):canLink(p,.36)?p.drift===1?4:5:0
   ])
 }

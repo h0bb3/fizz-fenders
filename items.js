@@ -1,91 +1,328 @@
-// ID zero is an empty pocket. Use the same names on the host and phone.
+// The index is the pocket ID on the TV and on the controllers. Zero is empty.
 const items=[
  null,
- {name:'Cap Quake',color:0xff275a,use:capQuake},
- {name:'Straw Jets',color:0x00c5f9,use:strawJets}
+ {name:'Cap Quake',short:'Quake',color:0xff275a,use:capQuake,range:49,call:'QUAKE',tone:244},
+ {name:'Straw Jets',short:'Jets',color:0x00c5f9,use:strawJets,range:55,call:'JET SPRAY',tone:765},
+ {name:'Hic-Hop',short:'Hic!',color:0x95eb19,use:hicHop,range:71,call:'HICCUPS',tone:416},
+ {name:'Rewind Root',short:'Root',color:0xba60ff,use:rewindRoot,range:88,call:'REWIND',tone:545},
+ {name:'Bendy Straw',short:'Bendy',color:0xff8215,use:bendyStraw,range:92,call:'TETHER',tone:348},
+ {name:'Still Soda',short:'Still',color:0xffce35,use:stillSoda,range:Infinity,call:'FREEZE',tone:871},
+ {name:'Flip Top',short:'Shield',color:0x13d5b2,use:flipTop,range:0,call:'FLIP',tone:615}
 ]
-// Wide first rack, then pairs staggered with the triple racks. The middle of
-// the road stays open at the pairs so you have to choose a flavor.
+// Racks use the same lane offsets on every circuit. Lap two changes the menu.
 const drinkRacks=[
- [[-5.35,0,5.35],[2,1,2]],
- [[-2.8,2.8],[1,2]],
- [[-4.8,0,4.8],[2,1,2]],
- [[-2.8,2.8],[2,1]],
- [[-3.4,1.1,5.6],[1,2,1]],
- [[-2.8,2.8],[1,2]]
+ [[-5.35,0,5.35],[2,1,2],[5,3,4]],
+ [[-3.4,.4,4.2],[3,5,2],[4,2,6]],
+ [[-4.8,0,4.8],[5,4,3],[3,6,5]],
+ [[-3.8,0,3.8],[6,3,1],[1,4,2]],
+ [[-3.4,1.1,5.6],[4,2,5],[2,5,3]],
+ [[-3.8,0,3.8],[3,6,2],[5,1,4]]
 ]
 function stockDrinks(place){
- for(const [j,[xs,ids]] of drinkRacks.entries())xs.forEach((x,i)=>place(circuits[zone].drinks[j],x,ids[i]))
+ for(const [j,[xs,ids]] of drinkRacks.entries())xs.forEach((x,i)=>place(circuits[zone].drinks[j],x,ids[i],j,i))
+}
+function flavor(p,d){
+ const id=p.lap===2&&d.alt?d.alt:d.item
+ if(!items[id]?.short)return id
+ if(trial)return id===5?5:2
+ if(d.rack===0&&p.lap===1)return id
+ const rank=rankOf(p)
+ // The leader can hook the rail, get a defensive cap or aim at a jet gate.
+ if(rank===1)return id===5||id===2?id:7
+ if(rank<=Math.ceil(cars.length/2)){
+  if(id===6)return 5
+  if(id===4)return 3
+ }else if(rank===cars.length){
+  if(id===1)return 4
+  if(id===3&&d.rack===3)return 6
+ }
+ return id
 }
 
-function inRange(p,o){
- return !trial&&!o.finish&&o!==p&&abs(o.s-p.s)<=59&&o.spin<=.01
+let freezeReady=0,botReady=0
+const rewindFrames=35
+function resetDrinks(p){
+ Object.assign(p,{threat:null,safe:0,drag:0,stuck:0,hic:0,hiccups:0,passLock:0,passes:0,
+  rewind:0,historyHead:0,historySize:0,aim:null,straw:null,strawTime:0,strawPop:0,
+  itemWait:0,nextDrink:0,lastRack:null,highest:-Infinity,reflect:0,shot:0,hitBy:0,served:0})
+ p.history??=Array.from({length:rewindFrames},()=>({}))
+}
+function fizzGap(p,o){
+ const gap=o.s-p.s
+ return chase?mod(gap+lengthM/2,lengthM)-lengthM/2:gap
+}
+function inRange(p,o,id=p.item){
+ if(!id||trial||o===p||o.finish||o.spin||o.stuck||o.rewind||o.safe||o.threat)return false
+ const gap=fizzGap(p,o)
+ if(abs(gap)>items[id].range)return false
+ return id===1||id===3||id===6||gap>1
+}
+// Pick one rival. Prefer the carrier in Cap Chase and the car just ahead in a race.
+function drinkTarget(p,id=p.item){
+ if(!id||id===7||trial)return null
+ let who=null,best=Infinity
+ for(const o of cars){
+  if(!inRange(p,o,id))continue
+  const gap=fizzGap(p,o)
+  const score=abs(gap)+(gap<0?17:0)+(id===2?abs(p.x-o.x)*3:0)-(chase&&o===holder?64:0)
+  if(score<best){who=o;best=score}
+ }
+ return who
+}
+function controlled(p){return p.human&&!p.autopilot}
+function flashDrink(p,text,color,duration=.86){
+ burst(p,color,15)
+ if(controlled(p))alertHUD(p,text,duration)
+}
+function warn(p,o,id){
+ if(!o)return false
+ const duration=controlled(p)?(id===2?.8:id===1?.96:1.13):raceClass().windup
+ o.threat={from:p,id,left:duration,total:duration}
+ o.warned++
+ if(controlled(o)){
+  const freq=items[id].tone
+  sound(freq,.31,'sawtooth',freq*.45,.072)
+  sound(freq*1.6,.39,'sine',freq*1.92,.1)
+ }
+ return true
+}
+function blockDrink(o){
+ const hit=o.threat
+ if(!hit)return
+ o.threat=null;o.safe=1.35;o.blocked++;o.deflect=.5
+ const p=hit.from
+ if(p.straw===o){p.straw=null;p.strawTime=0}
+ if(o.reflect){
+  // A flip sends a harmless foam blast back, never a second full attack.
+  p.drag=max(p.drag,.41)
+  flashDrink(p,'SENT BACK!',ice)
+ }
+ flashDrink(o,o.reflect?'FLIPPED!':'POP BLOCK!',ice)
+ if(controlled(o))sound(886,.33,'sine',1354)
+ if(controlled(p)&&hit.id!==6)alertHUD(p,'BLOCKED!',.65)
+}
+function fizzFallback(p){
+ p.guard=max(p.guard,1.45)
+ popBoost(p,.57)
+ flashDrink(p,'FIZZ SHIELD!',ice)
 }
 function fire(p){
- if(!p.item)return
- items[p.item].use(p)
- p.item=0
+ if(!p.item||p.finish)return
+ const id=p.item
+ items[id].use(p)
+ // Even a drink whose target just crossed the line empties the pocket.
+ p.item=0;p.served++
 }
 function capQuake(p){
-  p.pulse=.94
-  let hits=0,countered=false
-  for(let o of cars){
-   if(!inRange(p,o))continue
-   if(o.guard>0){
-    o.blocked++;o.deflect=.5;burst(o,ice,23)
-    alertHUD(o,'POP BLOCK!',1);sound(886,.33,'sine',1354)
-    continue
-   }
-   if(chase)tag(p,o,true)
-   if(o===shaker){
-    shaker=null;warning=0;countered=true;p.blocked++;burst(o,gold,14)
-   }
-   hits++;o.spin=.68;o.v*=.53;o.vx=(o.x>p.x?1:-1)*10;o.boost=o.surf=o.jet=0;o.pressure=o.drift=0
-   burst(o,0xff3d79,24)
-   if(o.human&&!chase)alertHUD(o,'CAP HIT!',.76)
-  }
-  p.hitCount+=hits;popBoost(p,.57)
-  if(p===shaker){sound(172,.54,'sawtooth',31,.14);noise(.48,.27,970)}
-  if(p.human){alertHUD(p,countered?'COUNTER!':hits?(holder===p?'CAPPED!  ×':'QUAKE!  ×')+hits:'CAP QUAKE!',.86);noise(.63,.39,840);sound(270,.5,'sawtooth',31,.14);shake=.22}
-}
-function strawJets(p){
- p.jet=1.77;popBoost(p,1.77)
- if(p.human)alertHUD(p,'STRAW JETS!',1.25)
-}
-
-function collectDrink(p){
- if(p.human&&!p.item){
-  for(let d of drinks)if(!d.reset&&abs(mod(p.s,lengthM)-d.s)<1.9&&abs(p.x-d.x)<(d.s===37?2.16:1.88)){
-   p.item=d.item;d.reset=3;burst(p,d.item===1?punch:ice,22);sound(636,.34,'triangle',1480);break
-  }
- }
- // Rivals can take a blue jet when trailing. Each can remains available
- // for the human players, which keeps the back row in the game.
- if(!p.human&&!p.jet&&!p.boost&&player.s-p.s>12){
-  for(const d of drinks)if(!d.reset&&d.item===2&&abs(mod(p.s,lengthM)-d.s)<1.9&&abs(p.x-d.x)<2.13){
-    p.item=2;fire(p);break
-  }
- }
-}
-// One rival can wind up a Cap Quake per lap, from a real pickup.
-// A fresh drift boost protects you. Quaking the rival first cancels it.
-function rivalDrink(dt){
- if(chase||trial||laps<2||seats!==1)return
- if(shaker){
-  warning-=dt
-  if(shaker.spin||shaker.finish||player.finish||abs(shaker.s-player.s)>59){shaker=null;warning=0;return}
-  if(warning<=0){
-   if(inRange(shaker,player)){shaker.item=1;fire(shaker)}
-   shaker=null;warning=0
-  }
+ p.pulse=.94
+ if(controlled(p)){noise(.42,.27,840);sound(270,.5,'sawtooth',31,.14);shake=.12}
+ if(p.threat){
+  blockDrink(p);popBoost(p,.3)
+  alertHUD(p,'COUNTER!',.8)
   return
  }
- if(armedLap>=player.lap||mod(player.s,lengthM)<225||player.s>=finishLine-245||rankOf(player)>2)return
- for(let o of cars){
-  if(o.human||o.spin||o.finish||o.s>player.s+9||o.s<player.s-49)continue
-  if(!drinks.some(d=>d.item===1&&!d.reset&&abs(d.s-mod(o.s,lengthM))<1.6&&abs(o.x-d.x)<2.06))continue
-  shaker=o;player.warned++;armedLap=player.lap;warning=fuse
-  sound(563,.36,'sawtooth',206,.07)
+ const o=drinkTarget(p,1)
+ if(!warn(p,o,1))return fizzFallback(p)
+ flashDrink(p,'CAP QUAKE!',punch,.57)
+}
+function strawJets(p){
+ p.jet=.98
+ popBoost(p,.98)
+ const o=drinkTarget(p,2)
+ if(warn(p,o,2)){
+  p.shot=o.threat.total
+  flashDrink(p,'LINE UP!',ice,.68)
+ }else{
+  // With no rival to aim at, shoot a hoop down the road and thread it.
+  const s=p.s+36*raceClass().pace
+  p.aim={s,x:p.x>1?-2.8:p.x< -1?2.8:track(s).k<0?-3.2:3.2}
+  flashDrink(p,'THREAD IT!',ice,.62)
+ }
+}
+function hicHop(p){
+ if(!warn(p,drinkTarget(p,3),3))return fizzFallback(p)
+ flashDrink(p,'HIC-HOP!',items[3].color)
+}
+function rewindRoot(p){
+ if(!warn(p,drinkTarget(p,4),4))return fizzFallback(p)
+ flashDrink(p,'REWIND ROOT!',items[4].color)
+}
+function bendyStraw(p){
+ const o=drinkTarget(p,5)
+ p.straw=o
+ p.strawPop=.32
+ if(warn(p,o,5)){
+  p.strawTime=o.threat.total
+  flashDrink(p,'HOOKED!',items[5].color)
+ }else{
+  p.strawTime=.93
+  p.railSide=p.x<0?-1:1
+  popBoost(p,1.14);p.guard=max(p.guard,.8)
+  flashDrink(p,'RAIL SWING!',items[5].color)
+ }
+}
+function stillSoda(p){
+ if(time<freezeReady||trial)return fizzFallback(p)
+ let count=0
+ for(const o of cars)if(inRange(p,o,6)&&warn(p,o,6))count++
+ if(!count)return fizzFallback(p)
+ freezeReady=time+10
+ flashDrink(p,'HOLD THAT POSE!',gold)
+ sound(712,.35,'triangle',84,.13)
+}
+function flipTop(p){
+ p.guard=2.3;p.reflect=2.3
+ if(p.threat)blockDrink(p)
+ else flashDrink(p,'FLIP TOP!',ice)
+ popBoost(p,.32)
+}
+
+function strike(o){
+ const {id,from:p}=o.threat
+ if(o.guard>0)return blockDrink(o)
+ o.threat=null
+ const gap=fizzGap(p,o)
+ if(p.finish||o.finish||abs(gap)>items[id].range+12||id===2&&abs(o.x-p.x)>2.35||id===4&&gap<=0){
+  if(id===5){p.strawTime=0;p.straw=null}
+  flashDrink(o,'DODGED!',ice,.55)
+  if(controlled(p))alertHUD(p,'MISSED!',.54)
+  return
+ }
+ // No piled-up hits. The last part of the home straight softens control loss.
+ const near=!chase&&finishLine-o.s<72
+ o.hitBy++;o.safe=controlled(p)?2.4:3.6;p.hitCount++
+ let impact=''
+ if(id===1){
+  if(chase)tag(p,o,true)
+  o.spin=near?.2:.4;o.v*=near?.94:.8;o.vx=(o.x>p.x?1:-1)*5
+  o.pressure*=.52;o.drift=0;o.boost*=.55;o.jet*=.55
+  o.pulse=.68
+  impact='CAP POP!'
+ }else if(id===2){
+  o.drag=.42;p.jet=max(p.jet,.77);popBoost(p,.77)
+  impact='SPLASH!'
+ }else if(id===3){
+  o.hic=near?1.32:3.42;o.nextHic=o.hic;o.hiccups=0;o.passLock=.24
+  impact='HIC! BUMP TO PASS'
+ }else if(id===4){
+  o.rewind=min(o.historySize,near?10:rewindFrames)
+  o.contact=null
+  impact='BACK YOU GO!'
+ }else if(id===5){
+  p.strawTime=.96;p.strawPop=0;o.drag=.88
+  popBoost(p,1.02)
+  impact='PULLED!'
+ }else if(id===6){
+  o.stuck=near?.17:.49
+  impact='0 BPM'
+ }
+ if(id!==6&&controlled(p))alertHUD(p,items[id].short.toUpperCase()+' HIT!',.67)
+ flashDrink(o,impact,items[id].color,.68)
+ if(controlled(o)){
+  shake=.084
+  sound(id===4?110:357,.32,id===3?'triangle':'sine',id===4?1050:49)
+  if(id===1||id===2)noise(.24,.17,1010)
+ }
+}
+function passHiccup(a,b){
+ if(!a.hic||a.passLock||b.hic||b.guard||b.threat||b.stuck||b.rewind||b.finish)return
+ b.hic=min(3,a.hic+.56);b.nextHic=b.hic;b.hiccups=0;b.passLock=.62;b.safe=max(b.safe,b.hic)
+ a.hic=0;a.hiccups=0;a.passes++
+ flashDrink(a,'PASSED IT!',ice);flashDrink(b,'HIC! BUMP TO PASS',items[3].color)
+ sound(132,.18,'triangle',764,.13)
+}
+// Store only the section the bottle can wind back. Retrace the actual lane,
+// steering and height, skipping pickups, jump triggers and finish checks.
+function rememberLane(p){
+ const sample=p.history[p.historyHead]
+ sample.s=p.s;sample.x=p.x;sample.turn=p.turn;sample.air=p.air;sample.slide=p.slide
+ p.historyHead=(p.historyHead+1)%rewindFrames
+ p.historySize=min(rewindFrames,p.historySize+1)
+}
+function drinkStep(p,dt){
+ for(const key of ['safe','drag','passLock','reflect','shot','strawPop'])p[key]=max(0,p[key]-dt)
+ if(p.strawTime){
+  p.strawTime=max(0,p.strawTime-dt)
+  if(!p.strawTime)p.straw=null
+ }
+ if(p.stuck){
+  p.stuck=max(0,p.stuck-dt)
+  if(controlled(p)&&input(p,'fire')){
+   p.stuck=0
+   flashDrink(p,'UNSTOPPED!',gold,.56)
+  }
+  if(p.stuck)return true
+ }
+ if(p.rewind){
+  p.historyHead=mod(p.historyHead-1,rewindFrames)
+  const sample=p.history[p.historyHead]
+  p.s=sample.s;p.x=sample.x;p.turn=sample.turn;p.air=sample.air;p.slide=sample.slide
+  p.historySize--;p.rewind--;p.vx=0
+  if(!p.rewind){p.contact=null;p.hop=.22}
+  return true
+ }
+ rememberLane(p)
+ if(p.hic){
+  p.hic=max(0,p.hic-dt)
+  if(p.hic>0&&p.hic<=p.nextHic){
+   p.nextHic=p.hic-.94
+   p.hiccups++;p.hop=.22;p.v*=.89
+   if(controlled(p))sound(153+p.hiccups*45,.14,'triangle',735,.14)
+   burst(p,items[3].color,9)
+  }
+ }
+ if(p.threat){
+  const hit=p.threat
+  hit.left-=dt
+  if(hit.left<=.4&&hit.left+dt>.4&&controlled(p)&&!p.guard)sound(450,.13,'square',877,.044)
+  if(!controlled(p)&&hit.left<=.16&&hit.left+dt>.16&&p.pressure>=.38&&raceRandom()<.38+.21*raceClass().skill)p.guard=.61
+ }
+ return false
+}
+function checkAim(p,old){
+ if(!p.aim)return
+ if(old<p.aim.s&&p.s>=p.aim.s){
+  if(abs(p.x-p.aim.x)<2.33){
+   p.jet=max(p.jet,.82);popBoost(p,.82);flashDrink(p,'BULLSEYE!',ice)
+  }
+  p.aim=null
+ }else if(p.s>p.aim.s+1||!p.jet)p.aim=null
+}
+function collectDrink(p){
+ if(p.item||p.spin||p.stuck||p.rewind)return
+ const at=mod(p.s,lengthM)
+ for(const d of drinks){
+  if(abs(at-d.s)>1.9||abs(p.x-d.x)>(d.rack===0?2.16:1.92)||d.reset)continue
+  if(!controlled(p)){
+   // CPUs read the same racks. Keep a can available for human lines.
+   if(trial||time<p.nextDrink||p.lastRack===d)continue
+   p.lastRack=d;p.itemWait=.59+raceRandom()*.62
+   p.nextDrink=time+5.25-raceClass().skill*.8
+  }else{
+   d.reset=3
+   sound(636,.34,'triangle',1480)
+  }
+  p.item=flavor(p,d)
+  burst(p,items[p.item].color,16)
   break
+ }
+}
+function rivalDrink(dt){
+ for(const p of cars){
+  if(p.finish){p.threat=null;continue}
+  if(p.threat&&p.threat.left<=0)strike(p)
+ }
+ for(const p of cars){
+  if(controlled(p)||!p.item||p.finish||p.spin||p.stuck||p.rewind||p.autopilot&&trial)continue
+  p.itemWait-=dt
+  if(p.itemWait>0||p.s<190||time<botReady)continue
+  if(!chase&&p.s>finishLine-125)continue
+  const target=drinkTarget(p)
+  if(!target&&(p.item===3||p.item===4)&&p.itemWait> -2)continue
+  if(p.item===6&&freezeReady>time)p.item=5
+  if(p.item===7&&!p.threat&&p.itemWait> -2)continue
+  // Space out the field's attacks. Solo drivers get a clear warning first.
+  if(p.item===6&&rankOf(p)<3)p.item=5
+  fire(p);botReady=time+1.93-.29*raceClass().skill
  }
 }

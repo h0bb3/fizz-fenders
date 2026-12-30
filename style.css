@@ -186,3 +186,27 @@ h2{font-size:5vw;color:var(--sun)}
 #fizzClass i:last-child{height:1.08em}
 #fizzClass i.lit{background:var(--sun)}
 #go{vertical-align:middle}
+
+[data-field="pocket"]{padding-left:2.6em}
+[data-field="pocket"] img{position:absolute;height:2.78em;top:-.1em;left:-.39em;transform:skew(8deg) rotate(-8deg)}
+[data-field="pocket"].drink3{background:#42850c}
+[data-field="pocket"].drink4{background:#8034de}
+[data-field="pocket"].drink5{background:#d54a00}
+[data-field="pocket"].drink6{background:#985102}
+[data-field="pocket"].drink7{background:#007c72}
+[data-field="incoming"]{z-index:2;min-width:0;width:24%;font-size:min(1.82vw,3vh);line-height:1.04}
+[data-field="incoming"] label{margin-top:.18em;font-size:.67em}
+[data-field="incoming"] i{width:100%;left:0;transform-origin:left}
+.split [data-field="incoming"]{font-size:min(1.32vw,2.7vh);width:29%;padding-inline:.16em}
+.split [data-field="incoming"] label{font-size:.77em}
+.split [data-field="pocket"]{font-size:1.18vw}
+.split [data-field="range"]{font-size:1.02vw;top:calc(5% + 3.86vw)}
+[data-field="incoming"]:not([hidden])~[data-field="ticker"]{top:19%}
+[data-field="incoming"]:not([hidden])~[data-field="ticker"] span{display:none}
+[data-field="incoming"]:not([hidden])~[data-field="pop"]{top:29%;font-size:2.85vw}
+.overlay[data-effect="still"]::before,.overlay[data-effect="rewinding"]::before,.overlay[data-effect="dragged"]::before{content:"";position:absolute;inset:0;pointer-events:none}
+.overlay[data-effect="still"]::before{backdrop-filter:grayscale(1) sepia(.79);box-shadow:inset 0 0 7vw #210f0c;background:repeating-linear-gradient(90deg,transparent 0 7%,#ffc85526 7.07% 7.25%)}
+.overlay[data-effect="still"] [data-field="pop"]{font:normal 6vw Lilita;transform:translateX(-50%) rotate(-7deg);color:#fff3bd}
+.overlay[data-effect="rewinding"]::before{box-shadow:inset 0 0 8vw #8d32ff;background:repeating-linear-gradient(0deg,#7100ee2b 0 2px,transparent 2px 6px)}
+.overlay[data-effect="dragged"]::before{box-shadow:inset 0 0 5vw #05dafb}
+.overlay[data-effect="hic"] [data-field="incoming"]{background:#277517}

@@ -25,8 +25,7 @@ function sortedCars(){
 function rankOf(a){return 1+sortedCars().indexOf(a)}
 // Keep boost decisions independent of particle count and render cadence.
 // A fixed seed also repeats the field on a restart.
-let fieldSeed,shaker=null,warning=0,armedLap=0
-const fuse=2.24
+let fieldSeed
 function raceRandom(){
  fieldSeed=(Math.imul(fieldSeed,1664525)+1013904223)>>>0
  return fieldSeed/4294967296
@@ -34,7 +33,7 @@ function raceRandom(){
 // Keep only the final two seconds leading up to the first crossing.
 // Record poses, never a texture or an input stream. Nothing goes to disk.
 const tape={frames:[],next:0,stamp:0,winner:0}
-const poseKeys='s x v vx meters turn drift slide pressure air land hop bump kick boost jet pulse surf spin guard deflect braking'.split(' ')
+const poseKeys='s x v vx meters turn drift slide pressure air land hop bump kick boost jet pulse surf spin guard deflect braking hic stuck rewind strawTime strawPop shot drag'.split(' ')
 function recordRunIn(){
  if(tape.stamp||chase||!cars.some(p=>p.s>=finishLine-211))return
  const frame=tape.frames[tape.next]??=cars.map(()=>({}))
@@ -53,7 +52,7 @@ function reset(){
  cupReset()
  fieldSeed=FIXED_SEED?Number(launchParam('seed'))>>>0:(random()*4294967296)>>>0
  time=score=0;countdown=1.86;hero=finishTimer=shake=0;remoteFire.fill(false)
- shaker=null;warning=armedLap=0
+ freezeReady=botReady=0
  wakes.length=0
  for(let d of drinks)d.reset=0
  for(let i=0;i<4;i++){
@@ -63,6 +62,7 @@ function reset(){
    notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
    contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
+  resetDrinks(p)
   if(p.kart)p.obj.remove(p.kart.rig)
   p.kart=fleet[id][model];p.obj.add(p.kart.rig)
  }
@@ -142,9 +142,9 @@ function human(p,t,dt){
   if(!brake&&p.pressure>=.38){
    const full=p.pressure===1
    p.driftPops++
-   if(!chase&&!trial)p.guard=full?1.32:.78
+   if(!trial)p.guard=max(p.guard,full?1.32:.78)
    popBoost(p,full?1.32:.36+.39*p.pressure)
-   if(!p.pulse&&!p.jet)alertHUD(p,full?'MAX POP!':'POP!',.54)
+   if(!p.pulse&&!p.jet&&!p.threat)alertHUD(p,full?'MAX POP!':'POP!',.54)
   }
   p.pressure=p.drift=p.counter=0
  }
@@ -215,6 +215,15 @@ function cpu(p,t,dt){
   if(!p.air&&tow&&(hunter||cutter&&abs(p.x-tow.x)<5))target=tow.x
  }
  if(chase)target=chaseLine(p,target)
+ if(p.hic&&!p.passLock){
+  const rival=cars.find(o=>o!==p&&!o.finish&&!o.guard&&abs(p.s-o.s)<9)
+  if(rival)target=rival.x
+ }
+ if(p.aim)target=p.aim.x
+ if(p.shot){
+  const mark=cars.find(o=>o.threat?.from===p&&o.threat.id===2)
+  if(mark)target=mark.x
+ }
  const targetV=clamp((target-p.x)*2.1,-8.4,8.4)
  p.vx=ease(p.vx,targetV,dt*(5+skill))
  p.turn=ease(p.turn,clamp(targetV/11+t.k*19,-1,1),dt*8)
@@ -233,6 +242,7 @@ function cpu(p,t,dt){
  p.v+=clamp(top-p.v,-dt*15,dt*pace*(p.boost?55:19+p.i*1.7+skill*1.8))
 }
 function tickCar(p,dt){
+ if(drinkStep(p,dt))return
  for(let k of ['deflect','guard','kick','boost','surf','spin','wall','scrape','bump','hop','air','land','pulse','jet'])p[k]=max(0,p[k]-dt)
  const t=track(p.s)
  if(!p.spin){
@@ -249,22 +259,23 @@ function tickCar(p,dt){
   else hitWall(p)
  }
  const old=p.s
- p.s+=p.v*dt*clamp(1+t.k*p.x*.69,.90,1.12)
+ p.s+=p.v*dt*(p.drag?.84:1)*clamp(1+t.k*p.x*.69,.90,1.12)
  p.meters+=p.v*dt
  if((mod(old,lengthM)<diveIn&&mod(p.s,lengthM)>=diveIn)||(mod(old,lengthM)<diveOut&&mod(p.s,lengthM)>=diveOut)){
   burst(p,ice,35)
   if(p.human){noise(.49,.27,970);sound(191,.32,'sine',69,.11)}
  }
- if(mod(old,lengthM)<jumpS&&mod(p.s,lengthM)>=jumpS&&p.v>21){
+ if(p.s>p.highest&&mod(old,lengthM)<jumpS&&mod(p.s,lengthM)>=jumpS&&p.v>21){
   p.air=1.12;popBoost(p,.54)
   if(p.human){p.noticeTime=0;noise(.22,.14,3400)}
  }
- if(p.air&&mod(old,lengthM)<tabS&&mod(p.s,lengthM)>=tabS&&abs(p.x-tabLane(p))<=tabRadius){
+ if(p.s>p.highest&&p.air&&mod(old,lengthM)<tabS&&mod(p.s,lengthM)>=tabS&&abs(p.x-tabLane(p))<=tabRadius){
   p.tabs++;popBoost(p,1.46);burst(p,gold,32)
   if(p.human){alertHUD(p,'TAB POP!',.92);sound(859,.38,'triangle',1844);noise(.53,.19,2800)}
  }
  if(p.air&&p.air<=dt){p.land=.21;burst(p,ice,16);if(p.human){shake=.105;noise(.25,.2,410)}}
- collectDrink(p)
+ checkAim(p,old)
+ if(p.s>p.highest){collectDrink(p);p.highest=p.s}
  p.trail-=dt
  if((p.boost||chase&&p===holder&&p.v>8)&&p.trail<=0){
   wakes.push({gold:p===holder,s:p.s,x:p.x,life:1.72,seq:++p.seq,p});p.trail=.038
@@ -318,9 +329,10 @@ function raceStep(dt){
  recordRunIn()
  for(const p of cars)if(p.finish&&p.v)p.v=p.vx=p.drift=p.slide=p.pressure=p.boost=p.surf=p.jet=0
  for(let a of cars)for(let b of cars){
-  if(a.finish||b.finish||a.i>=b.i||a.bump||b.bump||a.spin||b.spin||abs(a.s-b.s)>2.78||abs(a.x-b.x)>2.36)continue
+  if(a.stuck||b.stuck||a.rewind||b.rewind||a.finish||b.finish||a.i>=b.i||a.bump||b.bump||a.spin||b.spin||abs(a.s-b.s)>2.78||abs(a.x-b.x)>2.36)continue
   let d=a.x>b.x?1:-1
   if(chase){tag(a,b);tag(b,a)}
+  if(a.hic)passHiccup(a,b);else if(b.hic)passHiccup(b,a)
   a.bump=b.bump=.33
   a.vx=d*a.vehicle.bump;b.vx=-d*b.vehicle.bump
   a.x+=d*.32;b.x-=d*.32

@@ -162,7 +162,7 @@ function poseDriver(k,p,dt,title,waving,poseTime,kick){
   k.wave.rotation.x=.1*sin(poseTime*9)
  }
  const blink=clamp(1-abs(mod(poseTime+p.id*.19,3.8)-2.87)*11)
- const squish=p.spin?.18*sin(PI*p.spin/.68):p.land?.14*sin(p.land/.21*PI):-.046*kick
+ const squish=p.spin?.18*sin(PI*p.spin/.4):p.land?.14*sin(p.land/.21*PI):-.046*kick
  k.eyes.scale.y=max(.095,1-blink*.96)
  k.head.scale.set(1+squish*.48,1-squish,1+squish*.48)
  k.leaf.rotation.z=.055*sin(poseTime*4.2+p.i)+.22*p.slide+.42*sin(poseTime*14)*p.bump

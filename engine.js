@@ -93,9 +93,22 @@ renderer?.domElement.addEventListener('contextmenu', event => event.preventDefau
 document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
 
 // Synthesized effects unlock on the first input.
+let effectsBus=null,quiet=false
+function hushFountain(hush){
+ if(!effectsBus||hush===quiet)return
+ quiet=hush
+ effectsBus.gain.setTargetAtTime(hush?0:1,_audio.currentTime,.009)
+}
 let _audio = null, _muted = saved.get('muted', false);
 function _unlockSound() {
-  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+  try {
+    if(!_audio){
+      _audio=new AudioContext()
+      effectsBus=_audio.createGain()
+      effectsBus.connect(_audio.destination)
+    }
+    _audio.resume()
+  } catch {}
 }
 function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
   if (_muted || _audio?.state !== 'running') return;
@@ -105,7 +118,7 @@ function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volum
   osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
   gain.gain.setValueAtTime(volume, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-  osc.connect(gain).connect(_audio.destination);
+  osc.connect(gain).connect(effectsBus);
   osc.start(t);
   osc.stop(t + seconds);
 }
@@ -121,7 +134,7 @@ function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
   filter.frequency.value = tone;
   gain.gain.setValueAtTime(volume, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.connect(filter).connect(gain).connect(effectsBus);
   source.start(t);
 }
 

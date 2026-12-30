@@ -144,25 +144,7 @@ function build(){
   cars.push({obj,aura,wave,guardBubble})
  }
  teamPhoto();buildPodium()
- stockDrinks((s,x,item)=>{
-   const c=items[item].color
-   const base=post(scene,s,x),g=group(base)
-   shadow(base,0,.064,0,2.4,1.8)
-   cyl(g,shiny(c),0,0,0,.58,1.42)
-   for(let d of [-1,1])ring(g,light(vanilla),0,d*.688,0,.525,.079).rotation.x=PI/2
-   for(let d of [-1,1]){
-    let logo=group(g);logo.rotation.y=d===1?0:PI
-    if(item===1){
-     ring(logo,light(vanilla),0,0,.573,.31,.053,16)
-     orb(logo,light(gold),0,0,.579,.142)
-    }else{
-     for(let q of [-1,1])for(let n=0;n<2;n++)box(logo,light(vanilla),q*.154,.19-n*.37,.56,.14,.475,.07).rotation.z=q*.84
-    }
-   }
-   if(item===2)pipe(g,vanilla,[[0,.61,0],[0,1,0],[.45,1.21,0]],.085,6)
-   bake(g)
-   drinks.push({s,x,base,g,item})
- })
+ buildFountain()
  fxMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial(),480)
  wakesMesh=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial(),650)
  for(let m of [fxMesh,wakesMesh]){scene.add(m);m.frustumCulled=false;m.count=0}
@@ -219,8 +201,8 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  p.obj.position.copy(a.p)
  p.obj.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(a.r,normal,along.negate()))
  const airborne=sin(p.air/1.12*PI)
- k.rig.position.y=.02+airborne*4.65+.24*sin(p.hop/.22*PI)+.9*sin(p.spin/.68*PI)
- k.rig.rotation.y=-p.turn*.198-p.slide*.42+p.spin/.68*TAU
+ k.rig.position.y=.02+airborne*4.65+.24*sin(p.hop/.22*PI)+.9*sin(p.spin/.4*PI)
+ k.rig.rotation.y=-p.turn*.198-p.slide*.42+p.spin/.4*TAU
  const kick=sin(p.kick/.33*PI)
  k.rig.rotation.x=airborne*.16+kick*.063
  k.rig.rotation.z=-p.turn*airborne*.19
@@ -247,7 +229,7 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  }
  p.aura.visible=p.jet>0;p.aura.rotation.copy(k.rig.rotation);p.aura.position.y=k.rig.position.y
  const shield=p.guardBubble
- shield.visible=!title&&!!(p.deflect||p.guard&&(shaker||seats>1))
+ shield.visible=!title&&!!(p.deflect||p.guard&&(p.threat||seats>1||p.reflect||p.strawTime))
  if(shield.visible){
   shield.position.y=k.rig.position.y+1.58
   const spread=p.deflect?(.5-p.deflect)*2.8:0
@@ -261,6 +243,7 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
   p.wave.material.uniforms.radius.value=radius
  }
  p.wave.position.y=.72
+ drawDrink(p,title||film,poseTime)
  if((p.drift||p.jet||p.scrape)&&dt&&p.v>0){
   const pos=track(p.s-1,p.x+(p.scrape?p.side:Math.sign(sin(poseTime*89)))+.54*p.slide,p.jet?2:.39)
   for(let j=0;j<4;j++)pool.push({c:p.jet?(j%2?ice:vanilla):p.pressure===1||p.scrape?gold:p.pressure>=.38?ice:vanilla,t:.18+random()*.17,p:pos.p.clone(),v:V(random()*5-2,random()*4,random()*5-2).addScaledVector(pos.f,14)})
@@ -333,7 +316,7 @@ function wind(p,$){
  if(canvas.width!==720||canvas.height!==450){canvas.width=720;canvas.height=450}
  const w=canvas.width,h=canvas.height
  c.clearRect(0,0,w,h)
- const intensity=clamp((p.v-35)/34)
+ const intensity=p.stuck?0:clamp((p.v-35)/34)
  const water=clamp((-p.obj.position.y-2)/6)
  if(water>0){
   c.save()
@@ -403,26 +386,8 @@ function hud(p,$){
  $('hud').hidden=!playing
  if(!playing)return
  const rank=rankOf(p)
- const inc=$('incoming')
- let cue=''
- inc.hidden=!shaker
- if(shaker){
-  const safe=p.guard>=warning
-  inc.classList.toggle('safe',safe)
-  const ready=p.pressure>=.38
-  if(ready)cue=warning<=(p.pressure===1?1.3:.76)?'RELEASE NOW!':'HOLD DRIFT'
-  inc.children[0].textContent=safe?'BLOCK READY':p.item===1?(phones[p.i]?'TAP DRINK':gamepads[p.i]?'B TO COUNTER':'X TO COUNTER'):cue||'DRIFT + POP'
-  inc.children[1].style.width=(warning/fuse*100)+'%'
-  inc.children[2].textContent=roster[shaker.id].name.toUpperCase()+' · QUAKE IN '+(Math.ceil(10*warning)/10).toFixed(1)+'s'
- }
+ const cue=drinkHUD(p,$)
  $('mirror').hidden=!lookingBack(p)
- // The same predicate drives the pink drink and the preview. No mystery misses.
- const nearby=p.item===1&&!trial?cars.filter(o=>inRange(p,o)&&!o.guard):[]
- const reach=$('range'),ids=nearby.map(o=>o.id).join('-')+(p.item===1&&!trial?'!':'')
- if(reach.dataset.ids!==ids){
-  reach.dataset.ids=ids
-  reach.innerHTML=!ids?'':nearby.length?'IN RANGE '+nearby.map(o=>portraits[o.id]).join(''):'BOOST ONLY'
- }
  if(!chase)setText($('score'),views>1?'P'+(p.i+1)+' · '+roster[p.id].name:formatScore(time))
  if(!trial)markup($('place'),rank+'<small>'+['','ST','ND','RD','TH'][rank]+'</small>')
  $('heatName').hidden=!cup||time>1.3
@@ -431,12 +396,10 @@ function hud(p,$){
  if(trial){
   markup($('place'),bottle?'<small>'+((p.s-ghostS)>=0?'+':'')+Math.round(p.s-ghostS)+' M</small>':'')
  }
- markup($('speed'),Math.round(p.v*3.6)+' <small>KM/H</small>')
- if($('pocket').className!=='drink'+p.item)$('pocket').className='drink'+p.item
- markup($('pocket'),p.item?'<b>'+(phones[p.i]?'TAP':gamepads[p.i]?'B':['X','E','O','↵'][p.i])+'</b> '+items[p.item].name.toUpperCase():'')
+ markup($('speed'),Math.round((p.stuck?0:p.v)*3.6)+' <small>KM/H</small>')
  setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):p.noticeTime>0?p.notice:!p.v&&time>1?(phones[p.i]?'TAP GAS':gamepads[p.i]?'A GAS':['↑ GAS','W GAS','I GAS','8 GAS'][p.i]):finishTimer>0?Math.ceil(finishTimer)+' s':'')
  driftGauge(p,$('charge'),cue)
- $('mirror').classList.toggle('under',chase||!!shaker)
+ $('mirror').classList.toggle('under',chase||!!p.threat)
  chaseHUD(p,$)
  modes[modeId].hud?.(p,$)
  wind(p,$);mapHUD($,p)
@@ -453,10 +416,7 @@ function renderRace(){
    o.obj.visible=racing?(p===o||(!trial&&!o.finish&&(viewDir*delta>=-3.6||abs(o.x-p.x)>3.65)&&abs(delta)<175)):o.i===hero
    if(o.obj.visible)o.kart.detail(racing&&p!==o&&abs(delta)>(views>=3?0:views===2?6:16))
   }
-  for(let d of drinks){
-   const delta=mod(d.s-p.s+lengthM/2,lengthM)-lengthM/2
-   d.base.visible=!d.reset&&viewDir*delta>-2.55&&viewDir*delta<195
-  }
+  showDrinks(p,racing,viewDir)
   const ahead=tabS-mod(p.s,lengthM)
   for(const [j,g] of tabs.entries()){
    g.visible=racing&&j===p.lap-1&&ahead>-.6&&ahead<172
@@ -494,7 +454,7 @@ function liveBoard(){
   if(row.style.order!==String(rank+1))row.style.order=rank+1
   setText(row.firstChild,String(rank+1))
   const badge=chase?holder===p?'CARRIER':p.takes+(p.takes===1?' grab':' grabs'):
-   p.finish?'FINISHED':p.item===1?'QUAKE':p.item===2?'JETS':p.boost?'BOOST':''
+   p.finish?'FINISHED':p.item?items[p.item].short.toUpperCase():p.boost?'BOOST':''
   setText(status,badge)
   if(status.dataset.badge!==badge)status.dataset.badge=badge
   setText(row.lastChild,chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish):Math.ceil(finishLine-p.s)+' m left')
@@ -518,6 +478,7 @@ function draw(dt){
  liveBoard()
  for(let i=0;i<views;i++)moveCamera(cams[i],title?cars[hero]:cars[i],dt,title)
  mixSound(player)
+ hushFountain(state==='playing'&&cars.some(p=>p.human&&p.stuck))
 }
 // Motor, intake noise and the whistle from the pressure valve. No audio files.
 let motor
@@ -529,11 +490,11 @@ function mixSound(p){
   rev.type='sawtooth';bass.type='triangle';valve.type='sine'
   volume.gain.value=wind.gain.value=squeal.gain.value=0
   filter.type='lowpass';filter.frequency.value=310
-  rev.connect(filter);bass.connect(filter);filter.connect(volume).connect(a.destination)
-  valve.connect(squeal).connect(a.destination)
+  rev.connect(filter);bass.connect(filter);filter.connect(volume).connect(effectsBus)
+  valve.connect(squeal).connect(effectsBus)
   const buf=a.createBuffer(1,a.sampleRate*2,a.sampleRate),arr=buf.getChannelData(0),src=a.createBufferSource(),hiss=a.createBiquadFilter()
   for(let i=0;i<arr.length;i++)arr[i]=Math.random()*2-1
-  src.buffer=buf;src.loop=true;hiss.type='bandpass';hiss.frequency.value=1150;src.connect(hiss).connect(wind).connect(a.destination)
+  src.buffer=buf;src.loop=true;hiss.type='bandpass';hiss.frequency.value=1150;src.connect(hiss).connect(wind).connect(effectsBus)
   rev.start();bass.start();valve.start();src.start()
   motor={rev,bass,volume,wind,valve,squeal,filter,hiss}
  }
