@@ -103,11 +103,11 @@ function playback(showGhost){
  ghost.position.copy(pos.p);ghost.quaternion.copy(pos.q);ghost.visible=true
  const {pilot,wings,jets}=ghost.userData.car
  for(const {wing} of wings){
-  wing.visible=air>0;wing.scale.x=max(.001,clamp(sin(air/1.12*PI)*2.7))
+  wing.visible=air>0;wing.scale.x=max(.001,clamp(glideLift(air)*2.7))
  }
  for(const o of jets)o.visible=boost>0
  poseGhost(pilot,clamp(time-ghostTime,0,.1),{turn,slide,air,boost,v:(a[0]-(frames[Math.floor(k)-1]??a)[0])*15});ghostTime=time
- ghost.children[0].rotation.z=-turn*.19*sin(air/1.12*PI)
+ ghost.children[0].rotation.z=-turn*.19*glideLift(air)
  ghost.children[0].rotation.y=-turn*.198-slide*.42
- ghost.children[0].position.y=.02+sin(air/1.12*PI)*4.65
+ ghost.children[0].position.y=.02+glideLift(air)*4.65
 }

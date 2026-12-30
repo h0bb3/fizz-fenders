@@ -147,7 +147,7 @@ function publishPhones(){
    place:rank?rank+(['ST','ND','RD'][rank-1]||'TH'):'Trial',captain:leader+1}
   if(phase==='title')Object.assign(race,{
    ready:entry.ready,readyCount,players:players.length,canStart:readyToRace(),
-   kart:vehicles[model].name,track:cup?'All '+circuits.length:circuits[zone].name,
+   kart:vehicles[model].name,track:cup?'All '+cupIds.length:circuits[zone].name,
    mode:modes[modeId].name,cup,speed:typeof raceClass==='function'?raceClass().name:null
   })
   if(phase==='playing')Object.assign(race,{
@@ -157,7 +157,7 @@ function publishPhones(){
    cue:['','Hold drift','Pop now!','Guard up','← Link','Link →'][cue]
   })
   if(phase==='results')Object.assign(race,{
-   film:!!tape.stamp,next:cup?heat<circuits.length-1?'Next heat':'New cup':'Again!'
+   film:!!tape.stamp,next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'
   })
   const hit=p.spin>0||p.bump>0||p.wall>0||p.hitCount>entry.hits
   entry.hits=p.hitCount

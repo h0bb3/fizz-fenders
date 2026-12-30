@@ -128,8 +128,8 @@ function makeStraw(){
   const o=p.straw,span=o?fizzGap(p,o):27
   const reach=1-clamp(p.strawPop/.32)**2
   const toX=o?o.x:p.railSide*9.24
-  const startHeight=2.76+sin(p.air/1.12*PI)*4.65
-  const endHeight=o?2.45+sin(o.air/1.12*PI)*4.65:1.04
+  const startHeight=2.76+glideLift(p.air)*4.65
+  const endHeight=o?2.45+glideLift(o.air)*4.65:1.04
   for(let i=0;i<=count;i++){
    const k=i/count*reach,bow=sin(k*PI)
    const sample=track(p.s+k*span,mix(p.x+(toX>p.x?1:-1)*.86,toX,k)+sin(k*12-t*16)*bow*.67,

@@ -10,7 +10,7 @@ browser 'assert=!$("grain").hidden&&$("reel").hidden' Enter:.1 'assert=reel.act=
  :2.4 'assert=reel.act==="open"&&countdown<1.86' :.7 'assert=!reel.act&&$("reel").hidden' ArrowUp:3 'assert=player.v>25' \
  KeyR:.1 'assert=!reel.act&&time===0&&countdown>1.5' ArrowUp:4 Escape:.1 'assert=state==="paused"&&!$("grain").hidden' \
  KeyQ:.1 'assert=state==="title"' KeyP:.1 Enter:.1 KeyM:.1 'assert=state==="playing"&&reel.act==="open"' \
- '=show("over");true' :.1 Enter:1.1 'assert=reel.act==="card"&&heat===1&&cardLine()==="HEAT 2 OF "+circuits.length' \
+ '=show("over");true' :.1 Enter:1.1 'assert=reel.act==="card"&&heat===1&&cardLine()==="HEAT 2 OF "+cupIds.length' \
  '=show("paused");true' :.1 'assert=state==="paused"&&reel.act==="open"' Escape:.1 ArrowUp:3 'assert=player.v>20' \
  Escape:.1 KeyR:.1 'assert=state==="playing"&&heat===1&&!reel.act'
 # A rematch gets the iris without the card, and a second start during it only hurries it on.
@@ -29,7 +29,7 @@ browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :1.5 \
  'assert=state==="over"&&raised&&playing.map(a=>a.line.act).join()==="bow,clap,wave,wait,wait,sulk"&&playing[0].drawing===actors.get(cars[2].id)' \
  'assert=!stage.visible&&podiumFace()[0]>innerWidth/2' .work/podium KeyC:.6 'assert=!$("review").hidden' :.1 Slash:.1 'assert=state==="help"&&raised' \
  :.1 KeyC:.1 :.1 Enter:.1 :.1 Enter:.1 ArrowUp:2 'assert=state==="playing"&&!raised' "=$line" :1.5 'assert=raised&&podiums.size===1&&actors.size===6'
-browser KeyP:.1 Enter:.1 KeyM:.1 '=heat=circuits.length-1;switchCircuit(heat);true' ArrowUp:2 "=$line" :1.5 \
+browser KeyP:.1 Enter:.1 KeyM:.1 '=heat=cupIds.length-1;switchCircuit(cupIds[heat]);true' ArrowUp:2 "=$line" :1.5 \
  'assert=playing[0].line.act==="lift"&&prize.visible&&prize.scale.x===.91' .work/champion
 HASH='#seed=5&podium=0' browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :1.5 'assert=state==="over"&&!raised&&cars[hero].obj.visible'
 # The drivers act the drinks, victim and culprit, by the same rules that hit them. Hold a hiccup,

@@ -25,7 +25,7 @@ browser '=window.buttons=[];Object.defineProperty(navigator,"getGamepads",{value
  Enter:.1 ArrowUp:4 'assert=cars[0].v>25&&cars[1].v>25&&!cars[2].human'
 # The gold wake can change hands, but the normal race record belongs
 # only to a two-lap solo win.
-browser KeyG:.1 Enter:.1 ArrowUp:4 ArrowUp+ArrowRight+Space:1.55 \
+browser KeyG:.1 'assert=firstArena<0||zone===firstArena' '=selected=cupIds[0];reset();true' Enter:.1 ArrowUp:4 ArrowUp+ArrowRight+Space:1.55 \
  'assert=chase&&!!holder&&holder!==player&&player.item===1' '=lock=2;true' ArrowUp+KeyX:.3 'assert=holder.threat?.id===1' ArrowUp:.82 \
  'assert=holder===player&&player.kept>0&&player.takes===1' ArrowUp:43 \
  'assert=["over","won"].includes(state)&&time>=44.99&&time<45.01&&best===null' \
@@ -33,14 +33,14 @@ browser KeyG:.1 Enter:.1 ArrowUp:4 ArrowUp+ArrowRight+Space:1.55 \
  Enter:.1 'assert=chase&&!holder&&player.kept===0' \
  Escape:.1 KeyQ:.1 KeyG:.1 'assert=state==="title"&&!chase&&!trial'
 # A full cup, retrying the second sprint and starting over with a clean ledger.
-count=$(node -p "require('node:vm').runInNewContext(require('node:fs').readFileSync('tracks.js','utf8')+';circuits.length')")
+count=$(node -p "require('node:vm').runInNewContext(require('node:fs').readFileSync('tracks.js','utf8')+';circuits.filter(c=>!c.arena).length')")
 extra=()
 for ((i=3;i<count;i++)); do
- extra+=(Enter:.1 ArrowUp:45 "assert=zone===$i&&heat===$i&&totals.reduce((a,b)=>a+b)===$((28*(i+1)))&&state!=='playing'")
+ extra+=(Enter:.1 ArrowUp:45 "assert=zone===cupIds[$i]&&heat===$i&&totals.reduce((a,b)=>a+b)===$((28*(i+1)))&&state!=='playing'")
 done
 browser KeyP:.1 Enter:.1 ArrowUp:31 'assert=cup&&heat===0&&laps===1&&totals.reduce((a,b)=>a+b)===28' \
- Enter:.1 ArrowUp:4 'assert=zone===1&&player.item===1' KeyR:.12 'assert=heat===1&&totals.reduce((a,b)=>a+b)===28' \
- ArrowUp:32 Enter:.1 ArrowUp:31 'assert=zone===2&&totals.reduce((a,b)=>a+b)===84&&state!=="playing"&&best===null' \
+ Enter:.1 ArrowUp:4 'assert=zone===cupIds[1]&&player.item===1' KeyR:.12 'assert=heat===1&&totals.reduce((a,b)=>a+b)===28' \
+ ArrowUp:32 Enter:.1 ArrowUp:31 'assert=zone===cupIds[2]&&totals.reduce((a,b)=>a+b)===84&&state!=="playing"&&best===null' \
  "${extra[@]}" Enter:.1 'assert=cup&&zone===0&&totals.every(n=>n===0)' Escape:.1 KeyQ:.1 KeyP:.1 'assert=!cup&&laps===2'
 # Keep two distinct local records across a real reload. The test profile
 # is private to this process and removed after Chromium closes.

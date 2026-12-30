@@ -1,4 +1,4 @@
-let tabS=jumpS+35
+let tabS=jumpS+tabOffset()
 const tabRadius=3.35
 const tabLane=p=>circuits[zone].tabSide*(p.lap===1?3.5:-3.5)
 let laps=2,finishLine=laps*lengthM
@@ -60,7 +60,7 @@ function reset(){
   const p=cars[i]
   Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7,-13,-15][i]:i<4?-9:-15,x:seats===1?[0,-4,1,5.2,-4.75,4.7][i]:[-2.08,2.08,-6.27,6.27,-3.9,3.9][i],
    notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
-   contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
+   strips:[],contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
   resetDrinks(p)
   if(p.kart)p.obj.remove(p.kart.rig)
@@ -72,7 +72,7 @@ function reset(){
 }
 function screenInput(code){
  if(state!=='title')return code==='Space'
- if(code==='Tab'&&!cup){selected=(selected+1)%circuits.length;reset();sound(473,.12,'triangle',721);return true}
+ if(code==='Tab'&&!cup){nextCourse();reset();sound(473,.12,'triangle',721);return true}
  const id=modes.findIndex(m=>m.key===code)
  if(id>0){selectMode(modeId===id?0:id);return true}
  if(code==='KeyZ'){
@@ -163,7 +163,7 @@ function human(p,t,dt){
  const effort=p.drift?p.turn*4.68+p.drift*2.35:p.turn*turnRate
  // The foil wings bite the air even when drift is still held. Ease the
  // outside load, let the driver aim, then bring tire grip back at touchdown.
- const flying=clamp(min(p.air,1.12-p.air)*7)
+ const flying=clamp(min(p.air,glideSeconds()-p.air)*7)
  const outward=abs(p.x)>6.35&&p.x*(effort-push)>0
  const cushion=outward?mix(1,.41,clamp((abs(p.x)-6.35)/1.65)):1
  let lateral=mix(effort-push,p.turn*11-push*.24,flying)*clamp(p.v/15)*cushion
@@ -246,6 +246,18 @@ function cpu(p,t,dt){
  if(chase)top=chaseSpeed(p,top)
  p.v+=clamp(top-p.v,-dt*15,dt*pace*(p.boost?55:19+(p.i%4)*1.7+skill*1.8))
 }
+// Each strip belongs to an absolute lap, so rewind cannot pay it twice.
+function boostStrips(p){
+ const strips=circuits[zone].boost
+ if(!strips||p.s<0||p.air||p.spin||p.s<=p.highest)return
+ const lap=Math.floor(p.s/lengthM),at=p.s-lap*lengthM
+ for(let i=0;i<strips.length;i++){
+  const [from,to]=strips[i]
+  if(at<from||at>=to||p.strips[i]===lap)continue
+  p.strips[i]=lap
+  popBoost(p,.4)
+ }
+}
 function tickCar(p,dt){
  if(drinkStep(p,dt))return
  for(let k of ['deflect','guard','kick','boost','surf','spin','wall','scrape','bump','hop','air','land','pulse','jet'])p[k]=max(0,p[k]-dt)
@@ -276,18 +288,19 @@ function tickCar(p,dt){
   if(p.human){noise(.49,.27,970);sound(191,.32,'sine',69,.11)}
  }
  if(p.s>p.highest&&mod(old,lengthM)<jumpS&&mod(p.s,lengthM)>=jumpS&&(gap||p.v>21)){
-  p.air=1.12;popBoost(p,.54)
+  p.air=glideSeconds();popBoost(p,.54)
   if(p.human){p.noticeTime=0;noise(.22,.14,3400)}
  }
  if(gap){
   const progress=(mod(p.s,lengthM)-jumpS)/(gap[1]+6)
-  if(progress>=0&&progress<1)p.air=max(p.air,1.12*(1-progress))
+  if(progress>=0&&progress<1)p.air=max(p.air,glideSeconds()*(1-progress))
  }
  if(p.s>p.highest&&p.air&&mod(old,lengthM)<tabS&&mod(p.s,lengthM)>=tabS&&abs(p.x-tabLane(p))<=tabRadius){
   p.tabs++;popBoost(p,1.46);burst(p,gold,32)
   if(p.human){alertHUD(p,'TAB POP!',.92);sound(859,.38,'triangle',1844);noise(.53,.19,2800)}
  }
  if(p.air&&p.air<=dt){p.land=.21;burst(p,ice,16);if(p.human){shake=.105;noise(.25,.2,410)}}
+ boostStrips(p)
  checkAim(p,old)
  if(p.s>p.highest){collectDrink(p);p.highest=p.s}
  p.trail-=dt

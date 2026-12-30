@@ -109,7 +109,7 @@ function closeUp(id){
  return closeUps[id]=canvas
 }
 function cardLine(){
- if(cup)return 'HEAT '+(heat+1)+' OF '+circuits.length
+ if(cup)return 'HEAT '+(heat+1)+' OF '+cupIds.length
  if(trial)return 'A CAPER AGAINST THE CLOCK'
  if(chase)return 'A CAPER IN '+chaseLength+' SECONDS'
  if(seats>1)return 'A CAPER FOR '+['TWO','THREE','FOUR'][seats-2]+' FRUITS'

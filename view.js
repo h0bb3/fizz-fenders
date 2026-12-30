@@ -157,7 +157,7 @@ function resetView(){
  $('pick').lastChild.onclick=()=>screenInput('KeyV')
 }
 function burst(p,c,n){
- const a=track(p.s,p.x,.5+sin(p.air/1.12*PI)*4.65)
+ const a=track(p.s,p.x,.5+glideLift(p.air)*4.65)
  for(let i=0;i<n;i++)pool.push({v:V(random()*13-6.5,random()*7,random()*10-5),p:a.p.clone(),t:.26+random()*.48,c:i%3?c:vanilla})
 }
 const dummy=new T.Object3D()
@@ -200,7 +200,7 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  const normal=a.r.clone().cross(along).normalize()
  p.obj.position.copy(a.p)
  p.obj.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(a.r,normal,along.negate()))
- const airborne=sin(p.air/1.12*PI)
+ const airborne=glideLift(p.air)
  k.rig.position.y=.02+airborne*4.65+.24*sin(p.hop/.22*PI)+.9*sin(p.spin/.4*PI)
  k.rig.rotation.y=-p.turn*.198-p.slide*.42+p.spin/.4*TAU
  const kick=sin(p.kick/.33*PI)
@@ -250,12 +250,12 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  }
 }
 function moveCamera(cam,p,dt,title){
- const a=track(p.s,p.x),b=track(p.s+14,p.x*.8),height=sin(p.air/1.12*PI)*4
+ const a=track(p.s,p.x),b=track(p.s+14,p.x*.8),height=glideLift(p.air)*4
  if(title||state==='over'||state==='won'){
   const side=state==="title"?-.75+.061*sin(clock*.56):-.57+.25*sin(clock*1.4)
   cam.position.copy(a.p).addScaledVector(a.r,sin(side)*8.86).addScaledVector(a.f,cos(side)*8.86).addScaledVector(a.u,3.37+.222*sin(clock*.7))
   cam.up.copy(a.u);cam.lookAt(a.p.clone().addScaledVector(a.u,1.44))
-  const final=cup&&heat===circuits.length-1&&state!=='title'
+  const final=cup&&heat===cupIds.length-1&&state!=='title'
   cam.fov=(state==='title'?37:43)*clamp((final?1.64:1.46)/Math.max(.5,innerWidth/innerHeight),1,1.66)
   cam.setViewOffset(innerWidth,innerHeight,-innerWidth*(final?.244:.204),-innerHeight*(-.061),innerWidth,innerHeight)
  }else{
@@ -396,8 +396,8 @@ function hud(p,$){
  if(!chase)setText($('score'),views>1?'P'+(p.i+1)+' · '+roster[p.id].name:formatScore(time))
  if(!trial)markup($('place'),rank+'<small>'+ordinal(rank).slice(1)+'</small>')
  $('heatName').hidden=!cup||time>1.3
- if(!$('heatName').hidden)setText($('heatName'),circuits[heat].name.toUpperCase())
- if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+circuits.length:trial?'TIME TRIAL':'LAP '+p.lap+' / '+laps)
+ if(!$('heatName').hidden)setText($('heatName'),circuits[zone].name.toUpperCase())
+ if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+cupIds.length:trial?'TIME TRIAL':'LAP '+p.lap+' / '+laps)
  if(trial){
   markup($('place'),bottle?'<small>'+((p.s-ghostS)>=0?'+':'')+Math.round(p.s-ghostS)+' M</small>':'')
  }
@@ -418,7 +418,11 @@ function renderRace(){
   const viewDir=lookingBack(p)?-1:1
   for(let o of cars){
    const delta=mod(o.s-p.s+lengthM/2,lengthM)-lengthM/2
-   o.obj.visible=racing?(p===o||(!trial&&!o.finish&&(viewDir*delta>=-3.6||abs(o.x-p.x)>3.65)&&abs(delta)<175)):o.i===hero
+   // Overpasses put distant parts of the road inside the same camera.
+   const along=abs(delta)<175
+   const nearby=along?viewDir*delta>=-3.6||abs(o.x-p.x)>3.65:
+    o.obj.position.distanceToSquared(p.obj.position)<200*200
+   o.obj.visible=racing?(p===o||!trial&&!o.finish&&nearby):o.i===hero
    if(o.obj.visible){
     const opponent=racing&&p!==o,distance=abs(delta)
     // A quarter-screen driver is around 100px tall. Keep the ink shaders

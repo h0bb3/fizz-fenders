@@ -23,7 +23,7 @@ function castPodium(){
  stage??=group(scene)
  for(const a of playing)a.group.removeFromParent()
  playing.length=0
- const final=cup&&heat===circuits.length-1
+ const final=cup&&heat===cupIds.length-1
  const order=trial?[player]:sortedCars()
  if(final)order.sort((a,b)=>totals[b.i]-totals[a.i])
  const last=order.length-1,alone=!last,beaten=alone&&state!=='won'

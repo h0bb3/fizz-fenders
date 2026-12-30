@@ -132,7 +132,7 @@ function showCap(p,racing,back){
  if(!chase||!racing)return
  const s=holder?holder.s:capStart,delta=mod(s-p.s+lengthM/2,lengthM)-lengthM/2
  if(holder!==p&&((back?-1:1)*delta<-3||abs(delta)>174))return
- const height=holder?4.13+4.65*sin(holder.air/1.12*PI):3.1
+ const height=holder?4.13+4.65*glideLift(holder.air):3.1
  const a=track(s,holder?holder.x:0,height+sin(clock*6)*.17)
  crown.position.copy(a.p);crown.quaternion.copy(a.q)
  crown.rotateY((back?PI:0)+sin(clock*4)*.43)

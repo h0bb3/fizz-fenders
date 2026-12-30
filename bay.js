@@ -37,6 +37,9 @@ function plotCircuit(spec){
   diveOut:wet.length?Math.round(wet.at(-1)*lengthM/sampleCount):Infinity}
 }
 let zone=0
+const glideSeconds=()=>circuits[zone].glide??1.12
+const tabOffset=()=>circuits[zone].tab??35
+const glideLift=air=>sin(clamp(air/glideSeconds())*PI)
 let {frames,lengthM,jumpS,diveIn,diveOut}=plotCircuit(circuits[0])
 function track(s,x=0,y=0){
  const t=mod(s/lengthM,1)*sampleCount,i=Math.floor(t),a=frames[i],b=frames[(i+1)%sampleCount],l=t-i
@@ -514,7 +517,7 @@ function buildTab(){
    }
    for(let j=1;j<=9;j++){
     const t=j/10,y=.42+5.25*sin(t*PI*.5)
-    const b=track(jumpS+35*t,edge,y).p
+    const b=track(jumpS+tabOffset()*t,edge,y).p
     g.attach(pod(world,light(j%2?gold:vanilla),b.x,b.y,b.z,j%2?.24:.126))
    }
   }
