@@ -10,7 +10,7 @@ Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the se
 
 ## First race
 
-Press **Enter**, hold **↑** and steer right into the first bend. Hold **Space** as you turn, then let go when the gauge turns cyan. Wait for gold for a bigger pop. In an S-bend, keep holding drift and reverse your steering at the link prompt. Aim for the gold pull tab in the air.
+Press **Enter**, hold **↑** and steer right into the first bend. Hold **Space** and tap the steering key. Let the kart drift between taps. Release Space when the soda reaches the pink stage, or build pressure until the can swells and the gauge turns gold for a bigger pop. In an S-bend, keep holding drift and reverse your steering at the link prompt. Aim for the gold pull tab in the air.
 
 Watch for the sparkling trail behind a boosting kart and line up your wheels with it. Brush the rail and you can recover quickly. Lean on it and the friction builds.
 
@@ -43,7 +43,7 @@ Use **Tab** to change course. **Z** cycles through Easy Pop, Full Fizz and Geyse
 | Cap Chase | G | Keep the cap longest in 45 seconds. Bump the carrier, surf their gold trail or land a Quake to steal it. Each grab is safe for 0.85 s. Frozen or rewinding karts cannot grab or score. |
 | Time Trial | T | Beat your best lap and its ghost. Solo only. |
 
-Press a mode key again to return to Race. Press **Enter** to start, advance or race again. **Esc** pauses and resumes. **Q** returns to the garage from pause or results. **R** restarts the current race, **M** toggles sound, **−** and **+** change the volume and **/** opens tips in the garage or while paused. Hold the rear-view key after a race or cup heat to see the finish in slow motion.
+Press a mode key again to return to Race. Press **Enter** to start, advance or race again. **Esc** pauses and resumes. **Q** returns to the garage from pause or results. **R** restarts the current race, **M** toggles sound, **−** and **+** change the volume and **/** opens tips in the garage or while paused. The shared finish shot shows each player’s result. Hold the rear-view key after a race or cup heat to see the finish in slow motion.
 
 | Seat | Gas | Brake | Steer | Drift | Drink | Rear | Kart |
 | --- | --- | --- | --- | --- | --- | --- | --- |

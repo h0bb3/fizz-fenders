@@ -208,8 +208,12 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  k.rig.rotation.z=-p.turn*airborne*.19
  k.lamps.visible=!!(p.braking&&!title)
  k.tab.rotation.x=.45*p.pressure+1.27*kick
+ // Pressure bulges the painted tin around the driver. The wheels and
+ // pilot have independent mounts and keep their original silhouettes.
+ const bulge=p.pressure**2*(1+.11*sin(poseTime*30))
+ k.body.scale.set(1+.071*bulge,1+.065*bulge-.033*kick,1)
  k.dial.visible=!title&&p.pressure>.01
- k.dial.material.color.set(p.pressure===1?gold:p.pressure>.38?ice:vanilla)
+ k.dial.material.color.set(p.pressure===1?gold:p.pressure>=.38?punch:vanilla)
  k.dial.geometry.setDrawRange(0,48*Math.floor(56*p.pressure))
  printTires(p,dt)
  k.body.rotation.z=k.live.rotation.z=p.turn*.068
@@ -246,7 +250,7 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  drawDrink(p,title||film,poseTime)
  if((p.drift||p.jet||p.scrape)&&dt&&p.v>0){
   const pos=track(p.s-1,p.x+(p.scrape?p.side:Math.sign(sin(poseTime*89)))+.54*p.slide,p.jet?2:.39)
-  for(let j=0;j<4;j++)pool.push({c:p.jet?(j%2?ice:vanilla):p.pressure===1||p.scrape?gold:p.pressure>=.38?ice:vanilla,t:.18+random()*.17,p:pos.p.clone(),v:V(random()*5-2,random()*4,random()*5-2).addScaledVector(pos.f,14)})
+  for(let j=0;j<4;j++)pool.push({c:p.jet?(j%2?ice:vanilla):p.scrape?gold:vanilla,t:.18+random()*.17,p:pos.p.clone(),v:V(random()*5-2,random()*4,random()*5-2).addScaledVector(pos.f,14)})
  }
 }
 function moveCamera(cam,p,dt,title){
@@ -369,25 +373,27 @@ function driftGauge(p,el,cue){
  const first=!learned[p.i]&&p.s>=22&&p.s<158&&p.v>19&&!p.spin&&!lookingBack(p)
  if(!p.drift&&!first){markup(el,'');return}
  let message=cue
- if(!p.drift){
-  const turn=circuits[zone].firstTurn<0?'←':'→'
-  const steer=['←→','AD','JL','46'][p.i][+(turn==='→')]
-  message=phones[p.i]?'HOLD '+turn+' + DRIFT':gamepads[p.i]?'HOLD '+turn+' + X':'HOLD '+steer+' + '+['SPACE','SHIFT','U','NUM 0'][p.i]
- }else if(!message){
+ const right=(p.drift||circuits[zone].firstTurn)>0
+ const key=phones[p.i]?'DRIFT':gamepads[p.i]?'X':['SPACE','SHIFT','U','NUM 0'][p.i]
+ const tap=phones[p.i]||gamepads[p.i]?(right?'→':'←'):['←→','AD','JL','46'][p.i][+right]
+ const tip='HOLD '+key+' · TAP '+tap
+ if(!p.drift)message=tip
+ else if(!message){
   const bend=track(p.s+5).k
   const link=canLink(p,.36)
   if(link)message=p.drift===1?'← LINK OR RELEASE':'LINK OR RELEASE →'
-  else if(p.pressure===1)message='MAX! RELEASE'
-  else if(p.pressure>=.38)message='RELEASE TO POP'
+  else if(p.pressure===1)message='MAX FIZZ! RELEASE'
+  else if(p.pressure>=.38)message=learned[p.i]?'RELEASE TO POP':'HOLD FOR GOLD'
   else if(!p.air&&p.drift*bend<-.004)message=bend<0?'SWING LEFT ←':'SWING RIGHT →'
-  else message='SHAKE IT'
+  else message=learned[p.i]?'SHAKE IT':tip
  }
  markup(el,'<label></label><div><i></i></div>')
  setText(el.firstChild,message)
  const bar=el.lastChild.firstChild
- el.classList.toggle('teach',!p.drift||message.startsWith('SWING'))
+ el.classList.toggle('teach',message===tip||message.startsWith('SWING'))
  bar.style.width=p.pressure*100+'%'
- bar.style.background=p.pressure===1?'#ffcd21':'#35ffdf'
+ bar.style.backgroundColor=p.pressure===1?'#ffcd21':p.pressure>=.38?'#ff3460':'#ffb4a1'
+ bar.style.backgroundPositionY=(clock%1*2).toFixed(2)+'em'
 }
 function hud(p,$){
  const playing=state==='playing'&&p.i<views
