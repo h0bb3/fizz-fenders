@@ -24,7 +24,7 @@ function stockDrinks(place){
 function flavor(p,d,rank=rankOf(p)){
  const id=p.lap===2&&d.alt?d.alt:d.item
  if(!items[id]?.short)return id
- if(trial)return id===5?5:2
+ if(trial)return 0
  if(d.rack===0&&p.lap===1)return id
  // The leader can hook the rail, get a defensive cap or aim at a jet gate.
  if(rank===1)return id===5||id===2?id:7
@@ -212,7 +212,7 @@ function strike(o){
  if(p.finish||o.finish||abs(gap)>items[id].range+12||id===2&&abs(o.x-p.x)>2.35||id===4&&gap<=0){
   if(id===5){p.strawTime=0;p.straw=null}
   cue('miss',o,id)
-  flashDrink(o,'DODGED!',ice,.55)
+  flashDrink(o,items[id].call+' MISSED!',ice,.55)
   if(controlled(p))alertHUD(p,'MISSED!',.54)
   return
  }
@@ -243,11 +243,11 @@ function strike(o){
   impact='PULLED!'
  }else if(id===6){
   o.stuck=near?.17:.49
-  impact='0 BPM'
+  impact='FROZEN!'
  }
  drinkHit(o,id,p)
  if(id!==6&&controlled(p))alertHUD(p,items[id].short.toUpperCase()+' HIT!',.67)
- flashDrink(o,impact,items[id].color,.68)
+ flashDrink(o,impact,items[id].color,id===6?o.stuck:.68)
  if(controlled(o)){
   shake=.084
   sound(id===4?110:357,.32,id===3?'triangle':'sine',id===4?1050:49)
@@ -327,7 +327,7 @@ function checkAim(p,old){
  }else if(p.s>p.aim.s+1||!p.jet)p.aim=null
 }
 function collectDrink(p){
- if(p.item||p.spin||p.stuck||p.rewind)return
+ if(trial||p.item||p.spin||p.stuck||p.rewind)return
  const at=mod(p.s,lengthM)
  for(const d of drinks){
   if(abs(at-d.s)>1.9||abs(p.x-d.x)>(d.rack===0?2.16:1.92)||d.reset)continue

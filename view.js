@@ -200,6 +200,7 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  const normal=a.r.clone().cross(along).normalize()
  p.obj.position.copy(a.p)
  p.obj.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(a.r,normal,along.negate()))
+ k.still.value=+(!title&&p.stuck>0)
  const airborne=glideLift(p.air)
  k.rig.position.y=.02+airborne*4.65+.24*sin(p.hop/.22*PI)+.9*sin(p.spin/.4*PI)
  k.rig.rotation.y=-p.turn*.198-p.slide*.42+p.spin/.4*TAU

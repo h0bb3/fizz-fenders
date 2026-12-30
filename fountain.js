@@ -174,7 +174,7 @@ function showDrinks(p,racing,viewDir,cam){
  const rank=rankOf(p)
  for(const d of drinks){
   const delta=mod(d.s-p.s+lengthM/2,lengthM)-lengthM/2
-  d.base.visible=!d.reset&&viewDir*delta>-2.55&&viewDir*delta<176
+  d.base.visible=!trial&&!d.reset&&viewDir*delta>-2.55&&viewDir*delta<176
   if(!d.base.visible)continue
   const id=flavor(p,d,rank)
   // The flavor rendered in a viewport is the one that driver would get.
@@ -223,7 +223,7 @@ function drinkHUD(p,$){
   const action=!hit?p.stuck?key+' TO ESCAPE':p.rewind?'REWIND!':'BUMP TO PASS':
    safe?'BLOCK READY':id===7||id===1?key+' TO COUNTER':hit.id===2&&!ready?'DODGE OR POP':cue
   setText(inc.children[0],action)
-  setText(inc.children[2],hit?items[hit.id].call+' · '+roster[hit.from.id].name.toUpperCase():p.stuck?'STILL SODA':p.rewind?'REWIND ROOT':'HIC-HOP!')
+  setText(inc.children[2],hit?items[hit.id].call+' · '+roster[hit.from.id].name.toUpperCase():p.stuck?'STILL SODA · 0 BPM':p.rewind?'REWIND ROOT':'HIC-HOP!')
   inc.classList.toggle('safe',!!safe)
   inc.children[1].style.transform='scaleX('+clamp(hit?duration/hit.total:p.hic?p.hic/3.42:p.rewind?p.rewind/rewindFrames:p.stuck/.49)+')'
  }

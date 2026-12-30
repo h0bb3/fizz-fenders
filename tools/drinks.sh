@@ -34,9 +34,9 @@ nice -n 19 env HZ=24 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  '=serve(2,-16)' ArrowUp+KeyW:.13 ArrowUp+KeyW+KeyX:.22 'assert=!!player.aim&&player.jet' \
  '=player.x=player.aim.x;true' ArrowUp+KeyW:.55 'assert=!player.aim&&player.jet>.55' \
  '=serve(6);victim.item=3;for(const p of cars)p.safe=0;true' ArrowUp+KeyW+KeyX:1.21 \
- 'assert=victim.stuck&&huds[1]("hud").dataset.effect==="still"&&!player.stuck' \
+ 'assert=victim.stuck&&huds[1]("hud").dataset.effect==="still"&&victim.kart.still.value&&!player.kart.still.value&&huds[1]("pop").textContent==="FROZEN!"&&!player.stuck' \
  '=const stop=victim.s;true' ArrowUp+KeyW:.14 'assert=victim.s===stop' ArrowUp+KeyW+KeyE:.14 \
- 'assert=!victim.stuck&&victim.s>stop&&victim.item===3&&victim.served===0' \
+ 'assert=!victim.stuck&&!victim.kart.still.value&&victim.s>stop&&victim.item===3&&victim.served===0' \
  '=player.item=6;true' ArrowUp+KeyW+KeyX:.13 'assert=player.bubble&&!player.item&&!victim.threat' \
  '=serve(1);const rack=drinks.find(d=>d.item===6);true' \
  'assert=flavor(victim,rack)===7&&flavor(cars[5],rack)===6&&flavor(player,rack)!==6' \

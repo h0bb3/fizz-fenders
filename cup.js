@@ -57,7 +57,7 @@ function cupMenu(){
  $('course').onclick=cup?null:()=>screenInput('Tab')
  $('course').classList.toggle('selectable',!cup)
  if(!cup){
-  const suffix=trial?bottle?'TT '+formatScore(bottle.time):'TRIAL':chase?'CHASE':'2 LAPS'
+  const suffix=trial?bottle?'TT '+formatScore(bottle.time):'NO DRINKS':chase?'CHASE':'2 LAPS'
   $('course').innerHTML='<b></b> <kbd>TAB</kbd> '+circuits[zone].name.toUpperCase()+' <i>/</i> '+suffix+' <b></b>'
  }
  if(cup){
@@ -83,6 +83,8 @@ function awardCup(){
    '<em>'+ordinal(pos+1).toLowerCase()+' &nbsp; +'+prizes[pos]+'</em><span>'+totals[p.i]+(totals[p.i]===1?' pt':' pts')+'</span></div>'
  }).join('')
  endRound(winner.human,{title:final?roster[winner.id].name.toUpperCase()+' WINS!':'FIZZ CUP',detail:''})
- $('over-detail').innerHTML='<div class="roundLabel">HEAT '+(heat+1)+' · '+circuits[zone].name.toUpperCase()+' · 1ST '+formatScore(order[0].finish)+'</div><div class="order">'+rows+'</div>'
+ const result=seats===1?'YOU '+ordinal(order.indexOf(player)+1)+' · '+formatScore(player.finish):
+  escapeHTML(roster[order[0].id].name.toUpperCase())+' 1ST · '+formatScore(order[0].finish)
+ $('over-detail').innerHTML='<div class="roundLabel">HEAT '+(heat+1)+' · '+circuits[zone].name.toUpperCase()+' · '+result+'</div><div class="order">'+rows+'</div>'
  $('over-best').textContent=final?'Cup champion · '+totals[winner.i]+' points':'Up next · '+circuits[cupIds[heat+1]].name
 }

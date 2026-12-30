@@ -20,13 +20,13 @@ function finish(g){
   if(m.material.name==='coat'||m.material.name==='chrome'){
    const metal=m.material.name==='chrome'
    m.material=new T.ShaderMaterial({
-    uniforms:{bay:{value:env.texture},deep:{value:wetEnv.texture},metal:{value:metal?1:0}},
+    uniforms:{bay:{value:env.texture},deep:{value:wetEnv.texture},metal:{value:metal?1:0},still:{value:0}},
     vertexColors:true,
     vertexShader:`
     varying vec3 P,N,tint;
     void main(){P=(modelMatrix*vec4(position,1.)).xyz;N=mat3(modelMatrix)*normal;tint=color;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
     fragmentShader:`
-    uniform samplerCube bay,deep;uniform float metal;
+    uniform samplerCube bay,deep;uniform float metal,still;
     varying vec3 P,N,tint;
     void main(){
      vec3 n=normalize(N),v=normalize(cameraPosition-P),r=reflect(-v,n);
@@ -38,6 +38,10 @@ function finish(g){
      vec3 base=tint*(.24+.32*n.y+.7*key+.52*sky)+sky*(.14+f*.42);
      vec3 silver=tint*(.08+sky*1.22+vec3(.01,.02,.08)*n.y);
      vec3 col=mix(base,silver,metal)+spec*1.5+streak*(.32+.34*f)+f*.24;
+     if(still>.5){
+      float exposure=dot(col,vec3(.25,.65,.1));
+      col=vec3(.045,.018,.009)+exposure*vec3(1.34,.92,.46);
+     }
      gl_FragColor=vec4(col,1.);
      #include <colorspace_fragment>
     }`
@@ -272,7 +276,11 @@ function buildKart(id,vehicle){
   low=far
   for(const set of levels)set[0].geometry=set[far?2:1]
  }
- return {rig,body,live,pilot,wheels,jets,wings,dial,tab,lamps,detail}
+ // Both levels of detail share the kart's film tint. Other seats
+ // keep full colour, even when they use the same vehicle model.
+ const still={value:0}
+ rig.traverse(m=>{if(m.material?.uniforms?.metal)m.material.uniforms.still=still})
+ return {rig,body,live,still,pilot,wheels,jets,wings,dial,tab,lamps,detail}
 }
 
 let prize,confetti

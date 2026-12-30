@@ -12,7 +12,7 @@ browser Digit4:.1 KeyP:.1 Enter:.15 ArrowUp:3.6 "$line" ArrowUp+KeyW+KeyI+Numpad
  'assert=cup&&!$("finishCall").hidden&&$("finishCall").querySelectorAll("footer div").length===4&&cars.slice(0,4).every(p=>p.finish)' .work/finishFour \
  :2 'assert=raised&&$("finishCall").hidden' Enter:.16 'assert=heat===1&&state==="playing"'
 browser KeyT:.1 Enter:.15 ArrowUp:3.6 '=player.s=lengthM-35;true' ArrowUp:1.41 \
- 'assert=trial&&!$("finishCall").hidden&&$("finishCall").innerText.includes("TIME TRIAL")' .work/finishTrial \
+ 'assert=trial&&!player.item&&!drinks.some(d=>d.base.visible)&&!$("finishCall").hidden&&$("finishCall").innerText.includes("TIME TRIAL")' .work/finishTrial \
  :1.6 'assert=raised' KeyQ:.1 KeyT:.1 KeyG:.1 Digit4:.1 Enter:.15 ArrowUp:4.3 \
  '=time=chaseLength-.75;true' ArrowUp+KeyW+KeyI+Numpad8:1.32 \
  'assert=chase&&!$("finishCall").hidden&&$("finishCall").innerText.includes("CAP CHASE")&&!tape.stamp' .work/finishChase \

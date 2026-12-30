@@ -41,7 +41,7 @@ Use **Tab** to change course. **Z** cycles through Easy Pop, Full Fizz and Geyse
 | Race | Default | Cross the line first after two laps. |
 | Grand Prix | P | Win the Fizz Cup on points over one sprint per course. |
 | Cap Chase | G | Keep the cap longest in 45 seconds. Bump the carrier, surf their gold trail or land a Quake to steal it. Each grab is safe for 0.85 s. Frozen or rewinding karts cannot grab or score. |
-| Time Trial | T | Beat your best lap and its ghost. Solo only. |
+| Time Trial | T | Beat your ghost on a solo lap without drinks. Earlier times with drinks stay stored separately. |
 
 Press a mode key again to return to Race. Press **Enter** to start, advance or race again. **Esc** pauses and resumes. **Q** returns to the garage from pause or results. **R** restarts the current race, **M** toggles sound, **−** and **+** change the volume and **/** opens tips in the garage or while paused. The shared finish shot shows each player’s result. Hold the rear-view key after a race or cup heat to see the finish in slow motion.
 
