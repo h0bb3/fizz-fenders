@@ -244,6 +244,7 @@ function buildBay(){
  pennant.setAttribute('position',new T.Float32BufferAttribute([-.66,0,0,0,-1.4,0,.66,0,0,.66,0,0,0,-1.4,0,-.66,0,0],3))
  pennant.setAttribute('normal',new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,-1,0,0,-1,0,0,-1],3))
  const flags=tone([punch,gold,ice,vanilla],[0xffe14a,vanilla,0xff5a1f,0x2a1a4a],[0xff39c7,ice,gold,vanilla]).map(light)
+ const streak={[-1]:0,1:0}
  for(let i=0;i<100;i++){
   const s=i*lengthM/100,a=track(s),k=a.k,soon=track(s+30).k
   let warned=false
@@ -257,11 +258,14 @@ function buildBay(){
    // Arrows start 30 m before a sharp bend, so a change of direction over a crest or under water is announced in time.
    if(d*k<-.013||d*soon<-.013){
     warned=true
-    const sign=group(b,d*1.05,3.78,0);sign.rotation.y=-d*1.22
-    box(sign,punch,0,0,-.11,5.75,2.6,.21)
-    panel(sign,arrows[d<0?1:0],0,0,.02,5.5,2.36)
-    for(const x of [-1.9,1.9])box(sign,ink,x,-2.3,-.11,.3,2.1,.3)
-   }else if(i&&i%4===0){
+    // Three boards announce a bend. Round a long one every second post is enough, since a wall of them
+    // filled a quarter of the screen from the outside line. They stand 2.6 m beyond the rail for the same reason.
+    if(++streak[d]>3&&streak[d]%2===0)continue
+    const sign=group(b,d*2.6,3.78,0);sign.rotation.y=-d*1.22
+    box(sign,punch,0,0,-.11,4.72,2.14,.21)
+    panel(sign,arrows[d<0?1:0],0,0,.02,4.5,1.93)
+    for(const x of [-1.55,1.55])box(sign,ink,x,-2.1,-.11,.3,2.1,.3)
+   }else if(streak[d]=0,i&&i%4===0){
     const sign=group(b,d*.95,3.66,0);sign.rotation.y=-d*1.46
     panel(sign,labels[(i/4+1)%3],0,0,0,8.8,2.25)
     box(sign,ink,0,0,-.1,8.96,2.41,.16)

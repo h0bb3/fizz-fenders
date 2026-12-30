@@ -581,13 +581,22 @@ function newyear(frame){
   const here=track(lengthM-24-20*(n-1)),lift=9.8*abs(here.r.y),gate=group(frame,here.p.x,here.p.y+lift,here.p.z),col=(n-1)%5,row=Math.floor((n-1)/5)
   gate.rotation.y=Math.atan2(-here.f.x,-here.f.z)
   for(const d of [-1,1]){
-   cyl(gate,n%2?0xff39c7:ice,d*12,2.2-lift,0,.32,12.4+lift*2,.32,8)
-   pod(gate,light([gold,0xff39c7,ice][(n+(d>0))%3]),d*12,9.6,0,1.25,1.55,1.25)
+   cyl(gate,n%2?0xff39c7:ice,d*12,2.8-lift,0,.32,13.6+lift*2,.32,8)
+   pod(gate,light([gold,0xff39c7,ice][(n+(d>0))%3]),d*12,10.9,0,1.25,1.55,1.25)
   }
-  box(gate,navy,0,7.1,0,24.3,.6,.6)
-  box(gate,navy,0,10.9,-.12,8.4,7.6,.3)
-  const board=panel(gate,numerals,0,10.9,.06,8,7.2),uv=board.geometry.attributes.uv
-  for(let i=0;i<uv.count;i++)uv.setXY(i,(col+uv.getX(i))/5,1-(row+1-uv.getY(i))/2)
+  const face=(x,y,w,h)=>{
+   box(gate,navy,x,y,-.12,w+.4,h+.4,.3)
+   const board=panel(gate,numerals,x,y,.06,w,h),uv=board.geometry.attributes.uv
+   for(let i=0;i<uv.count;i++)uv.setXY(i,(col+uv.getX(i))/5,1-(row+1-uv.getY(i))/2)
+  }
+  // Only the last gate carries its number over the road. A board there hid the next bend and the rival ahead,
+  // so the others wear theirs on both poles, beyond the rails, and a string of lamps is all that crosses.
+  if(n===1){box(gate,navy,0,7.1,0,24.3,.6,.6);face(0,10.9,8,7.2)}
+  else{
+   for(const d of [-1,1])face(d*12.7,7.3,4.6,4.14)
+   box(gate,navy,0,8.5,0,24,.1,.1)
+   for(let x=-10.5;x<=10.5;x+=1.5)pod(gate,light([gold,0xff39c7,ice][(n+Math.round(x/1.5)+70)%3]),x,8.32,0,.24)
+  }
  }
  // The podium looks back at the last gate from beyond the line, so its back says the year.
  const year=texture(512,460,(c,w,h)=>{
