@@ -64,7 +64,7 @@ for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
  steps++
 }
 const margin=player.finish&&rank===1?Math.min(...cars.slice(1).map(o=>finishLine-o.s)):55*(sortedCars()[0].finish-player.finish)
-return {links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
+return {finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
 `].join('\n'))
 
 const strategies={
@@ -93,7 +93,22 @@ const strategies={
 }
 function clampLane(x){return Math.max(-4.2,Math.min(4.2,x))}
 runInThisContext(source('vehicles.js'))
-if(process.argv[2]){
+if(process.env.MATRIX){
+ // Long-form CSV makes two builds comparable down to the kart and seed.
+ console.log('course,class,kart,strategy,seed,time,rank,scrape,edge,pops,near,wall,finished')
+ const courses=runInThisContext(source('tracks.js')+'\ncircuits.map(c=>!c.arena)')
+ const classes=runInThisContext(source('classes.js')+'\nfizzClasses.length')
+ for(const [zone,race] of courses.entries())if(race)for(let level=0;level<classes;level++){
+  process.env.ZONE=zone;process.env.CLASS=level
+  for(const [model] of vehicles.entries())for(const [name,fn] of Object.entries({novice:strategies.novice,flow:strategies.flow,ideal:strategies.line,gas:strategies.coast})){
+   for(let i=0;i<Number(process.env.RUNS||3);i++){
+    const seed=i*153+34
+    const r=scenario(fn,seed,model,false)
+    console.log([zone,level,model,name,seed,r.seconds.toFixed(4),r.rank,r.scrub.toFixed(2),r.edge.toFixed(2),r.pops,r.near.toFixed(2),r.wall,+r.finished].join(','))
+   }
+  }
+ }
+}else if(process.argv[2]){
  const row=scenario(strategies[process.argv[2]],9,0,+process.argv[3]||8)
  console.log('time\ts\tm/s\tx\tvx\tcurve\tcharge\tstate\tturn\tslide')
  console.log(row.log.join('\n'))

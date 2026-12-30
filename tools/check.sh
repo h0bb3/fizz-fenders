@@ -48,7 +48,7 @@ HASH=#local browser KeyT:.12 Tab:.12 Enter:.13 ArrowUp:42 'assert=!FIXED_SEED&&b
  KeyQ:.1 KeyZ:.1 'assert=classId===2&&!bottle' :.1 KeyZ:.1 'assert=classId===0&&!bottle' :.1 KeyZ:.1 'assert=classId===1&&bottle?.id===player.id' \
  Tab:.1 Enter:.1 ArrowUp:42 'assert=bottle!==bottles[1]&&bottle===bottles[2]' reload \
  'assert=bottles[0]===null&&bottles[1]?.time>20&&bottles[2]?.time<37' KeyT:.12 Tab:.12 :.12 Tab:.12 \
- Enter:.12 :2.35 ArrowUp:9.46 'assert=ghost.visible&&ghostS>player.s&&splitTimes.length===1'
+ Enter:.12 :2.35 ArrowUp:11.46 'assert=ghost.visible&&ghostS>player.s&&splitTimes.length===1'
 # A held first start, a wrong-way slide and a countersteer. A successful
 # release retires the first-bend tip for this seat.
 browser KeyV:.15 Enter+ArrowUp+ArrowRight:.16 'assert=player.fat&&player.id===0' \

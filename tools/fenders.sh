@@ -13,9 +13,11 @@ browser ArrowLeft:.13 Enter:.13 ArrowUp:4.08 \
  'assert=!nearCar.obj.visible&&nearCar.fx.straw.tube.visible&&nearCar.fx.straw.tube.material.transparent' \
  '=park(1.7,3.8)' ArrowUp:.083 'assert=nearCar.obj.visible' \
  '=park(3.2,.3)' ArrowUp+KeyC:.083 'assert=!nearCar.obj.visible&&player.obj.visible' \
- '=player.x=limit;player.vx=1.2;player.wall=player.grind=player.railTime=0;const cruising=player.v;hitWall(player);true' \
- 'assert=player.v>cruising*.97' ArrowUp+ArrowRight:2.5 'assert=player.grind>.8&&player.v<32' \
- ArrowUp+ArrowLeft:.7 'assert=!player.grind&&player.v>32'
+ '=player.x=limit;player.vx=1.2;player.wall=0;const cruising=player.v;hitWall(player);true' \
+ 'assert=player.v>cruising*.97' \
+ '=player.s=104;player.x=-limit;player.v=45;player.vx=-6;player.wall=player.drift=player.pressure=player.boost=player.surf=player.spin=0;hitWall(player);window.struck=player.v;player.vx=-6;hitWall(player);true' \
+ 'assert=player.v===struck&&struck<43&&player.vx>8' ArrowUp:.083 'assert=player.x>-limit+.7&&player.v>struck-2.5&&player.wall' \
+ ArrowUp+ArrowRight+Space:.167 'assert=player.x>-limit+1.6&&!player.scrape&&!player.wall&&player.pressure>.04&&player.drift===1'
 # The first gold charge needs just two brief taps while drift stays down.
 browser Enter:.1 ArrowUp:4 'assert=$("charge").textContent.includes("HOLD SPACE · TAP")' \
  ArrowUp+ArrowRight+Space:.47 ArrowUp+Space:.52 'assert=$("charge").textContent.includes("GOLD")' \

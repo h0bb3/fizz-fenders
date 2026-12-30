@@ -61,7 +61,7 @@ function reset(){
   const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
   Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7,-13,-15][i]:i<4?-9:-15,x:seats===1?[0,-4,1,5.2,-4.75,4.7][i]:[-2.08,2.08,-6.27,6.27,-3.9,3.9][i],
-   notice:'',noticeTime:0,finish:0,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,railTime:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
+   notice:'',noticeTime:0,finish:0,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
    strips:[],contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
   resetDrinks(p)
@@ -109,6 +109,13 @@ function human(p,t,dt){
  const steer=Math.sign(turn)
  if(input(p,'fire'))fire(p)
  // Drift direction is discrete. A phone can still steer a gentle arc.
+ const away=abs(p.x)>5.9&&turn*p.x<0
+ // Catch the bumper on the first input frame, even when crossing from
+ // a fully held wrong-way slide. No old steering lock survives the catch.
+ if(away&&p.wall){
+  if(steer===-p.drift)p.counter=.23
+  p.scrape=p.wall=0;p.turn=turn
+ }
  p.turn=ease(p.turn,turn,dt*p.vehicle.response)
  p.braking=brake
  p.throttle=gas
@@ -123,7 +130,7 @@ function human(p,t,dt){
    if(p.counter>.23){
     // A linked drift has to carry real pressure from one bank to the
     // opposite bank. Waggling on a straight cannot power the kart.
-    const link=canLink(p,.14)
+    const link=canLink(p,.23)
     p.drift=steer;p.counter=0;p.loaded=false;p.pressure*=link?.65:.78;p.hop=.20
     if(link){
      p.chain++;p.links++;popBoost(p,.39);burst(p,ice,14)
@@ -150,60 +157,55 @@ function human(p,t,dt){
   }
   p.pressure=p.drift=p.counter=0
  }
- const drive=(p.jet?74:p.boost?65:p.surf?57:p.vehicle.speed)*raceClass().pace
+ const gearing=(p.vehicle.speed-46.3)*.86
+ const drive=(p.jet?74+gearing:p.boost?65+gearing:p.surf?57:p.vehicle.speed)*raceClass().pace
  const gravity=clamp(-t.f.y*9.5,-4.5,5)
- let top=(drive+gravity)*(1-(.39+.12*clamp(p.turn*p.x))*p.grind)
+ // Unbalanced cornering load scrubs speed at the front tyres. A tap into
+ // the turn, a drift, or leaving the bend frees them immediately.
+ const slip=p.drift||p.air||p.boost||p.surf?0:clamp((abs(t.k)-.003)*103)*clamp(1-p.turn*Math.sign(t.k)*1.8)
+ let top=(drive+gravity)*(1-.32*slip)
  if(chase)top=chaseSpeed(p,top)
  if(brake){p.v=max(0,p.v-dt*47);p.boost=p.jet=p.surf=0}
  else if(gas||p.boost||p.surf){
-  if(p.v<top)p.v=min(top,p.v+dt*(p.boost?57:p.surf?40:p.vehicle.accel*raceClass().pace+gravity))
-  else p.v=max(top,p.v-dt*(p.grind>.12?49:19))
+  if(p.v<top)p.v=min(top,p.v+(p.scrape?0:dt)*(p.boost?34+p.vehicle.accel:p.surf?40:p.vehicle.accel*raceClass().pace+gravity))
+  else p.v=max(top,p.v-dt*(19+8*slip))
  }else p.v=max(0,p.v-dt*(12-gravity))
- const grip=p.vehicle.grip
- const push=clamp(t.k*263,-7.7,7.7)*clamp((p.v/44)**1.39,0,1.48)
- const turnRate=p.vehicle.turnRate*(brake?1.12:1)
+ // The tyres load up with speed. Leave the steering alone in a bend
+ // and the kart runs wide. A loaded drift keeps its familiar line.
+ // The jet stream steadies the rear axle while the driver aims.
+ const force=p.drift?263:p.jet?206:348
+ const push=clamp(t.k*force,-9,9)*clamp((p.v/44)**1.39,0,1.48)
+ const turnRate=p.vehicle.turnRate*(brake?1.32:1.18)
  const effort=p.drift?p.turn*4.68+p.drift*2.35:p.turn*turnRate
- // The foil wings bite the air even when drift is still held. Ease the
- // outside load, let the driver aim, then bring tire grip back at touchdown.
  const flying=clamp(min(p.air,glideSeconds()-p.air)*7)
- const outward=abs(p.x)>6.35&&p.x*(effort-push)>0
- const cushion=outward?mix(1,.41,clamp((abs(p.x)-6.35)/1.65)):1
- let lateral=mix(effort-push,p.turn*11-push*.24,flying)*clamp(p.v/15)*cushion
- // The spring bumper pushes in for a fraction of a second even with a key held.
- // Steering away always wins.
- if(p.scrape&&p.side*lateral>-6){
-  const spring=clamp(p.scrape/.18)
-  lateral=mix(lateral,-p.side*6,spring)
+ let lateral=mix(effort-push,p.turn*11-push*.24,flying)*clamp(p.v/15)
+ // Keep room for a deeper tap on the inside. On a bank the load is
+ // already on the opposite side, so holding the drift tightens gradually.
+ if(p.drift&&p.x*p.drift>3&&t.k*p.drift>.004&&p.x*lateral>0){
+  lateral*=1-.88*clamp((abs(p.x)-3)/3.65)
  }
- const response=p.drift?(p.counter?10:6.7):grip
+ if(away)lateral=steer*max(lateral*steer,abs(turn)*7.4)
+ if(p.scrape)lateral=-p.side*max(-p.side*lateral,8.5)
+ const response=away?21:p.drift?(p.counter?10:6.7):p.vehicle.grip
  p.vx=ease(p.vx,lateral,dt*response)
- // Leaning on a rail builds friction. Steering back into clear road unloads it.
- // Remember repeated contact while the bumper springs back. A single
- // glancing blow stays inside the grace period. Steering away clears it.
- const loaded=p.x*(effort-push)>0
- const riding=!p.air&&p.v>7&&abs(p.x)>6.86&&(p.wall||abs(p.x)>7.34)&&loaded
- const relief=p.turn*p.x<-.8||p.air?3.5:abs(p.x)<6.3?2:.6
- p.railTime=clamp(p.railTime+dt*(riding?1:-relief),0,1.22)
- p.grind=clamp((p.railTime-.43)/.79)
- if(p.grind>.38&&!p.scrape)p.pressure=max(0,p.pressure-1.6*dt)
 }
 function hitWall(p){
  const d=Math.sign(p.x)
- const normalSpeed=abs(p.vx)
- p.x=d*limit
- p.side=d;p.scrape=.22
+ const normalSpeed=max(0,p.vx*d)
+ p.x=d*(limit-.11)
+ // Separate the kart every time. Only one speed charge per impact,
+ // including when a neighbouring kart nudges it back into the bumper.
  if(!p.wall){
-  // Fenders knock the kart clear. A glancing scrape costs less than going in square.
-  const severity=clamp((normalSpeed-1)/5)**1.55
-  p.v*=1-(.014+.14*severity+.07*p.grind)*p.vehicle.scrub
-  p.vx=-d*(5.15+3.45*severity)
-  p.x-=d*.19
-  p.pressure*=.94-.4*severity
-  p.boost*=.96-.42*severity;p.jet*=.96-.42*severity
+  const severity=clamp((normalSpeed-1)/6)**1.32
+  p.v*=1-(.014+.237*severity)*p.vehicle.scrub
+  p.pressure*=.96-.25*severity
+  p.boost*=1-.4*severity;p.jet*=1-.4*severity
   burst(p,gold,9);cue('wall',p,severity)
   if(p.human){shake=.055+.052*severity;noise(.18,.22,740)}
- }else p.vx=0
- p.wall=.59
+  p.wall=.36
+ }
+ p.side=d;p.scrape=.17
+ p.vx=-d*max(8.5+min(3,normalSpeed*.32),-p.vx*d)
 }
 // Three styles: the tow hunter crosses lanes, the apex driver takes short
 // lines, the cruiser rides outside with longer runs between big boosts.
@@ -245,7 +247,7 @@ function cpu(p,t,dt){
  if(p.drift&&oldDrift!==p.drift)cue(oldDrift?'swing':'drift',p)
  if(p.pressure>=.38&&oldPressure<.38)cue('tell',p,1)
  if(p.pressure>=.99&&oldPressure<.99)cue('tell',p,2)
- const recover=clamp(gap*(gap<0?.14:.24),skill<0?-5.25:-7,[11,13,12,10,9,10][p.i])
+ const recover=clamp(gap*(gap<0?.14:.24),skill<0?-2.8:-7,[11,13,12,10,9,10][p.i])
  // The long race has a faster second gear when running well behind.
  const catchUp=laps===2&&!chase?clamp((gap-32)*.13,0,3.8):0
  const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp-abs(t.k)*(75-16*skill)+skill*3.6
