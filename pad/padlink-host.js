@@ -170,6 +170,7 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
           const url = new URL(padUrl,location.href)
           url.hash = m.code
           link.joinUrl = url.href
+          emit('online',true)
           resolve(link)
         } else if (m.type === 'join') join(m)
         else if (m.type === 'leave') leave(m.id)
@@ -185,6 +186,7 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
         }
         if (!link.code || [4000,4001,4003,4004].includes(e.code) || reconnects >= 10)
           return stop(e)
+        emit('online',false)
         for (const [id,p] of peers) if (p.peer.mode !== 'rtc') leave(id)
         retry = setTimeout(open,Math.min(4000,300 * 2 ** reconnects++))
       }

@@ -4,7 +4,7 @@ import {skin} from './config.js'
 
 const $ = id => document.getElementById(id)
 const input = neutral()
-let phase, auto = false
+let phase, auto = false, waking = false
 let send = () => {}, lock, toastTimer, tilting = false, zero, angle, sampleTimer
 let remembered = false
 try { remembered = localStorage.getItem('steering') === 'tilt' } catch {}
@@ -22,14 +22,15 @@ function status({text,slot,mode,rtt,ended}) {
     reset()
     if (text==='Pairing…') phase = null
   }
-  if (slot !== undefined) {
-    $('number').textContent = slot+1
+  if (!phase && slot !== undefined) {
+    $('number').textContent = 'P'+(slot+1)
     document.documentElement.style.setProperty('--accent',skin.colors[slot % skin.colors.length])
   }
   $('quality').textContent = text || (mode === 'rtc' ? 'Direct' : 'Relay') +
     (Number.isFinite(rtt) ? ' · ' + Math.round(rtt) + ' ms' : '')
   $('quality').classList.toggle('good',!!mode && (rtt ?? 0)<100)
   if (ended) {
+    lock?.release().catch(()=>{})
     $('end').hidden = false
     $('end').querySelector('b').textContent = text
   }
@@ -185,12 +186,16 @@ $('full').onclick = async () => {
   } catch { toast('Fullscreen unavailable') }
 }
 async function wake() {
-  if (document.hidden || !navigator.wakeLock || (lock && !lock.released)) return
-  try { lock = await navigator.wakeLock.request('screen') } catch {}
+  if (waking || !$('end').hidden || document.hidden || !navigator.wakeLock || (lock && !lock.released)) return
+  waking = true
+  try {
+    lock = await navigator.wakeLock.request('screen')
+    if (document.hidden || !$('end').hidden) await lock.release()
+  } catch {} finally { waking = false }
 }
 document.addEventListener('visibilitychange',wake)
 document.addEventListener('pointerdown',wake)
-wake()
+window.addEventListener('pageshow',wake)
 window.addEventListener('hashchange', () => location.reload())
 tap('auto', () => {
   auto = !auto
@@ -211,8 +216,11 @@ function gauges(g) {
     reset()
     send()
   }
+  root.style.setProperty('--accent',skin.colors[(g.player-1)%skin.colors.length])
   $('number').textContent = 'P'+g.player
-  $('title').textContent = 'Fizz Fenders · '+g.driver
+  $('title').textContent = g.driver
+  $('number').setAttribute('aria-label','You are P'+g.player+' · '+g.driver)
+  $('speed').hidden = !title || !g.speed
   $('place').textContent = title ? g.readyCount+'/'+g.players+' ready' : g.place
   $('lobby').hidden = !title
   $('drive').hidden = !live
@@ -229,6 +237,8 @@ function gauges(g) {
   $('pause').hidden = !live || !g.leader
   if (title) {
     for (const id of ['driver','kart','mode','track']) $(id).lastElementChild.textContent = g[id]
+    $('speed').textContent = g.speed || ''
+    $('speed').disabled = !g.leader
     $('track').disabled = !g.leader || g.cup
     $('mode').disabled = !g.leader
     $('driver').disabled = $('kart').disabled = g.ready
@@ -236,11 +246,13 @@ function gauges(g) {
     $('result').textContent = finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : 'On the big screen'
     $('goHome').hidden = $('next').hidden = !g.leader
     $('waiting').hidden = g.leader
+    $('waiting').textContent = 'Waiting for P'+g.captain
     $('next').textContent = finished ? g.next : 'Resume'
   } else {
-    $('drink').dataset.item = g.item
+    const color = Number.isInteger(g.color) ? '#'+(g.color&0xffffff).toString(16).padStart(6,'0') : ''
+    $('drink').style.setProperty('--flavor',color)
     $('icon').textContent = g.drink || 'Drink'
-    $('range').textContent = g.item === 1 ? g.range+' in range' : ''
+    $('range').textContent = Number.isInteger(g.range) ? g.range+' in range' : ''
     $('drift').style.setProperty('--level',g.pressure+'%')
     $('pressure').textContent = g.cue || (g.pressure >= 100 ? 'Pop now!' : g.pressure >= 38 ? 'Release!' : 'Drift')
     $('charge').textContent = g.pressure+'%'
@@ -250,8 +262,9 @@ function gauges(g) {
 $('end').querySelector('form').onsubmit = e => {
   e.preventDefault()
   const next = $('room').value.toUpperCase()
+  // Replace the entry form so an accidental swipe cannot rejoin another room.
+  location.replace('#'+next)
   if (next === code) location.reload()
-  else location.hash = next
 }
 const code = location.hash.slice(1).toUpperCase()
 if (/^[A-HJKMNP-Z2-9]{6}$/.test(code)) send = connect({code,input,status,event,reset})

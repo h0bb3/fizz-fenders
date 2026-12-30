@@ -34,6 +34,11 @@ async function race(transport){
     await p.addInitScript(relay=>{
       if(relay)window.RTCPeerConnection=undefined
       window.rumbles=[]
+      window.wakeRequests=0
+      Object.defineProperty(navigator,'wakeLock',{value:{async request(type){
+        if(type==='screen')window.wakeRequests++
+        return {released:false,async release(){this.released=true}}
+      }}})
       Object.defineProperty(navigator,'vibrate',{value:n=>rumbles.push(n)})
     },transport==='relay')
     return p
@@ -44,6 +49,19 @@ async function race(transport){
   const shot=async(p,id)=>{
     if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+id+'.png'})
   }
+  async function checkLayout(p,width,height){
+    await p.setViewportSize({width,height})
+    const clipped=await p.evaluate(()=>{
+      const all=[...document.querySelectorAll('button,#wheel,#number,#place,#title')]
+      return all.filter(el=>{
+        const r=el.getBoundingClientRect()
+        if(!r.width)return false
+        return r.top<0||r.bottom>innerHeight||r.left<18||r.right>innerWidth-18||
+          (el.matches('button,#wheel')&&(r.width<43||r.height<43))
+      }).map(el=>el.id||el.textContent)
+    })
+    assert.deepEqual(clipped,[],width+'×'+height)
+  }
   try{
     await tv.goto(root+'#seed=5')
     await wait(()=>!!document.querySelector('#openPhones')?.onclick)
@@ -51,7 +69,7 @@ async function race(transport){
       window.starts=[]
       window.goatcounter={count:e=>starts.push(e.path)}
     })
-    await tv.locator('#openPhones').click()
+    if(!live)await tv.locator('#openPhones').click()
     await wait(()=>room?.code)
     const url=await tv.locator('#qr').getAttribute('href')
     assert.ok(url.startsWith(root+'pad/#'))
@@ -69,10 +87,26 @@ async function race(transport){
     }
     await shot(tv,'joined')
     await shot(pads[0],'garage')
+    await checkLayout(pads[2],568,320)
+    assert.equal(await pads[2].evaluate(()=>wakeRequests),1)
+    await shot(pads[2],'third')
+    await pads[2].getByText('Zing',{exact:true}).first().waitFor()
+    if(await pads[0].locator('#speed').isVisible()){
+      assert.ok(await pads[1].locator('#speed').isDisabled())
+      await tap(0,'speed')
+      await wait(()=>classId===2)
+      await pads[0].waitForFunction(()=>document.querySelector('#speed').textContent==='Geyser')
+      await pads[0].waitForTimeout(100)
+      await tap(0,'speed')
+      await wait(()=>classId===0)
+      await pads[0].waitForTimeout(100)
+      await tap(0,'speed')
+      await wait(()=>classId===1)
+    }
     await tap(1,'driver')
     await wait(()=>crew[1]===2)
     await tap(3,'kart')
-    await wait(()=>carChoice[3]===0)
+    await wait(()=>carChoice[3]===(1+1)%vehicles.length)
     assert.ok(await pads[1].locator('#track').isDisabled())
     await tap(0,'track')
     await wait(()=>zone===1)
@@ -86,6 +120,8 @@ async function race(transport){
     await Promise.all(pads.map((_,i)=>tap(i,'auto')))
     await wait(()=>phone.every(bits=>bits&1))
     await shot(pads[0],'driving')
+    await checkLayout(pads[2],568,320)
+    await checkLayout(pads[1],740,300)
     assert.deepEqual(await tv.evaluate(()=>starts),['play','mode-grand-prix','pads-4'])
     console.log(transport,'four drivers, track, cup and start')
     await tap(0,'pause')
@@ -167,6 +203,9 @@ async function race(transport){
       await tv.keyboard.down('ArrowUp')
       await wait(()=>cars.slice(0,3).every(p=>p.throttle && p.v>5) && !cars[3].human && cars[3].v>5)
       await tv.keyboard.up('ArrowUp')
+      await pads[0].waitForTimeout(1000)
+      assert.equal(await pads[0].locator('#number').textContent(),'P3')
+      assert.equal(await pads[0].evaluate(()=>document.documentElement.style.getPropertyValue('--accent')),'#ff7991')
       console.log('Keyboard, gamepad, phone and CPU share a race')
     }else{
       // A single centre-grid car reaches the pink can on the first rack.

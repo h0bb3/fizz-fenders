@@ -79,6 +79,7 @@ function phoneAction({pad,action,phase}){
   else if(action==='kart'&&!entry.ready)changeKart(i)
   else if(leader && action==='track' && !cup)screenInput('Tab')
   else if(leader && action==='mode')cycleMode()
+  else if(leader && action==='class' && typeof raceClass==='function')screenInput('KeyZ')
   else if(leader && action==='start' && readyToRace())startRound()
  }else if(leader){
   if(action==='pause' && phase==='playing')show('paused')
@@ -103,14 +104,16 @@ function publishPhones(){
   if(!fresh(pad)){releasePhone(i);continue}
   const [id,model,item,pressure,,rank,range,,,,,cue]=gauges[i]
   const race={phase,player:i+1,leader:i===leader,driver:roster[id].name,
-   place:rank?['','1ST','2ND','3RD','4TH'][rank]:'Trial'}
+   place:rank?rank+(['ST','ND','RD'][rank-1]||'TH'):'Trial',captain:leader+1}
   if(phase==='title')Object.assign(race,{
    ready:entry.ready,readyCount,players:players.length,canStart:readyToRace(),
    kart:vehicles[model].name,track:cup?'All '+circuits.length:circuits[zone].name,
-   mode:modes[modeId].name,cup
+   mode:modes[modeId].name,cup,speed:typeof raceClass==='function'?raceClass().name:null
   })
   if(phase==='playing')Object.assign(race,{
-   pressure,item,drink:items[item]?.name,range,
+   pressure,item,drink:items[item]?.name,color:items[item]?.color,
+   range:items[item]?.range>0 ? cars.filter(o=>inRange(p,o,item)&&!o.guard).length :
+    item===1||range>0?range:null,
    cue:['','Hold drift','Pop now!','Guard up','← Link','Link →'][cue]
   })
   if(phase==='results')Object.assign(race,{
@@ -143,15 +146,48 @@ function phoneScreen(next){
  }else if(next==='playing')room.lock()
  publishPhones()
 }
-function connectPads(){
+async function connectPads(){
  const open=$('openPhones')
  const persisted='fizz-fenders:invite:'+location.pathname
- $('leaveRoom').onclick=()=>room?.close()
- open.onclick=async()=>{
+ const {onPages,signalUrl}=await import('./pad/config.js')
+ let automatic=onPages, retry
+ function waiting(){
+  $('join').hidden=true
+  open.hidden=false
+  open.disabled=automatic
+  open.textContent=automatic?'Phones · Coming soon':'Join with phones'
+ }
+ function invite(online){
+  $('join').hidden=!online
+  open.hidden=online
+  if(!online){
+   open.disabled=true
+   open.textContent='Phones · Reconnecting'
+  }
+ }
+ $('leaveRoom').onclick=()=>{
+  automatic=false
+  room?.close()
+ }
+ async function start(){
+  clearTimeout(retry)
   if(room || opening)return
+  if(automatic && (document.hidden || state!=='title')){
+   retry=setTimeout(start,5000)
+   return
+  }
   opening=true
-  open.textContent='Opening room…'
+  if(!automatic)open.textContent='Opening room…'
   try{
+   if(onPages){
+    // Cross-origin /health has no CORS headers. A response only signals
+    // reachability. Only the authenticated TLS room handshake reveals a QR.
+    const health=new URL('/health',signalUrl)
+    health.protocol='https:'
+    await fetch(health,{mode:'no-cors',credentials:'omit',cache:'no-store',
+     referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)})
+    if(document.hidden || state!=='title')return
+   }
    const {host}=await import('./pad/padlink-host.js')
    room=await host()
    room.lock(state!=='title')
@@ -160,8 +196,8 @@ function connectPads(){
    $('qr').href=room.joinUrl
    $('code').textContent=room.code
    $('joinURL').textContent=room.joinUrl.split('#')[0].replace(/^https?:\/\//,'')
-   $('join').hidden=false
-   open.hidden=true
+   invite(true)
+   room.on('online',invite)
    room.on('join',acceptPhone)
    room.on('action',phoneAction)
    room.on('change',pad=>{
@@ -179,15 +215,25 @@ function connectPads(){
      phones.fill(null)
      refreshSeats()
     }
-    $('join').hidden=true
-    open.hidden=false
-    open.textContent='New phone room'
+    waiting()
+    if(automatic)retry=setTimeout(start,10000)
    })
    for(const pad of room.pads)if(pad)acceptPhone(pad)
   }catch{
-   open.textContent='Phones offline · Retry'
-  }finally{opening=false}
+   waiting()
+   if(!automatic)open.textContent='Phones offline · Retry'
+  }finally{
+   opening=false
+   if(automatic&&!room)retry=setTimeout(start,10000)
+  }
  }
+ waiting()
+ open.onclick=start
  setInterval(publishPhones,67)
- try{if(sessionStorage.getItem(persisted))open.click()}catch{}
+ document.addEventListener('visibilitychange',()=>{
+  if(automatic&&!document.hidden)start()
+ })
+ let restore=false
+ try{restore=!!sessionStorage.getItem(persisted)}catch{}
+ if(automatic||restore)start()
 }

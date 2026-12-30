@@ -67,7 +67,11 @@ For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{r
 
 ### Phones
 
-`phones.js` opens a room on demand. The phone stack is based on Kart Link 5b183ee. The transport is in `pad/` and the Node server, documentation and tests in `link/`. On Pages use `wss://kart.vibedit.app:8443/ws` through Cloudflare with only `https://h0bb3.github.io` as the additional Origin. LAN uses the game origin. Never read a signalling address from a QR code. Keep the public listener separate from the website with STATIC=0 and LAN=0.
+On Pages, `phones.js` checks /health in the visible garage and opens a room automatically. The response is opaque across origins, so only a confirmed room displays a QR. Hide it while signalling is down. Manual close suppresses retries. LAN stays opt-in. Test with `node link/test/availability.js` using local fixtures. The live client test uses `LIVE=1 bash tools/sofa.sh` with analytics blocked.
+
+Always display the seat assigned by the game. A transport slot can have a different number. Heartbeats must never overwrite that seat or its colour. Send names and drink colours from the game catalogs as data and render labels with textContent.
+
+The phone stack is based on Kart Link 5b183ee. The transport is in `pad/` and the Node server, documentation and tests in `link/`. On Pages use `wss://kart.vibedit.app:8443/ws` through Cloudflare with only `https://h0bb3.github.io` as the additional Origin. LAN uses the game origin. Never read a signalling address from a QR code. Keep the public listener separate from the website with STATIC=0 and LAN=0.
 
 A transport slot is distinct from a seat. In the garage, reserve keyboard positions by number and gamepads with A. Phones take remaining positions in order. The first active phone manages the race. On loss, release all drive latches including queued fire and drift pressure. Check input age independently of RTT every physics step (350 ms cutoff). Use `p.autopilot` after two seconds, leaving `p.human` intact for cameras, finish logic and resumption. Never set the CPU cruise speed for P1 back to zero. A gamepad disconnect switches to CPU immediately. A CPU-assisted lap still finishes but cannot replace a solo best or a saved ghost.
 

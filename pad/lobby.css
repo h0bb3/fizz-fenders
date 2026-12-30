@@ -12,3 +12,4 @@
 #peers{margin-top:.65em}
 #leaveRoom{margin-top:1em;font-size:.81em;background:none;color:#dfdbf9;text-decoration:underline}
 #openPhones::after{content:"Gamepad · Press A";display:block;color:var(--cream);font-size:.72em;margin-top:.3em}
+#openPhones:disabled{cursor:default;pointer-events:auto;color:var(--cream)}
