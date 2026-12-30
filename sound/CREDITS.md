@@ -94,6 +94,13 @@ These are the files the build opened. Some instruments were loaded and in the en
 `Marimba_hit_Outrigger_B2_loud_01.wav`, `Marimba_hit_Outrigger_B4_loud_01.wav`, `Marimba_hit_Outrigger_C2_loud_01.wav`, `Marimba_hit_Outrigger_C4_loud_01.wav`, `Marimba_hit_Outrigger_C6_loud_01.wav`, `Marimba_hit_Outrigger_F1_loud_01.wav`, `Marimba_hit_Outrigger_F3_loud_01.wav`, `Marimba_hit_Outrigger_F5_loud_01.wav`, `Marimba_hit_Outrigger_G2_loud_01.wav`, `Marimba_hit_Outrigger_G4_loud_01.wav`
 </details>
 
+<details><summary>VCSL: Idiophones/Struck Idiophones/Ratchet (2)</summary>
+
+<https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Ratchet>
+
+`Ratchet1_Crank_rr1_Mid.wav`, `Ratchet2_Crank_v1_rr1_Mid.wav`
+</details>
+
 <details><summary>VCSL: Idiophones/Struck Idiophones/Slapstick (2)</summary>
 
 <https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Slapstick>

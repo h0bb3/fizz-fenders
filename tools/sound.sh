@@ -41,6 +41,15 @@ set -- "$@" "$(is 'h("snap:0")===1')" '=hitMe(3);player.threat.left=.05;1' Arrow
  '=hitMe(1);cars[1].threat=null;player.item=7;fire(player);1' ArrowUp:.4 "$(is 'h("use7:0")===1&&!c.seat[0].warning')" "$levels" 'assert=peak<1'
 drive "$@"
 }
+shutter() {
+# A Still Soda: one click for whoever throws it, then silence if somebody at the screen is caught.
+aim='=window.aim=(from,...to)=>{reset();countdown=0;time=10;botReady=Infinity;for(const p of cars){p.s=300+p.i*200;p.v=40;p.x=p.i%2?4:-4;p.safe=99}from.s=60;from.safe=0;to.forEach((o,i)=>{o.s=75+i*9;o.safe=0});from.item=6;fire(from);window.meterTape=[];return to.every(o=>o.threat)}'
+tap='=(()=>{const c=soundFrame.check(),m=c.ctx.createScriptProcessor(1024,2,1);c.trim.connect(m);m.connect(c.ctx.destination);window.meterTape=[];m.onaudioprocess=e=>{let q=0;for(const k of [0,1])for(const v of e.inputBuffer.getChannelData(k))q=Math.max(q,Math.abs(v));meterTape.push([performance.now(),q,cars.slice(0,seats).some(p=>p.stuck)])};return 1})()'
+quiet='=(()=>{const s=meterTape.filter(x=>x[2]),t=s[0]?.[0],late=s.filter(x=>x[0]>t+190&&x[0]<t+430).map(x=>x[1]),click=s.filter(x=>x[0]<t+150).map(x=>x[1]);window.loud=Math.max(...click);window.rest=Math.max(...late);return "click "+loud.toFixed(3)+", then "+rest.toFixed(5)+" in "+late.length+" blocks"})()'
+drive KeyV:.2 "$ready" Enter:.1 ArrowUp:2.6 "$aim" 'assert=aim(player,cars[1],cars[2])' ArrowUp:3 "$(is 'player.hitCount===2&&h("shutter:0")===1&&!h("silence")&&c.tune==="race"')"
+drive Digit2:.2 "$ready" Enter:.1 ArrowUp+KeyW:2.6 "$aim" "$tap" 'assert=aim(cars[0],cars[1])' ArrowUp+KeyW:2.2 "$(is 'cars[0].hitCount===1&&h("shutter:0")===1&&!h("shutter:1")&&h("silence")===1&&h("thaw:1")===1')" "$quiet" 'assert=loud>.05&&rest<.001' \
+ 'assert=aim(cars[3],cars[0],cars[1])' ArrowUp+KeyW:2.8 "$(is 'cars[3].hitCount===1||cars[3].hitCount===2')" "$(is 'h("shutter:0")===1&&!h("shutter:1")&&h("silence")===2')"
+}
 four() {
 drive Digit4:.2 "$ready" "$meter" KeyB:.15 KeyN:.15 KeyH:.15 \
  "$(is '[1,2,3].every(i=>h("select:"+i)===1)&&new Set(c.seat.slice(1).map(s=>s.pan.pan.value.toFixed(1))).size===3')" Enter:.1 ArrowUp+KeyW+KeyI+Numpad8:6.4 \
@@ -62,4 +71,4 @@ drive '=(()=>{const d=BaseAudioContext.prototype.decodeAudioData;BaseAudioContex
 drive '=window.fetch=()=>Promise.reject(Error("offline"));1' KeyV:.2 Enter:.1 ArrowUp:5 'assert=player.v>25&&state==="playing"&&!synth&&!Object.keys(soundFrame.check().buffers).length'
 HASH='#seed=5&sound=synth' drive KeyV:.2 Enter:.1 ArrowUp:3 'assert=synth&&onCue===null&&typeof soundFrame==="undefined"&&!!motor'
 }
-if [ $# = 0 ]; then race; drinks; four; modes; fallback; else "$1"; fi
+if [ $# = 0 ]; then race; drinks; shutter; four; modes; fallback; else "$1"; fi

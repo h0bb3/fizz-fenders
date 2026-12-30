@@ -17,7 +17,7 @@ const shots={
  wall:{db:-8,gap:.35},bump:{db:-9,gap:.25},land:{db:-8},splash:{db:-5},surface:{db:-8},up:{db:-14,tuned:1},down:{db:-15,tuned:1},
  use1:{db:-5},use2:{db:-6},use3:{db:-6},use4:{db:-6},use5:{db:-6},use6:{db:-6},use7:{db:-6},
  hit1:{db:-3,duck:5},hit2:{db:-4,duck:4},hit3:{db:-4,duck:4},hit4:{db:-3,duck:8},hit5:{db:-4,duck:4},hit7:{db:-5},
- hic:{db:-5},snap:{db:-6},thaw:{db:-7},block:{db:-4,duck:3},cap:{db:-4,duck:3},caplost:{db:-4,duck:4},line:{db:-5}
+ hic:{db:-5},snap:{db:-6},thaw:{db:-7},shutter:{db:-5,gap:.5},block:{db:-4,duck:3},cap:{db:-4,duck:3},caplost:{db:-4,duck:4},line:{db:-5}
 }
 for(let i=0;i<4;i++){shots['tell1-'+i]={db:-7,tuned:1};shots['tell2-'+i]={db:-5,tuned:1}}
 const warnings=[1,2,3,4,5,6].map(i=>'warn'+i),warningTime=2.1,warningLevel=-7
@@ -61,7 +61,9 @@ function wire(){
  effects=gain(out);room=gain(effects)
  for(let i=0;i<4;i++){
   const pan=ctx.createStereoPanner();pan.connect(effects)
-  const water=filter(pan);seat[i]={pan,water,bus:gain(water),loop:{},warning:null,hiccups:0}
+  // The shutter has a way of its own past the effects: it is the last thing heard before the silence.
+  const shutter=ctx.createStereoPanner();shutter.connect(out)
+  const water=filter(pan);seat[i]={pan,water,shutter,bus:gain(water),loop:{},warning:null,hiccups:0}
  }
 }
 const glide=(param,value,t=.06)=>param.setTargetAtTime(value,ctx.currentTime,t)
@@ -85,7 +87,8 @@ function shot(name,p,{db=0,at=0,rate=1}={}){
  }
  last[key]=now;count(key)
  if(spec.tuned&&tune?.name==='last')rate*=2**(2/12)  // the band plays the last lap a tone up
- const v=source(name,i<0?room:seat[i].bus,spec.db+db-(i<0?0:crowd()*.6),{rate,at})
+ if(name==='shutter')seat[i].shutter.pan.value=places[seats-1][i]
+ const v=source(name,i<0?room:name==='shutter'?seat[i].shutter:seat[i].bus,spec.db+db-(i<0?0:crowd()*.6),{rate,at})
  voices.set(v.s,v)
  if(spec.duck&&db>-3){
   duck.gain.cancelScheduledValues(now);duck.gain.setTargetAtTime(level(-spec.duck/seats),now,.02);duck.gain.setTargetAtTime(1,now+.45,.3)
@@ -225,6 +228,8 @@ onCue=(name,p,x)=>{
   return
  }
  if(name==='hit'){
+  // One click for whoever threw the Still Soda, however many it caught. The caught hear nothing at all.
+  if(x===6){const by=cars.find(q=>q!==p&&q.human&&q.laughDrink===6&&q.laugh>1.14);if(by)shot('shutter',by);return}
   if(p.human)shot('hit'+x,p)
   // Whoever threw it hears it land.
   const from=cars.find(q=>q!==p&&q.human&&q.laughDrink===x&&q.laugh>1.14)
