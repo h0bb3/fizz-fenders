@@ -117,3 +117,267 @@ function marina(frame){
   })
  }
 }
+// Far set pieces keep a thin haze instead of the full fog, so a course's
+// landmark still reads from the other side of the bay.
+function thinFog(root,amount=.22){
+ root.traverse(o=>{
+  if(!o.isMesh)return
+  o.material.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',
+    `#ifdef USE_FOG
+     float haze=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*(cameraPosition.y<-4.?1.:${amount.toFixed(3)}));
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,haze);
+    #endif`)
+  }
+  o.material.customProgramCacheKey=()=>'thin'+amount
+ })
+ return root
+}
+// Highpour Falls. The fountain tower fills a giant glass through its
+// swan neck. The road climbs the syrup line, leaves through the spout over
+// the stream and winds down around the glass to its drain.
+function falls(frame){
+ const cherry=0xff4274,cream=0xfff1d0,lime=0x62cf2a
+ const glassAt=V(226,0,54),towerAt=V(254,0,-72)
+ const flow=(w,h,streaks)=>{
+  const map=texture(w,h,c=>{
+   c.fillStyle='#ff4274';c.fillRect(0,0,w,h)
+   for(let i=0;i<streaks;i++){
+    c.fillStyle=['#ff7fa0','#ff2a62','#fff3dc','#ffb1c4'][i%4]
+    const x=random()*w,y=random()*h,l=h*(.12+random()*.3),t=2+random()*5
+    // Wrap each streak so the scroll never shows a seam.
+    for(const dy of [0,-h])c.fillRect(x,y+dy,t,l)
+   }
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  return map
+ }
+ // The glass.
+ const glass=group(world,glassAt.x,0,glassAt.z)
+ glass.scale.set(1.26,1,1.26)
+ cyl(glass,0xc9f4f6,0,-5,0,20.4,7,19.6,36)
+ cyl(glass,cherry,0,30,0,23.5,64,19.4,36)
+ cyl(glass,cream,0,62.6,0,23.7,1.6,23.5,36)
+ for(let i=0;i<16;i++){
+  const a=i*2.4,r=7+15*((i*.37)%1)
+  pod(glass,cream,cos(a)*r,63.3,sin(a)*r,4+2*sin(i*5),1.5,4+2*cos(i*3))
+ }
+ // Foam runs over the rim in three places.
+ for(const [a,len] of [[.5,22],[2.7,15],[4.4,28]])for(let j=0;j<6;j++){
+  const y=72-j*len/6,r=25.3-(72-y)*.064
+  pod(glass,cream,cos(a+j*.045)*r,y,sin(a+j*.045)*r,3.6-j*.42,3.4,2)
+ }
+ ring(glass,light(0xf2ffff),0,72,0,25.2,1.15,48).rotation.x=PI/2
+ ring(glass,0xc9f4f6,0,-1.6,0,20.3,.9,48).rotation.x=PI/2
+ // A striped straw and a wheel of lime on the rim.
+ const from=V(-9,58,5),to=V(-33,112,23),step=to.clone().sub(from).multiplyScalar(1/12)
+ for(let i=0;i<12;i++)bar(glass,i%2?cream:punch,from.clone().addScaledVector(step,i),from.clone().addScaledVector(step,i+1),2.3,2.3,14)
+ bar(glass,punch,to,V(-47,115,33),2.3,2.3,14)
+ orb(glass,punch,to.x,to.y,to.z,2.3)
+ const wheel=group(glass,18.5,76,-17.5);wheel.rotation.set(0,-.76,.13)
+ cyl(wheel,lime,0,0,0,12,2.2,12,28).rotation.x=PI/2
+ for(const d of [-1,1]){
+  cyl(wheel,cream,0,0,1.14*d,10.9,.14,10.9,28).rotation.x=PI/2
+  for(let j=0;j<8;j++)mesh(wheel,new T.CircleGeometry(9.7,4,j*TAU/8+.06,TAU/8-.12),light(0xd4f55a),0,0,1.26*d).rotation.y=d<0?PI:0
+  cyl(wheel,cream,0,0,1.3*d,1.3,.14,1.3,10).rotation.x=PI/2
+ }
+ bake(glass)
+ const shell=mesh(glass,new T.CylinderGeometry(25.2,20.3,76,40,1,true),new T.MeshBasicMaterial({color:0xdcfdff,transparent:true,opacity:.2,depthWrite:false}),0,34,0)
+ for(const a of [.9,1.12,3.9]){
+  const glint=mesh(glass,new T.CylinderGeometry(25.3,20.4,66,2,1,true,a,a===1.12?.03:.085),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,depthWrite:false}),0,34,0)
+  glint.renderOrder=1
+ }
+ thinFog(glass)
+ // Ice turns slowly around the pour.
+ const ice=group(world,glassAt.x,63,glassAt.z)
+ ice.scale.set(1.26,1,1.26)
+ for(let i=0;i<6;i++){
+  const a=i*TAU/6+.3,r=i%2?14.5:11,size=8.4+2.4*sin(i*2.1)
+  const cube=box(ice,0xd9fbff,cos(a)*r,sin(i*1.7)*1.1,sin(a)*r,size,size,size)
+  cube.rotation.set(.5+i,i*.9,.3*i)
+  box(ice,light(0xffffff),cos(a)*r,sin(i*1.7)*1.1+size*.2,sin(a)*r,size*.72,size*.72,size*.72).rotation.copy(cube.rotation)
+ }
+ bake(ice);thinFog(ice)
+ landmarks.push(t=>{ice.rotation.y=-t*.11;ice.position.y=63+.7*sin(t*1.3)})
+ // The tower.
+ const tower=group(world,towerAt.x,0,towerAt.z)
+ cyl(tower,0x2b2a63,0,16,0,24,48,27,32)
+ cyl(tower,punch,0,41,0,24.8,3,24.8,32)
+ cyl(tower,cream,0,68,0,19.5,52,21,32)
+ for(let i=0;i<12;i++){
+  const a=i*TAU/12
+  cyl(tower,shiny(0xdfeef2),cos(a)*20,68,sin(a)*20,1.5,52,1.9,10)
+ }
+ for(const y of [52,84])cyl(tower,gold,0,y,0,21.6,2.2,21.6,32)
+ cyl(tower,punch,0,101,0,27,14,22,32)
+ cyl(tower,gold,0,94.6,0,24.2,1.6,23,32)
+ cyl(tower,gold,0,108.6,0,27.6,1.6,27.6,32)
+ mesh(tower,new T.SphereGeometry(25,32,12,0,TAU,0,PI/2),paint(cream),0,109,0)
+ cyl(tower,shiny(0xdfeef2),0,134,0,3.4,8,6,16)
+ // Lit windows wind up the shaft beside the summit turn.
+ for(let i=0;i<10;i++){
+  const a=-1.2+i*.52,y=58+i*2.6
+  box(tower,light(0xffd95a),cos(a)*20.6,y,sin(a)*20.6,3,5,1.2).rotation.y=-a+PI/2
+ }
+ // The swan neck carries the drink over the summit to the glass.
+ const reach=glassAt.clone().sub(towerAt),span=reach.length(),aim=reach.normalize()
+ const neck=[[24,103],[50,131],[.66*span,146],[.88*span,138],[span,120]].map(([d,y])=>[aim.x*d,y,aim.z*d])
+ const tip=neck[4]
+ pipe(tower,shiny(0xdfeef2),neck,5.2,40)
+ for(const [x,y,z] of [neck[0],neck[4]])orb(tower,gold,x,y,z,6.6)
+ cyl(tower,gold,tip[0],115.5,tip[2],6.4,5,5.4,20)
+ cyl(tower,ink,tip[0],112.6,tip[2],5,1.2,5,20)
+ bake(tower);thinFog(tower)
+ // The marquee turns around the drum.
+ const sign=texture(1024,128,(c,w,h)=>{
+  c.fillStyle='#1b1846';c.fillRect(0,0,w,h)
+  c.fillStyle='#ffcc18';c.fillRect(0,0,w,9);c.fillRect(0,h-9,w,9)
+  c.font='92px Lilita, sans-serif';c.textBaseline='middle';c.textAlign='center'
+  c.fillStyle='#fff5d5';c.fillText('HIGHPOUR',w*.27,h*.54)
+  c.fillStyle='#46ffe0';c.fillText('ON TAP',w*.76,h*.54)
+  c.fillStyle='#ff275a';for(const x of [.52,.995,.005]){c.beginPath();c.arc(w*x,h*.5,17,0,TAU);c.fill()}
+ })
+ sign.wrapS=T.RepeatWrapping;sign.repeat.x=3
+ const marquee=mesh(world,new T.CylinderGeometry(27.9,27.9,10,48,1,true),print(sign),towerAt.x,101,towerAt.z)
+ thinFog(marquee)
+ // The tap handle rocks on top of the dome.
+ const handle=group(world,towerAt.x,137,towerAt.z)
+ bar(handle,shiny(0xdfeef2),V(0,0,0),V(0,26,0),2.6,1.7,12)
+ orb(handle,punch,0,29,0,6.2,7.4,6.2)
+ orb(handle,ink,0,0,0,4.2)
+ bake(handle);thinFog(handle)
+ // The pour itself, and the stream the karts fly over.
+ const pour=flow(256,512,90),stream=flow(512,512,150)
+ pour.repeat.set(2,1)
+ const column=mesh(world,new T.CylinderGeometry(4.3,5.4,50,20,1,true),print(pour),glassAt.x,88,glassAt.z)
+ thinFog(column)
+ const splash=new T.InstancedMesh(unitPod,new T.MeshBasicMaterial({color:0xfff4de}),26)
+ splash.position.set(glassAt.x,63,glassAt.z);world.add(splash);splash.frustumCulled=false
+ thinFog(splash)
+ const [gapIn,gapOut]=roadGap()
+ stream.repeat.set(1,3)
+ const ribbon=strip(-9.75,-.5,9.75,-.5,new T.MeshBasicMaterial({map:stream,transparent:true,opacity:.86,depthWrite:false}),1,gapIn-1,gapOut+2.5,36,true)
+ ribbon.renderOrder=1
+ const m=new T.Matrix4()
+ landmarks.push(t=>{
+  marquee.rotation.y=t*.16
+  handle.rotation.z=.42*sin(t*.7);handle.rotation.x=.1*sin(t*1.1)
+  pour.offset.y=t*.9;stream.offset.y=t*1.5;jet.offset.y=-t*1.1
+  for(let i=0;i<26;i++){
+   const f=mod(t*.8+i*.137,1),a=i*2.4,r=5+f*8.5,size=(1.5+1.1*sin(i*9))*(1-f*f)
+   m.makeScale(size,size,size).setPosition(cos(a)*r,1+7*f*(1-f)*(1.5+sin(i*4)),sin(a)*r)
+   splash.setMatrixAt(i,m)
+  }
+  splash.instanceMatrix.needsUpdate=true
+ })
+ // The road leaves through the spout. A feed pipe joins it to the tower.
+ const chrome=shiny(0xdfeef2)
+ const spout=post(frame,jumpS-5,0)
+ mesh(spout,new T.CylinderGeometry(12.7,14.4,11,36,1,true),new T.MeshPhongMaterial({color:0xdfeef2,shininess:72,specular:0x888888,side:T.DoubleSide}),0,2.3,0).rotation.x=PI/2
+ for(const [z,r,c] of [[-5.5,12.7,gold],[5.5,14.4,gold],[-1.5,13.4,punch]])ring(spout,c,0,2.3,z,r,.62,48)
+ const feed=track(jumpS-5,14.2,4).p
+ bar(frame,chrome,V(towerAt.x+17,62,towerAt.z+11),feed,2.5,2.5,14)
+ for(const t of [.14,.52,.9])orb(frame,gold,mix(towerAt.x+17,feed.x,t),mix(62,feed.y,t),mix(towerAt.z+11,feed.z,t),3.3)
+ // Foam where the stream meets the road again.
+ for(let i=0;i<13;i++)pod(frame,cream,...track(gapOut+1+sin(i*5)*1.6,-9+i*1.5,.1).p.toArray(),2.1+.7*sin(i*3),1.1,2.3)
+ // Two syrup lines run up the climb from their kegs, under chrome hoops.
+ const lineIn=138,lineOut=316,lane=13.1,lines=[]
+ for(const [d,color,label] of [[1,gold,'LEMON'],[-1,punch,'CHERRY']]){
+  const pts=[]
+  for(let s=lineIn;s<=lineOut;s+=7)pts.push(track(s,d*lane,1.5).p.toArray())
+  const keg=track(lineIn-12,d*25).p
+  pts.unshift([keg.x,keg.y+11,keg.z],[mix(keg.x,pts[0][0],.45),keg.y+10,mix(keg.z,pts[0][2],.45)])
+  const end=track(lineOut+6,d*lane,1.5).p
+  pts.push(d>0?[mix(end.x,towerAt.x,.3),end.y-3,mix(end.z,towerAt.z,.3)]:[end.x,end.y-12,end.z-3])
+  mesh(frame,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>V(...a))),pts.length*3,1.5,8,false),shiny(color))
+  for(let s=lineIn+9;s<lineOut;s+=18)ring(post(frame,s,d*lane,1.5),ink,0,0,0,1.72,.36,14)
+  const barrel=group(frame,keg.x,0,keg.z)
+  cyl(barrel,color,0,keg.y/2+1,0,8.6,keg.y+10,8.6,24)
+  for(const y of [-1,keg.y*.5+1,keg.y+3])cyl(barrel,cream,0,y,0,8.9,1.5,8.9,24)
+  cyl(barrel,ink,0,keg.y+6.6,0,7.6,1.4,8.6,24)
+  cyl(barrel,chrome,0,keg.y+9,0,2.4,4,2.4,12)
+  const band=billboard(label,d>0?'#ffcc18':'#ff275a',d>0?'#3b1d4d':'#fff5d5')
+  for(const a of [.4,PI+.4])mesh(barrel,new T.CylinderGeometry(8.75,8.75,keg.y*.42,16,1,true,a-1.2,2.4),band,0,keg.y*.5+3.6,0)
+  lines.push({d,samples:Array.from({length:Math.floor((lineOut-lineIn)/3)},(_,i)=>track(lineIn+i*3,d*lane,1.5))})
+ }
+ for(let s=lineIn+24;s<lineOut;s+=31){
+  const hoop=post(frame,s,0)
+  mesh(hoop,new T.TorusGeometry(lane,.62,6,30,PI),chrome,0,1.5,0)
+  mesh(hoop,new T.TorusGeometry(lane,.3,6,30,PI),paint(ink),0,1.5,.7)
+  for(let j=1;j<8;j++)pod(hoop,light(j%2?gold:ice),cos(j*PI/8)*lane,1.5+sin(j*PI/8)*lane,-.62,.52)
+ }
+ // Rings of light ride up both lines.
+ const pulses=new T.InstancedMesh(new T.TorusGeometry(1.95,.42,6,14),new T.MeshBasicMaterial({color:0xfff7dc}),18)
+ world.add(pulses);pulses.frustumCulled=false
+ const spot=new T.Object3D()
+ // Big bubbles climb past the bowl and the glass.
+ const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,16,10),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  vertexShader:`varying vec3 N,P;
+   void main(){
+    vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);
+    P=p.xyz;N=normalMatrix*mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`varying vec3 N,P;
+   void main(){
+    vec3 n=normalize(N);
+    float edge=pow(1.-clamp(dot(n,-normalize(P)),0.,1.),2.2);
+    float glint=smoothstep(.975,.99,dot(n,normalize(vec3(-.5,.67,.59))));
+    vec3 color=mix(vec3(1.,.72,.82),vec3(1.,1.,.94),clamp(edge+glint,0.,1.));
+    gl_FragColor=vec4(color,.05+edge*.8+glint*.85);
+   }`
+ }),42)
+ world.add(bubbles);bubbles.frustumCulled=false;bubbles.renderOrder=2
+ const columns=[25,70,118,165,212,300].map(a=>V(glassAt.x+cos(a*PI/180)*99,0,glassAt.z+sin(a*PI/180)*99))
+ columns.push(V(glassAt.x-7,62,glassAt.z+9))
+ // Three soda guns stand in the bay and top the glass up over the road.
+ const jet=texture(128,512,(c,w,h)=>{
+  c.fillStyle='#fff';c.fillRect(0,0,w,h)
+  for(let i=0;i<60;i++){
+   c.fillStyle=i%3?'#ffffffcc':'#00000022'
+   const x=random()*w,y=random()*h,l=h*(.1+random()*.25)
+   for(const dy of [0,-h])c.fillRect(x,y+dy,3+random()*5,l)
+  }
+ })
+ jet.wrapS=jet.wrapT=T.RepeatWrapping;jet.repeat.set(1,5)
+ for(const [deg,color] of [[112,0xa5e636],[182,0xffa21c],[248,0x4fd8ff]]){
+  const a=deg*PI/180,turn=mod(deg,360)/450,road=46-40*turn
+  const at=(r,y)=>V(glassAt.x+cos(a)*r,y,glassAt.z+sin(a)*r)
+  const path=[at(108,road-9),at(92,road+12),at(72,road+25),at(52,81),at(33,81),at(17,66)]
+  mesh(world,new T.TubeGeometry(new T.CatmullRomCurve3(path),36,1.6,8,false),new T.MeshBasicMaterial({map:jet,color}))
+  const aim=path[1].clone().sub(path[0]).normalize(),gun=path[0]
+  cyl(frame,ink,gun.x,gun.y/2-5,gun.z,3,gun.y+6,4.4,14)
+  cyl(frame,color,gun.x,gun.y-5.6,gun.z,3.5,1.6,3.5,14)
+  orb(frame,chrome,gun.x,gun.y-1.5,gun.z,5.2)
+  bar(frame,chrome,gun.clone().addScaledVector(aim,-2),gun.clone().addScaledVector(aim,6.5),2.9,1.9,14)
+  const lip=gun.clone().addScaledVector(aim,6.5),collar=ring(frame,gold,lip.x,lip.y,lip.z,1.9,.5,16)
+  collar.quaternion.setFromUnitVectors(V(0,0,1),aim)
+  orb(frame,color,gun.x,gun.y+3.6,gun.z,2.3)
+ }
+ // Ice floats where the road comes up out of the bay.
+ const floes=new T.InstancedMesh(unitBox,paint(0xc4f4ff),6)
+ world.add(floes);floes.frustumCulled=false
+ const berths=[[diveOut+2,27,12],[diveOut+18,-25,9.5],[diveOut-22,-30,11],[diveOut-28,31,8.5],[diveIn-4,-31,10.5],[diveIn+26,-27,9]].map(([s,x,size],i)=>({p:track(s,x).p.setY(-4.6),size,i}))
+ landmarks.push(t=>{
+  for(const [j,{samples}] of lines.entries())for(let i=0;i<9;i++){
+   const at=mod(t*5.2+i*samples.length/9+j*3,samples.length-1),k=Math.floor(at),a=samples[k],b=samples[k+1]
+   spot.position.copy(a.p).lerp(b.p,at-k);spot.quaternion.copy(a.q)
+   spot.scale.setScalar(1+.14*sin(t*6+i));spot.updateMatrix()
+   pulses.setMatrixAt(j*9+i,spot.matrix)
+  }
+  pulses.instanceMatrix.needsUpdate=true
+  for(let i=0;i<42;i++){
+   const c=columns[i%columns.length],f=mod(t*.07+i*.618,1),size=(1.5+2.3*sin(i*7.3)**2)*min(1,f*9)*(f>.96?1+(f-.96)*9:1)
+   m.makeScale(size,size*(1+.06*sin(t*3+i)),size).setPosition(c.x+5*sin(i*2.1+f*9),c.y-3+f*(104-c.y),c.z+5*cos(i*1.3+f*7))
+   bubbles.setMatrixAt(i,m)
+  }
+  bubbles.instanceMatrix.needsUpdate=true
+  for(const {p,size,i} of berths){
+   spot.position.set(p.x,p.y+.9*sin(t*.9+i*2),p.z)
+   spot.rotation.set(.34*sin(i*5)+.05*sin(t*.7+i),i*1.1+t*.03,.3*cos(i*3)+.05*cos(t*.6+i))
+   spot.scale.setScalar(size);spot.updateMatrix();floes.setMatrixAt(i,spot.matrix)
+  }
+  floes.instanceMatrix.needsUpdate=true
+ })
+}
+sceneryBuilders.falls=falls

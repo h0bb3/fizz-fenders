@@ -26,7 +26,7 @@ function plotCircuit(spec){
   return total/weight
  }
  const frames=rawFrames.map(({p,f,k},i)=>{
-  const angle=smoothed(i,'angle',46)*1.066
+  const angle=smoothed(i,'angle',46)*1.066*(spec.bank||1)
   const r=f.clone().cross(Y).normalize().applyAxisAngle(f,angle)
   const u=r.clone().cross(f).normalize()
   return {p,r,u,f,k,angle,q:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(r,u,f.clone().negate()))}
@@ -78,17 +78,29 @@ function roadCanvas(c,w,h){
  }
  c.fillStyle='#13173b66';c.fillRect(0,0,w,3)
 }
-function strip(x,y,x2,y2,mat,repeat=1,s0=0,s1=lengthM,steps=800){
+// A course may leave the road out for a stretch after its jump. Metres
+// from the lip, e.g. gap:[4,60]. Its scenery draws what the karts fly over.
+function roadGap(){
+ const gap=circuits[zone].gap
+ return gap?[jumpS+gap[0],jumpS+gap[1]]:[Infinity,Infinity]
+}
+function strip(x,y,x2,y2,mat,repeat=1,s0=0,s1=lengthM,steps=800,whole=false){
  // A twisting bank is not a plane. Subdivide across it to match the
  // continuously varying frame used by the tires and contact shadows.
  const geo=new T.BufferGeometry(),p=[],uv=[],idx=[],lanes=y<0&&y2<0?1:abs(x-x2)>12?10:1
- for(let i=0;i<=steps;i++){
-  const t=i/steps,s=mix(s0,s1,t),a=track(s,x,y).p,b=track(s,x2,y2).p
+ // Every strip breaks at exactly the same two stations.
+ const [gapIn,gapOut]=whole?[Infinity,Infinity]:roadGap(),stations=[]
+ for(let i=0;i<=steps;i++)stations.push(mix(s0,s1,i/steps))
+ for(const s of [gapIn,gapOut])if(s>s0&&s<s1)stations.push(s)
+ stations.sort((a,b)=>a-b)
+ for(const [i,s] of stations.entries()){
+  const t=(s-s0)/(s1-s0),a=track(s,x,y).p,b=track(s,x2,y2).p
+  const open=i&&(s+stations[i-1])/2>gapIn&&(s+stations[i-1])/2<gapOut
   for(let col=0;col<=lanes;col++){
    const k=col/lanes,j=i*(lanes+1)+col
    p.push(mix(a.x,b.x,k),mix(a.y,b.y,k),mix(a.z,b.z,k))
    uv.push(k,t*repeat)
-   if(col&&i){
+   if(col&&i&&!open){
     const l=j-lanes-1
     idx.push(l-1,l,j-1,j-1,l,j)
    }
@@ -207,8 +219,20 @@ function buildBay(){
   for(let i=0;i<3;i++){c.beginPath();for(let [x,y] of [[0,0],[43,0],[90,64],[43,128],[0,128],[47,64]])c.lineTo(i*84+x,y);c.fill()}
  })))
  const labels=[billboard('FIZZ!','#fa245b','#fff5cb'),billboard('SURF','#092446','#52ffe2'),billboard('POP!','#ffb419','#461638')]
+ const [gapIn,gapOut]=roadGap()
+ // Close the open section at both ends of a gap.
+ for(const [s,d] of [[gapIn,-1],[gapOut,1]])if(isFinite(s)){
+  const cap=post(deco,s+d*.12,0)
+  box(cap,ink,0,-.72,0,21.04,1.46,.24)
+  for(const side of [-1,1])box(cap,punch,side*9.85,.51,0,.54,1.02,.24)
+  box(cap,vanilla,0,-.1,d*.02,19.2,.2,.3)
+ }
+ // A support never stands in a road that passes below it.
+ const crossing=(a,s)=>frames.some((f,j)=>j%2===0&&f.p.y<a.y-3&&Math.hypot(f.p.x-a.x,f.p.z-a.z)<16&&
+  abs(mod(j*lengthM/sampleCount-s+lengthM/2,lengthM)-lengthM/2)>40)
  for(let i=0;i<100;i++){
   const s=i*lengthM/100,a=track(s),k=a.k
+  if(s>gapIn-1&&s<gapOut+1)continue
   for(let d of [-1,1]){
    const b=post(deco,s,d*9.94)
    box(b,ink,0,1.1,0,.5,2.24,.5)
@@ -224,7 +248,7 @@ function buildBay(){
     panel(sign,labels[(i/4+1)%3],0,0,0,8.8,2.25)
    }
   }
-  if(i%3===0&&a.p.y>2){
+  if(i%3===0&&a.p.y>2&&!crossing(a.p,s)){
    const b=group(deco,a.p.x,0,a.p.z)
    cyl(b,0x44437a,0,a.p.y/2-5,0,3.4,a.p.y+1,4.6,10)
    cyl(b,punch,0,a.p.y-5.45,0,4,.9,4,10)
@@ -302,6 +326,8 @@ function islands(){
   const s=i*lengthM/68,side=i%2?1:-1,a=track(s),v=a.r.clone().setY(0).normalize()
   const b=a.p.clone().addScaledVector(v,(23+random()*16)*side)
   if(a.p.y<-2||frames.some((f,j)=>j%8===0&&Math.hypot(f.p.x-b.x,f.p.z-b.z)<19))continue
+  // A course keeps the bay's islands off its own set pieces with clear:[[x,z,radius],...].
+  if(circuits[zone].clear?.some(([x,z,r])=>Math.hypot(b.x-x,b.z-z)<r))continue
   let g=group(islands,b.x,-4,b.z);g.rotation.y=-Math.atan2(v.z,v.x)
   const h=4+random()*max(10,a.p.y)
   pod(g,tone(0xf89659,0x642445,0x1b245e),0,0,0,14,h,12)

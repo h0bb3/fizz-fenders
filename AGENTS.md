@@ -22,12 +22,15 @@ Append a plain entry to `circuits` in `tracks.js`.
 
 ```js
 // points is a list of [x,y,z] triples. Supply an original complete loop.
-{name, theme, scenery, firstTurn, tabSide, jump, drinks, points}
+{name, theme, scenery, firstTurn, tabSide, jump, drinks, points, bank, gap, clear}
 ```
 
 - `name` is a short display string. `theme` is 0 for day, 1 for hot or 2 for night. Use an empty string for `scenery` or register a key in `sceneryBuilders` in `landmarks.js`. Its function receives `frame` and adds static geometry there. Add moving groups to `world` and push `seconds => ...` into `landmarks`. The current world and callbacks are cached by `switchCircuit(i)` in `cup.js`.
 - `firstTurn` and `tabSide` are +1 for right or −1 for left. Set `jump` to a fraction of a lap with room for a tab 35 m later and the landing. `drinks` contains one increasing metre position per rack in `items.js`, currently six. The first is normally 37 m.
 - `plotCircuit(spec)` in `bay.js` closes the Catmull–Rom spline automatically. Use Y up, face roughly −Z at the start and avoid repeating the first point. Y below −4 defines a single dive interval from first to last wet sample. `track(s,x=0,y=0)` returns `{p,r,u,f,q,k,angle}` for position, right, up, forward, orientation, signed curvature and bank. `post(parent,s,x,y)` places an aligned group. The road half-width is 9.6 m.
+- `bank`, `gap` and `clear` are optional. `bank` multiplies the roll of the road, default 1. Handling reads the curvature `k` only, so a steeper bank changes the look and leaves the driving alone. `gap:[from,to]` leaves the road, rails, posts and supports out between those metres after the jump lip. `roadGap()` returns the two stations. A kart too slow to jump still follows the spline across, so the scenery builder draws something to drive on there with `strip(x,y,x2,y2,material,repeat,s0,s1,steps,true)`. `clear:[[x,z,radius],...]` keeps the bay's islands off a course's own set pieces.
+- A course may pass over itself. Keep 21 m between centre lines in plan or 14 m in height. A support never stands in a road that passes below it. Karts beyond 175 m of track are not drawn, also when they are close in a straight line. Run `ZONE=3 ONLY=coast,flow,novice nice -n 19 node tools/pace.mjs` and compare rail hits with the first three courses. A long bend multiplies them for a driver who steers in bursts. The seven-second bowl of Highpour Falls, radius 76 m down to 48 m, costs the `novice` strategy seven hits a lap against one or two on the short bends elsewhere.
+- Fog hides scenery beyond about 250 m. `thinFog(root)` in `landmarks.js` gives a baked far landmark a light haze instead. `fixtures()` bakes `frame` after the builder returns. A group that is already baked loses its colours there, so add it to `world`.
 - Tab selection, cup heats, controller names and per-course saves use the array. Test `ZONE=3 ONLY=coast,flow nice -n 19 node tools/pace.mjs` for the fourth course. Drive both approaches to the rails, inspect the jump and dive, complete the cup, switch away and back and verify the ghost on a reload. Run the extension and race suites.
 
 ### Mode

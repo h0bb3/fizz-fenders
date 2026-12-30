@@ -4,7 +4,7 @@
 
 Four fruit mascots, a soda fountain running at full pressure and one big screen. Drift to shake up a boost. The rival who slips past you leaves a trail of fizz you can surf straight back into the lead.
 
-Race Pip, Bram, Zing or Lulu in the nimble Pop Rocket or the heavier, faster Chunk GT. Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the seabed and back into the air.
+Race Pip, Bram, Zing or Lulu in the nimble Pop Rocket or the heavier, faster Chunk GT. Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the seabed and back into the air. The cup ends at Highpour Falls, where the road climbs the syrup lines of a fountain tower, leaves through its spout over a stream of cherry soda and winds down around a giant glass to the drain.
 
 ## First race
 
