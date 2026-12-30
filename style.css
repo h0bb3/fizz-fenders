@@ -299,3 +299,4 @@ h2{font-size:5vw;color:var(--sun)}
 .split [data-field="pop"].tally{font-size:2.08vw}
 [data-field="ticker"]:not([hidden])~.snaps .roll{top:13%}
 [data-field="ticker"]:not([hidden])~[data-field="pop"].tally{top:34%}
+[data-field="range"] small{position:absolute;right:0;top:93%;padding:.32em .7em;background:var(--ink);border-radius:0 0 .45em .45em;color:var(--lime);font:.88em Lilita;white-space:nowrap}

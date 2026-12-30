@@ -17,7 +17,12 @@ function swapDriver(i,direction){
  driverID=crew[0]
 }
 let driverID=0,modelID=0,time=0,clock=0,countdown=0,player
-function alertHUD(p,str,t=.75){p.notice=str;p.noticeTime=t}
+function alertHUD(p,str,t=.75){
+ // A grab leaves a short wake. Its surf message mustn't immediately
+ // overwrite which side won the cap, even on a Quake or a lapped bump.
+ if(chase&&time<p.capNoticeUntil)return
+ p.notice=str;p.noticeTime=t
+}
 // Progress stays unwrapped for laps, finish order and catch-up. Physical
 // contact uses the nearest copy of the road, including across the seam.
 function lapDistance(delta){

@@ -152,7 +152,7 @@ function strawJets(p){
 }
 function hicHop(p){
  if(!warn(p,drinkTarget(p,3),3))return fizzFallback(p)
- flashDrink(p,'BUMP TO PASS!',items[3].color,1.08)
+ flashDrink(p,'HIC-HOP!',items[3].color,1.08)
 }
 function rewindRoot(p){
  if(!warn(p,drinkTarget(p,4),4))return fizzFallback(p)

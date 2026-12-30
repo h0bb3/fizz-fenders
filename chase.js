@@ -4,7 +4,7 @@ const chaseLength=45,capStart=57,capGrace=1.95,capSafe=.85
 let chase=false,capResult=null,holder=null,lock=0,stalled=0
 function chaseReset(){
  capResult=null;holder=null;lock=stalled=0
- for(const p of cars)Object.assign(p,{kept:0,takes:0,follow:0})
+ for(const p of cars)Object.assign(p,{kept:0,takes:0,follow:0,capNoticeUntil:0})
 }
 function capGap(p){return holder?mod(holder.s-p.s+lengthM/2,lengthM)-lengthM/2:0}
 // A freeze and a rewind retain road speed for the restart. Neither is
@@ -19,10 +19,12 @@ function takeCap(p){
  burst(p,gold,28);cue('cap',p);if(last)cue('caplost',last)
  if(p.human){
   alertHUD(p,last?'YOU TOOK IT!':'YOUR CAP!',.79)
+  p.capNoticeUntil=time+.79
   sound(470,.32,'triangle',1660);noise(.16,.11,3850)
  }
  if(last?.human){
   alertHUD(last,roster[p.id].name.toUpperCase()+' TOOK IT!',.82)
+  last.capNoticeUntil=time+.82
   sound(590,.3,'triangle',170)
  }
 }

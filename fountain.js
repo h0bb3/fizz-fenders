@@ -218,10 +218,11 @@ function drinkHUD(p,$){
   ['','SHIELD','AIM FOR RING','SHIELD','SHIELD','HOOK RAIL','SHIELD','RETURN A HIT'][id]||''
  const name=aim?(aim.human?'P'+(aim.i+1):roster[aim.id].name.toUpperCase()):''
  const hint=verb+(aim&&fizzGap(p,aim)<0?' ↓':'')
- const stamp=hint+name+(aim?.id??'')
+ const stamp=id+hint+name+(aim?.id??'')
  if(reach.stamp!==stamp){
   reach.stamp=stamp
-  reach.innerHTML=escapeHTML(hint)+(aim?portraits[aim.id]+'<strong>'+escapeHTML(name)+'</strong>':'')
+  reach.innerHTML=escapeHTML(hint)+(aim?portraits[aim.id]+'<strong>'+escapeHTML(name)+'</strong>':'')+
+   (id===3&&aim?'<small>SPREADS ON BUMPS</small>':'')
  }
  const status=p.stuck?'still':p.rewind?'rewinding':p.hic?'hic':p.drag?'dragged':''
  if(overlay.dataset.effect!==status)overlay.dataset.effect=status

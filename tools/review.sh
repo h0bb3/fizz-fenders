@@ -1,0 +1,53 @@
+#!/bin/bash
+# Keep the driving clock deterministic. Every browser gets fresh local storage.
+set -eu
+cd "$(dirname "$0")/.."
+browser(){ nice -n 19 env HZ=24 node tools/drive.mjs "$@"; }
+# Mark the actual rival, follow a change of position, then verify the drink.
+browser Enter:.1 ArrowUp:3.3 \
+ '=function prepSeal(id){reset();countdown=0;botReady=Infinity;for(const p of cars){p.s=75+p.i*9;p.x=p.i===0?0:p.i===1?-2:4;p.v=42;p.vx=0;p.safe=0}player.item=id;return true}prepSeal(4)' ArrowUp:.12 \
+ 'assert=drinkTarget(player)===cars[1]&&$("range").innerText.includes("REWIND")&&$("range").innerText.includes("BRAM")&&!$("locks").children[1].hidden&&$("locks").children[1].drink===4' \
+ '=cars[1].s=player.s+27;cars[1].x=-4;true' ArrowUp:.12 \
+ 'assert=drinkTarget(player)===cars[2]&&$("range").innerText.includes("ZING")&&$("locks").mask===4' \
+ ArrowUp+KeyX:.12 'assert=cars[2].threat?.from===player&&cars[2].threat.id===4' \
+ '=prepSeal(1);warn(cars[2],player,4);true' ArrowUp:.08 'assert=$("range").innerText==="COUNTER NOW"&&$("locks").hidden' \
+ '=prepSeal(3)' ArrowUp:.12 'assert=$("range").innerText.includes("INFECT")' \
+ '=prepSeal(6);cars[4].guard=2;true' ArrowUp:.12 'assert=$("range").innerText.includes("FREEZE ×5")' \
+ ArrowUp+KeyX:.13 ArrowUp:1.13 'assert=player.frozenCount===4&&$("pop").textContent==="FROZE ×4"&&!cars[4].stuck'
+# A hit and a changing room full of effects at the line. Save the pose for
+# the film, then let the second player race on without stale effects in P1.
+browser Digit2:.1 Enter:.1 ArrowUp+KeyW:4 \
+ '=Object.assign(player,{s:finishLine-.1,v:42,pulse:.7,spin:.2,hic:2,hop:.1,nextHic:0,strawTime:1,guard:2});true' ArrowUp+KeyW:.6 \
+ 'assert=player.finish&&state==="playing"&&player.parked&&lineFilm.frames.some(f=>f[0].hic>0)' \
+ 'assert=!player.pulse&&!player.spin&&!player.hic&&!player.hop&&!player.strawTime&&!player.guard&&$("incoming").hidden&&$("pop").textContent==="FINISHED!"' \
+ 'assert=resultGap(41.9151,41.5249,2)==="+0.40"&&winnerTitle({id:5})==="MO & JO WIN!"' \
+ '=Object.assign(player,{finish:41.5249});cars[1].finish=41.9151;true' 'assert=standings().includes("+0.40")'
+# The lap counter must not make the car next to you intangible.
+browser Digit2:.1 KeyG:.1 Enter:.1 ArrowUp+KeyW:3.1 \
+ '=const rival=cars[1];function setLap(){reset();countdown=0;botReady=Infinity;for(const p of cars){p.s=10+p.i*6;p.v=35;p.x=p.vx=0}rival.s=lengthM+111;player.s=110;takeCap(rival);lock=0;return true}setLap()' \
+ 'assert=capGap(player)===1&&chaseSpeed(player,44)===64' ArrowUp+KeyW:.09 \
+ 'assert=holder===player&&player.bump&&player.notice==="YOU TOOK IT!"' \
+ '=setLap();rival.s+=18;player.item=1;true' ArrowUp+KeyW:.09 \
+ 'assert=$("ticker").innerText.includes("STEAL")&&$("range").innerText.includes("STEAL")&&$("locks").mask===2' \
+ '=player.item=0;wakes.push({s:player.s+lengthM+1,p:rival,x:player.x,life:1,gold:true});true' ArrowUp+KeyW:.041 \
+ 'assert=player.surf&&player.follow>0' \
+ '=for(const p of cars){p.kept=0;p.takes=0;p.v=32};player.kept=rival.kept=20;holder=cars[3];lock=1;time=chaseLength;chaseStep(STEP);true' :2.2 \
+ 'assert=hero===1&&sortedCars()[0]===rival&&$("over-detail").querySelector(".result img").alt===roster[rival.id].name&&$("rematch").innerText.toLowerCase().includes("chase again")'
+# Simulate a faster tab saving after the slower one has already started.
+HASH='#local' browser Enter:.1 ArrowUp:4 \
+ '=saved.set(recordKey("best",zone),36.5);score=42;endRound(true);true' :.1 \
+ 'assert=best===36.5&&readBest(zone)===36.5' KeyQ:.1 KeyT:.1 Enter:.1 ArrowUp:4 \
+ '=saved.set(recordKey("bottle",zone),{id:2,model:0,time:24.83,samples:[[90,0,0,0,0,0]]});time=31;player.s=lengthM-.1;true' ArrowUp:.13 :1.7 \
+ 'assert=bottle.time===24.83&&readBottle(zone).time===24.83&&$("rematch").innerText.toLowerCase().includes("retry")' \
+ Enter:.1 'assert=ghost.userData.warmed' \
+ '=window.shaders=renderer.info.programs.length;true' ArrowUp:3.1 \
+ 'assert=ghost.visible&&renderer.info.programs.length===shaders'
+# Browser shortcuts, local phone availability and a real loss of the GPU.
+browser 'assert=$("openPhones").disabled&&$("openPhones").textContent.includes("LAN")' Enter:.12 ArrowUp:4.5 \
+ '=for(const key of ["ctrlKey","metaKey","altKey"]){const e=new KeyboardEvent("keydown",{code:"KeyR",[key]:true,cancelable:true});if(!window.dispatchEvent(e))throw Error(key)}true' :.1 \
+ 'assert=time>2&&!countdown' \
+ '=const loss=renderer.getContext().getExtension("WEBGL_lose_context");const last=time;const capture=captureBay;window.redrawn=0;captureBay=()=>{redrawn++;capture()};loss.loseContext();true' wait=450 ArrowUp:.45 \
+ 'assert=graphicsLost&&state==="paused"&&!$("graphicsHelp").hidden&&time===last' \
+ '=loss.restoreContext();true' wait=1200 :.15 \
+ 'assert=!graphicsLost&&redrawn===1&&$("graphicsHelp").hidden&&state==="paused"&&time===last' \
+ Escape:.1 ArrowUp:.9 'assert=state==="playing"&&time>last'
