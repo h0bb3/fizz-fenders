@@ -29,6 +29,8 @@ Times are Swedish time (CET).
 | Judges | Claude Opus 5.6 · Gemini 4 Neon · GPT-6.3 Astra | The blind jury |
 | Phone link | GPT-6.3 Astra, reviewed by Claude Opus 5.6 | The link between phones and big screen, its server, the lobby |
 | Character artist | Claude Opus 5.6 | The drivers as 1930s rubber-hose cartoons |
+| Track builder | Claude Fable 5.2 | A fourth course and a ring for Cap Chase |
+| Sound builder | Claude Opus 5.6 | Music and sound |
 
 ## Timeline
 
@@ -223,11 +225,15 @@ Who does what, from 17:40 on 30 December:
 - **The lead builder** (GPT-6.3 Astra, who built the winning prototype) owns the main branch, the driving and the frame rate. Its first package: the repository, and the seams, written down so that others can add a track, a mode, a drink, a driver or a vehicle without reading the whole game.
 - **The character artist** (Claude Opus 5.6) redraws the drivers as 1930s rubber-hose cartoons, in three directions for the owner to choose from, each shown in the kart on the track.
 - **The phone link's builder** (GPT-6.3 Astra) puts the link into the game, builds the lobby that is run from the phones, and sets up the small server that introduces phones to the big screen.
+- **The track builder** (Claude Fable 5.2) adds a fourth course and a ring for the battle mode.
+- **The sound builder** (Claude Opus 5.6) finds the game's music and records its noises. The owner chooses by ear.
 
 | Time | What happened |
 |---|---|
 | 17:52 | The repository is public: five commits, the game at the root, the seams in AGENTS.md. |
 | 17:52 | The phone link, in a local copy: one big screen and four touch pages play a whole cup race, both over WebRTC and over the fallback relay, with a player lost and regained on the way. |
+| 17:57 | The game is live at its own address. A whole race is driven against the live page, with the visit counter blocked. The check first fails on the producer's machine: the test harness asks the browser for a graphics backend that machine does not have, and a game without graphics shows nothing at all. |
+| 18:10 | Two more builders, both Claude: one for a fourth course, the cup's finale, and a ring made for Cap Chase; one for music and sound, who starts with a listening page of two or three directions for the owner. Five builders now work side by side on one main branch, each behind a seam. |
 
 ## Critique rounds
 
