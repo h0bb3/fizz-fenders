@@ -49,7 +49,7 @@ function chaseStep(dt){
    let claim=null
    for(const p of cars){
     if(p===holder||p.spin||p.v<12||!capMoving(p)){p.follow=0;continue}
-    const inFoam=wakes.some(w=>w.gold&&abs(roadGap(p.s-w.s))<2.5&&abs(p.x-w.x)<2.41)
+    const inFoam=wakes.some(w=>w.gold&&abs(lapDistance(p.s-w.s))<2.5&&abs(p.x-w.x)<2.41)
     const duration=controlled(p)?.21:.39
     p.follow=clamp(p.follow+dt*(inFoam?1:-1.6)/duration)
     if(p.follow>=1&&(!claim||abs(capGap(p))<abs(capGap(claim))))claim=p
@@ -75,7 +75,7 @@ function chaseLine(p,x){
  const gap=capGap(p)
  if(holder===p)return clamp(x+2*sin(p.s*.053),-6.1,6.1)
  if(gap>2&&gap<92){
-  const column=wakes.find(w=>w.gold&&abs(roadGap(w.s-p.s-13.5))<8.5)
+  const column=wakes.find(w=>w.gold&&abs(lapDistance(w.s-p.s-13.5))<8.5)
   if(column)return column.x
  }
  if(abs(gap)<18)return holder.x

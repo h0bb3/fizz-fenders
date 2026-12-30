@@ -20,7 +20,7 @@ let driverID=0,modelID=0,time=0,clock=0,countdown=0,player
 function alertHUD(p,str,t=.75){p.notice=str;p.noticeTime=t}
 // Progress stays unwrapped for laps, finish order and catch-up. Physical
 // contact uses the nearest copy of the road, including across the seam.
-function roadGap(delta){
+function lapDistance(delta){
  return abs(delta)<=lengthM/2?delta:delta-lengthM*Math.round(delta/lengthM)
 }
 function sortedCars(){
@@ -226,12 +226,12 @@ function cpu(p,t,dt){
  const toTab=tabS-mod(p.s,lengthM)
  if(toTab>0&&toTab<(cutter?74:55)&&(cutter||hunter&&gap>8))target=tabLane(p)
  if(gap>0&&gap<104&&!p.boost){
-  const tow=wakes.find(w=>w.p.human&&abs(roadGap(w.s-p.s-13))<9&&w.life>.08)
+  const tow=wakes.find(w=>w.p.human&&abs(lapDistance(w.s-p.s-13))<9&&w.life>.08)
   if(!p.air&&tow&&(hunter||cutter&&abs(p.x-tow.x)<5))target=tow.x
  }
  if(chase)target=chaseLine(p,target)
  if(p.hic&&!p.passLock){
-  const rival=cars.find(o=>o!==p&&!o.finish&&!o.guard&&abs(roadGap(p.s-o.s))<9)
+  const rival=cars.find(o=>o!==p&&!o.finish&&!o.guard&&abs(lapDistance(p.s-o.s))<9)
   if(rival)target=rival.x
  }
  if(p.aim)target=p.aim.x
@@ -328,7 +328,7 @@ function tickCar(p,dt){
  if((p.boost||chase&&p===holder&&p.v>8)&&p.trail<=0){
   wakes.push({gold:p===holder,s:p.s,x:p.x,life:1.72,seq:++p.seq,p});p.trail=.038
  }
- if(!p.boost&&!p.scrape&&!p.spin&&!p.braking&&p.v>9)for(let w of wakes)if(w.p!==p&&w.life>0&&abs(roadGap(p.s-w.s))<2.35&&abs(p.x-w.x)<2.53){
+ if(!p.boost&&!p.scrape&&!p.spin&&!p.braking&&p.v>9)for(let w of wakes)if(w.p!==p&&w.life>0&&abs(lapDistance(p.s-w.s))<2.35&&abs(p.x-w.x)<2.53){
   if(!w.gold)w.life=0
   if(!p.surf){cue('surf',p);p.surfs++;w.p.poached++;if(p.human&&!w.gold){alertHUD(p,'WAKE SURF!',.69);sound(337,.34,'triangle',1444)}}
   p.surf=.62;break
@@ -391,7 +391,7 @@ function raceStep(dt){
   }
  }
  for(let a of cars)for(let b of cars){
-  if(a.stuck||b.stuck||a.rewind||b.rewind||a.finish||b.finish||a.i>=b.i||a.bump||b.bump||a.spin||b.spin||abs(roadGap(a.s-b.s))>2.78||abs(a.x-b.x)>2.36)continue
+  if(a.stuck||b.stuck||a.rewind||b.rewind||a.finish||b.finish||a.i>=b.i||a.bump||b.bump||a.spin||b.spin||abs(lapDistance(a.s-b.s))>2.78||abs(a.x-b.x)>2.36)continue
   let d=a.x>b.x?1:-1
   if(chase){tag(a,b);tag(b,a)}
   if(a.hic)passHiccup(a,b);else if(b.hic)passHiccup(b,a)
