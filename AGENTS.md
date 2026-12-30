@@ -69,7 +69,7 @@ For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{r
 
 On Pages, `phones.js` checks /health in the visible garage and opens a room automatically. The response is opaque across origins, so only a confirmed room displays a QR. Hide it while signalling is down. Manual close suppresses retries. LAN stays opt-in. Test with `node link/test/availability.js` using local fixtures. The live client test uses `LIVE=1 bash tools/sofa.sh` with analytics blocked.
 
-Always display the seat assigned by the game. A transport slot can have a different number. Heartbeats must never overwrite that seat or its colour. Send names and drink colours from the game catalogs as data and render labels with textContent.
+Always display the seat assigned by the game. A transport slot can have a different number. Heartbeats must never overwrite that seat or its colour. Maintain a minimum 44 CSS pixel target even while pressed. Use brightness and inset highlights for touch feedback. Send names and drink colours from the game catalogs as data and render labels with textContent.
 
 The phone stack is based on Kart Link 5b183ee. The transport is in `pad/` and the Node server, documentation and tests in `link/`. On Pages use `wss://kart.vibedit.app:8443/ws` through Cloudflare with only `https://h0bb3.github.io` as the additional Origin. LAN uses the game origin. Never read a signalling address from a QR code. Keep the public listener separate from the website with STATIC=0 and LAN=0.
 

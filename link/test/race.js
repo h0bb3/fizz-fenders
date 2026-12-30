@@ -57,7 +57,7 @@ async function race(transport){
         const r=el.getBoundingClientRect()
         if(!r.width)return false
         return r.top<0||r.bottom>innerHeight||r.left<18||r.right>innerWidth-18||
-          (el.matches('button,#wheel')&&(r.width<43||r.height<43))
+          (el.matches('button,#wheel')&&(r.width<44||r.height<44))
       }).map(el=>el.id||el.textContent)
     })
     assert.deepEqual(clipped,[],width+'×'+height)
