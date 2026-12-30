@@ -135,13 +135,22 @@ let _audio = null, _muted = saved.get('muted', false);
 function _unlockSound() {
   try {
     if(!_audio){
-      _audio=new AudioContext()
+      // The smallest buffer, 10 ms, runs dry on a busy machine, and the sound drops out.
+      _audio=new AudioContext({latencyHint:.03})
       effectsBus=_audio.createGain()
       effectsBus.connect(_audio.destination)
     }
-    _audio.resume()
+    if(!document.hidden)_audio.resume()
   } catch {}
 }
+// A tab nobody sees makes no sound, whoever provides it. It goes on where it was when it shows again.
+function restSound(rest){
+  if(!_audio||_audio.state==='closed')return
+  (rest?_audio.suspend():_audio.resume()).catch(()=>{})
+}
+document.addEventListener('visibilitychange',()=>restSound(document.hidden))
+addEventListener('pagehide',()=>restSound(true))
+addEventListener('pageshow',()=>restSound(document.hidden))
 function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
   if (!synth || _muted || _audio?.state !== 'running') return;
   const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();

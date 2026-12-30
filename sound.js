@@ -328,8 +328,6 @@ addEventListener('keydown',event=>{
  const step={Minus:-.1,NumpadSubtract:-.1,Equal:.1,NumpadAdd:.1}[event.code]
  if(step&&!event.ctrlKey&&!event.metaKey)setVolume(volume+step)
 })
-// Frames stop in a hidden tab, so the sound has to be told.
-document.addEventListener('visibilitychange',()=>{if(ctx)document.hidden?ctx.suspend():ctx.resume()})
 // For the checks: what is playing and how often each sound was heard, by name and seat (-1 is the room).
 soundFrame.check=()=>({format,volume,failed,names:[...new Set(all)],newYear,buffers,loading,tune:tune?.name||'',started:tune?.started,freeze,heard,seat,ctx,out,trim,wash,duck,still,effects,rate:tune?.s.playbackRate.value})
 return soundFrame

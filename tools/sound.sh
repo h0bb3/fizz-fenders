@@ -81,9 +81,11 @@ drive KeyT:.2 "$ready" Enter:.1 ArrowUp:3 "$(is 'trial&&c.tune==="rag"')" Escape
  '=takeCap(player);1' "$(is 'h("cap:0")===1')" '=lock=0;cars[1].v=30;takeCap(cars[1]);1' "$(is 'h("caplost:0")===1')" '=time=chaseLength-9.9;1' ArrowUp:2.6 "$(is 'c.tune==="last"')"
 }
 fallback() {
+# A tab nobody sees is silent and goes on when it shows again, with the band and with the old oscillators.
+rest='=(async()=>{const see=async h=>{Object.defineProperty(document,"hidden",{value:h,configurable:true});document.dispatchEvent(new Event("visibilitychange"));await new Promise(r=>setTimeout(r,100));return _audio.state};window.rested=[await see(true),(_unlockSound(),await see(true)),await see(false)].join();dispatchEvent(new Event("pagehide"));await new Promise(r=>setTimeout(r,100));rested+=","+_audio.state;dispatchEvent(new Event("pageshow"));await new Promise(r=>setTimeout(r,100));return rested+=","+_audio.state})()'
 # MP3 stands in where a browser cannot read Ogg Opus. Without any files the race is whole and silent.
-drive '=(()=>{const d=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=function(b,y,n){if(new Uint8Array(b)[0]===79)return Promise.reject(Error("no Opus"));return d.call(this,b,y,n)};return 1})()' KeyV:.2 "$ready" "$whole" 'assert=soundFrame.check().format==="mp3"'
+drive '=(()=>{const d=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=function(b,y,n){if(new Uint8Array(b)[0]===79)return Promise.reject(Error("no Opus"));return d.call(this,b,y,n)};return 1})()' KeyV:.2 "$ready" "$whole" 'assert=soundFrame.check().format==="mp3"' "$rest" 'assert=rested==="suspended,suspended,running,suspended,running"'
 drive '=window.fetch=()=>Promise.reject(Error("offline"));1' KeyV:.2 Enter:.1 ArrowUp:5 'assert=player.v>25&&state==="playing"&&!synth&&!Object.keys(soundFrame.check().buffers).length'
-HASH='#seed=5&sound=synth' drive KeyV:.2 Enter:.1 ArrowUp:3 'assert=synth&&onCue===null&&typeof soundFrame==="undefined"&&!!motor'
+HASH='#seed=5&sound=synth' drive KeyV:.2 Enter:.1 ArrowUp:3 'assert=synth&&onCue===null&&typeof soundFrame==="undefined"&&!!motor' "$rest" 'assert=rested==="suspended,suspended,running,suspended,running"'
 }
 if [ $# = 0 ]; then race; drinks; shutter; midnight; four; modes; fallback; else "$1"; fi
