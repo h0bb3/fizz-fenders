@@ -585,6 +585,19 @@ function newyear(frame){
   const board=panel(gate,numerals,0,10.9,.06,8,7.2),uv=board.geometry.attributes.uv
   for(let i=0;i<uv.count;i++)uv.setXY(i,(col+uv.getX(i))/5,1-(row+1-uv.getY(i))/2)
  }
+ // The podium looks back at the last gate from beyond the line, so its back says the year.
+ const year=texture(512,460,(c,w,h)=>{
+  c.fillStyle='#1b1846';c.fillRect(0,0,w,h)
+  c.fillStyle='#ffcc18'
+  for(let e=26;e<=486;e+=46)for(const v of [24,436]){c.beginPath();c.arc(e,v,9,0,TAU);c.fill()}
+  for(let e=70;e<=390;e+=46)for(const u of [26,486]){c.beginPath();c.arc(u,e,9,0,TAU);c.fill()}
+  // The lens cuts the board's upper third, so the year sits low on it.
+  c.font='180px Lilita, sans-serif';c.textAlign='center';c.textBaseline='middle'
+  c.lineWidth=14;c.strokeStyle='#0c0a26';c.strokeText('2027',256,300);c.fillStyle='#ff5a7c';c.fillText('2027',256,300)
+ })
+ const last=track(lengthM-24),back=group(frame,last.p.x,last.p.y,last.p.z)
+ back.rotation.y=Math.atan2(last.f.x,last.f.z)
+ panel(back,print(year),0,10.9,.3,8,7.2)
  // The same numbers lie painted on the road, since the nearest board hides the next from a driver's seat.
  const road=print(texture(1280,512,(c,w,h)=>{
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
