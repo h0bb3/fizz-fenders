@@ -43,7 +43,7 @@ HASH='#local' browser Enter:.1 ArrowUp:4 \
  '=window.shaders=renderer.info.programs.length;true' ArrowUp:3.1 \
  'assert=ghost.visible&&renderer.info.programs.length===shaders'
 # Browser shortcuts, local phone availability and a real loss of the GPU.
-browser 'assert=$("openPhones").disabled&&$("openPhones").textContent.includes("LAN")' Enter:.12 ArrowUp:4.5 \
+browser 'assert=$("openPhones").disabled&&$("openPhones").textContent==="Play online to join by phone"&&$("openPhones").title.includes("LAN")' Enter:.12 ArrowUp:4.5 \
  '=for(const key of ["ctrlKey","metaKey","altKey"]){const e=new KeyboardEvent("keydown",{code:"KeyR",[key]:true,cancelable:true});if(!window.dispatchEvent(e))throw Error(key)}true' :.1 \
  'assert=time>2&&!countdown' \
  '=const loss=renderer.getContext().getExtension("WEBGL_lose_context");const last=time;const capture=captureBay;window.redrawn=0;captureBay=()=>{redrawn++;capture()};loss.loseContext();true' wait=450 ArrowUp:.45 \

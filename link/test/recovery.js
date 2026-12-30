@@ -4,7 +4,7 @@ import {chromium} from 'playwright-core'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {createServer} from '../server/server.js'
-import {blockAnalytics} from './network.js'
+import {blockAnalytics,firstLayout} from './network.js'
 
 const port=Number(process.env.PORT||8646)
 const root='http://127.0.0.1:'+port+'/'
@@ -24,6 +24,7 @@ try{
   const errors=[]
   for(const page of [tv,pad]){
     await blockAnalytics(page)
+    await firstLayout(page)
     await page.addInitScript(()=>{
       const schedule=window.setTimeout
       window.setTimeout=(fn,ms,...args)=>schedule(fn,fn.name==='open'&&window.delayRetry ? 12000 : ms,...args)
@@ -51,6 +52,7 @@ try{
   await join()
   const second=await browser.newPage()
   await blockAnalytics(second)
+  await firstLayout(second)
   const tips=async()=>{
     await tv.keyboard.press('/')
     await tv.waitForFunction(()=>state==='help'&&_helpFrom==='title')

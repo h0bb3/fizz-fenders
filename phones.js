@@ -45,7 +45,14 @@ function readPhone(i){
  const bits=(b.gas?1:0)|(b.brake?2:0)|(b.steer<-.12?4:0)|(b.steer>.12?8:0)|
    (b.drift?16:0)|(b.item?32:0)|(b.back?256:0)
  const active=state==='playing'?bits:bits&256
- if(!connectedPads.has(i)||phone[i]!==active)setPad(i,active)
+ // The tilt pad sends axes: steering past its own dead zone and the level
+ // of its stick. Hand every fresh sample of a race to the physics. A pad
+ // that sends keys only, and every pad outside a race, uses the bits alone,
+ // which also clears axes left from the race.
+ const axes=b.axes&&state==='playing'
+ if(axes)setPad(i,active,{steer:b.steer,gas:b.gas?b.level:0,brake:b.brake?b.level:0})
+ else if(!connectedPads.has(i)||phone[i]!==active||entry.axes)setPad(i,active)
+ entry.axes=axes
 }
 function pollPhones(){
  for(let i=0;i<4;i++){
@@ -167,7 +174,7 @@ function publishPhones(){
    continue
   }
   const [id,model,item,pressure,,rank,range,,,,,cue]=gauges[i]
-  const race={phase,player:i+1,leader:i===leader,driver:roster[id].name,
+  const race={phase,player:i+1,leader:i===leader,axes:1,driver:roster[id].name,
    place:rank?rank+(['ST','ND','RD'][rank-1]||'TH'):'Trial',captain:leader+1}
   if(phase==='title')Object.assign(race,{
    tips:state==='help',ready:entry.ready,readyCount,players:players.length,canStart:readyToRace(),
@@ -224,7 +231,7 @@ async function connectPads(){
  // The LAN host advertises the same-origin phone service in the document.
  // A plain file server needs no speculative WebSocket connection to /ws.
  if(!onPages&&!document.querySelector('meta[name="fizz-link"]')&&launchParam('lan')!=='1'){
-  open.textContent='Phones need LAN server'
+  open.textContent='Play online to join by phone'
   open.title='Use the LAN launcher in the README or play on the website.'
   return
  }

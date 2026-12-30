@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {createServer} from '../server/server.js'
-import {blockAnalytics} from './network.js'
+import {blockAnalytics,firstLayout} from './network.js'
 
 const live=process.env.LIVE==='1'
 const port=Number(process.env.SOFA_PORT||8646)
@@ -32,6 +32,7 @@ async function race(transport){
     p.setDefaultTimeout(15000)
     p.on('pageerror',e=>{errors.push(e);console.error(e)})
     await blockAnalytics(p)
+    await firstLayout(p)
     await p.addInitScript(relay=>{
       if(relay)window.RTCPeerConnection=undefined
       window.rumbles=[]

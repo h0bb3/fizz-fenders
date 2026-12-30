@@ -1,7 +1,7 @@
 import {chromium,webkit} from 'playwright-core'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
-import {blockAnalytics} from './network.js'
+import {blockAnalytics,firstLayout} from './network.js'
 import {createServer} from '../server/server.js'
 
 const server = createServer()
@@ -17,6 +17,7 @@ try {
     const p = await engine.newPage({viewport:mobile ? {width:844,height:390} : {width:1366,height:768},
       hasTouch:mobile, isMobile:mobile})
     await blockAnalytics(p)
+    await firstLayout(p)
     p.on('pageerror', e=>{ errors.push(e); console.error(e) })
     p.setDefaultTimeout(11000)
     return p

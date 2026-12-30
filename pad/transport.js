@@ -1,13 +1,19 @@
 const keys = ['gas','brake','drift','item','up','down','left','right','ok','back','ready']
+// Bits 11–15 of the key word carry the stick of the tilt pad: 0 means keys
+// only (full gas or brake, steering not yet past a dead zone); 1–31 means
+// the pad sends axes, and the gas or brake held is (n−1)/30 of full.
+const axes = keys.length
 export const neutral = () => unpack([0,0,0])
 export const pack = (seq, input) => [seq >>> 0,
   Math.round(Math.max(-1, Math.min(1, input.steer || 0)) * 32767),
-  keys.reduce((bits,k,i) => bits | (input[k] ? 1 << i : 0), 0)]
+  keys.reduce((bits,k,i) => bits | (input[k] ? 1 << i : 0), 0) |
+    (input.axes ? 1 + Math.round(Math.max(0, Math.min(1, input.level || 0)) * 30) << axes : 0)]
 export function unpack(frame) {
   if (!Array.isArray(frame) || frame.length !== 3 || !frame.every(Number.isInteger)) return
   const [seq, steer, bits] = frame
-  if (seq < 0 || seq > 0xffffffff || Math.abs(steer) > 32767 || bits < 0 || bits >= 1 << keys.length) return
-  const input = {steer:steer / 32767}
+  if (seq < 0 || seq > 0xffffffff || Math.abs(steer) > 32767 || bits < 0 || bits > 0xffff) return
+  const stick = bits >>> axes
+  const input = {steer:steer / 32767, axes:stick > 0, level:stick ? (stick-1) / 30 : 0}
   keys.forEach((k,i) => { input[k] = Boolean(bits & (1 << i)) })
   return input
 }

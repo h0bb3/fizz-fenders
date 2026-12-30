@@ -1,7 +1,7 @@
 // Two browser processes on one machine. Never grants media permission.
 import {chromium} from 'playwright-core'
 import {once} from 'node:events'
-import {blockAnalytics} from './network.js'
+import {blockAnalytics,firstLayout} from './network.js'
 import {createServer} from '../server/server.js'
 import {isIPv4} from 'node:net'
 import assert from 'node:assert/strict'
@@ -16,6 +16,7 @@ try {
   const host = await engines[0].newPage()
   const pad = await engines[1].newPage({viewport:{width:812,height:375},hasTouch:true})
   for (const p of [host,pad]) await blockAnalytics(p)
+  await firstLayout(pad)
   for (const p of [host,pad]) await p.addInitScript(()=>{
     window.detected = new Set()
     if (!window.RTCPeerConnection) return

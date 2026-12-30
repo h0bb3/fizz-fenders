@@ -165,7 +165,19 @@ test('input bounds and flags',()=>{
   const state = unpack(pack(1,{steer:-2,drift:true,ok:true,ready:true}))
   assert.equal(state.steer,-1)
   assert.ok(state.drift && state.ok && state.ready && !state.back)
-  for (const invalid of [[0,0,2048],[0,32768,0],[-1,0,1],null,{}]) assert.equal(unpack(invalid),undefined)
+  for (const invalid of [[0,0,65536],[0,32768,0],[-1,0,1],null,{}]) assert.equal(unpack(invalid),undefined)
+  // Bits 11–15: nothing for a pad of keys, else the stick's level in 30 steps.
+  assert.deepEqual([state.axes,state.level],[false,0])
+  assert.equal(pack(1,{gas:true,level:.5})[2],1)
+  assert.equal(pack(1,{axes:true})[2],2048)
+  for (const level of [0,.1,.5,1]) {
+    const stick = unpack(pack(1,{axes:true,gas:true,level}))
+    assert.ok(stick.axes && stick.gas && Math.abs(stick.level-level) < 1/60)
+  }
+  for (let word = 0; word < 65536; word++) {
+    const {level,axes} = unpack([0,0,word])
+    assert.ok(level >= 0 && level <= 1 && axes === word >= 2048)
+  }
 })
 
 test('room limits per source, lock, resume, kick and host grace',async t=>{
