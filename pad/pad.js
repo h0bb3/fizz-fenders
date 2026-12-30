@@ -274,7 +274,11 @@ $('full').onclick = async () => {
   try {
     if (document.fullscreenElement || document.webkitFullscreenElement)
       await (document.exitFullscreen || document.webkitExitFullscreen).call(document)
-    else await (root.requestFullscreen || root.webkitRequestFullscreen).call(root)
+    else {
+      await (root.requestFullscreen || root.webkitRequestFullscreen).call(root)
+      // Leaving fullscreen drops the lock the start card took. Take it again.
+      if (!classic) await screen.orientation?.lock?.('landscape').catch(() => {})
+    }
   } catch { toast('Fullscreen unavailable') }
 }
 async function wake() {

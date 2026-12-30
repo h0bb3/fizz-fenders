@@ -182,7 +182,8 @@ async function drive(transport){
     // The pictures are the game's own: same file as the one the artist baked.
     const bytes=await pad.evaluate(async()=>(await (await fetch('cast/driver-3.webp')).arrayBuffer()).byteLength)
     assert.ok(bytes>4000,'picture '+bytes)
-    const event=await tv.evaluate(()=>phones[0].last.length)
+    // As it goes out: wrapped with its rumble, in UTF-8.
+    const event=await tv.evaluate(()=>new TextEncoder().encode(JSON.stringify({race:JSON.parse(phones[0].last),rumble:0})).length)
     console.log(transport,'garage event is',event,'bytes of 1024')
     assert.ok(event<700)
     // A second phone: its driver wears its seat number on the first phone.
@@ -210,7 +211,7 @@ async function drive(transport){
     await pad.evaluate(()=>{window.screenAngle=90})
     await tilt(0)
     await pad.waitForFunction(()=>!document.body.classList.contains('sideways'))
-    for(const [p,width,height] of [[pad,844,390],[pad,740,360],[pad,568,320],[guest,740,360]]){
+    for(const [p,width,height] of [[pad,844,390],[pad,740,360],[pad,568,320],[pad,568,230],[guest,740,360]]){
       await p.setViewportSize({width,height})
       const clipped=await p.evaluate(()=>[...document.querySelectorAll('button,#mine,#number,#place')].filter(el=>{
         const r=el.getBoundingClientRect()
@@ -218,6 +219,12 @@ async function drive(transport){
         return r.top<0||r.bottom>innerHeight||r.left<18||r.right>innerWidth-18||(el.matches('button')&&(r.width<44||r.height<44))
       }).map(el=>el.id||el.getAttribute('aria-label')))
       assert.deepEqual(clipped,[],'garage '+width+'×'+height)
+      // No picture may lie over its neighbour, however little height is left.
+      const overlap=await p.evaluate(()=>{
+        const boxes=[...document.querySelectorAll('#lobby .pick')].map(b=>b.getBoundingClientRect())
+        return boxes.some((a,i)=>boxes.some((b,j)=>j>i&&a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5))
+      })
+      assert.ok(!overlap,'pictures overlap at '+width+'×'+height)
       await shot(p,'garage-'+(p===guest?'guest-':'')+width+'x'+height)
     }
     await pad.locator('#klass').tap()
@@ -607,7 +614,18 @@ async function drive(transport){
       const touch=await plain.context().newCDPSession(plain)
       await plain.goto(url)
       await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
-      if(kind==='absent')await shot(plain,'start-card')
+      if(kind==='absent'){
+        await shot(plain,'start-card')
+        await plain.getByText('First layout: ☰ › Controls').waitFor()
+        await plain.setViewportSize({width:568,height:320})
+        const outside=await plain.evaluate(()=>[...document.querySelector('#gate').children].filter(el=>{
+          const r=el.getBoundingClientRect()
+          return r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth
+        }).map(el=>el.textContent))
+        assert.deepEqual(outside,[],'start card at 568×320')
+        await shot(plain,'start-card-568x320')
+        await plain.setViewportSize({width:844,height:390})
+      }
       await plain.locator('#go').tap()
       await plain.getByText('the stick steers').waitFor()
       await plain.getByText('Stick steers too').waitFor()

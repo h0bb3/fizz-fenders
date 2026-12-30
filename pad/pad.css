@@ -135,6 +135,12 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 @media (max-width:640px) {
  .pictured #lobby {grid-template-columns:27fr 38fr 35fr}
 }
+/* A browser bar can leave very little height. Drop the two captions
+   before the pictures get smaller than a thumb. */
+@media (max-height:270px) {
+ .pictured #picks {grid-template-rows:2fr 1fr}
+ #picks small {display:none}
+}
 
 /* The tilt pad: the phone is held sideways with both hands. Drink and Drift
    sit under the left thumb, the stick fills the right, and the middle, which
@@ -172,6 +178,8 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #gate strong {font:10vmin Lilita;transform:skew(-10deg) rotate(-4deg);color:#ffca16;text-shadow:0 .06em #e53145}
 #gate b {font-weight:400; font-size:7vmin}
 #gate p {margin:0; font:4.2vmin Barlow,sans-serif; color:var(--muted)}
+#gate small {font-size:3.6vmin}
+@media (max-height:340px) { .grip #gate:not([hidden]) {gap:2.5vmin; padding:3vmin} }
 #go {background:var(--accent); color:var(--bg); font-size:8vmin; height:max(44px,20vmin); padding:0 8vmin}
 @media (orientation:portrait){
  .grip:not(.sideways) #turn {display:flex; z-index:3; gap:6vmin; padding:8vmin; text-align:center}
