@@ -82,8 +82,8 @@ function clearSight(k,p,dt){
    if(!d.reset&&ahead>6&&ahead<70&&behind(p.s+ahead,d.x,1))hidden+=.8
   }
   if(!trial)for(const o of cars){
-   const ahead=o.s-p.s
-   if(o!==p&&!o.finish&&ahead>5&&ahead<45&&behind(o.s,o.x,1))hidden+=.6
+   const ahead=lapDistance(o.s-p.s)
+   if(o!==p&&!o.finish&&ahead>5&&ahead<45&&behind(p.s+ahead,o.x,1))hidden+=.6
   }
  }
  k.glass=ease(k.glass||0,clamp(hidden),dt*6)

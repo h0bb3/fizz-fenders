@@ -88,5 +88,10 @@ veil='=const d=drinks.find(d=>!d.rack&&!d.x);d.reset=0;player.s=d.s-9;player.x=p
 for on in 1 0; do
  HASH="#seed=5&iris=0&cards=0$([ $on = 1 ] || echo "&veil=0")" browser ArrowRight:.1 :.1 Enter:.1 ArrowUp:2.4 "$veil" :.65 "assert=driverID===1&&d.base.visible&&(player.kart.pilot.glass>.3)===($on===1)&&(player.kart.pilot.toon.uniforms.veil.value>.3)===($on===1)"
 done
+# A rival counts on whatever lap it is: one lap up and frozen, first in front of the head, then behind the kart.
+for ahead in 9 -9; do
+ HASH="#seed=5&iris=0&cards=0" browser ArrowRight:.1 :.1 Enter:.1 ArrowUp:2.4 "$veil" "=for(const c of drinks)c.reset=99;cars[1].s=player.s+lengthM+$ahead;cars[1].x=player.x;cars[1].stuck=9;true" :.65 \
+  "assert=cars[1].s-player.s>lengthM/2&&(player.kart.pilot.glass>.3)===($ahead>0)"
+done
 # Same camera in a clean trial. Unused actors and cans must not trigger the effect.
 HASH="#seed=5&iris=0&cards=0" browser ArrowRight:.1 KeyT:.1 Enter:.1 ArrowUp:2.4 "$veil" '=cars[1].s=d.s;cars[1].x=d.x;true' :.65 'assert=trial&&!d.base.visible&&player.kart.pilot.glass<.1'
