@@ -66,6 +66,8 @@ main{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1.1fr 1.1fr 1.4fr;
 <aside id="pit" hidden><button data-bit="4096" id="goHome">Garage</button><button data-bit="128" id="next">Resume</button></aside>
 <main id="drive"><button id="auto">Auto gas</button><button data-bit="32" id="drink">Drink</button><button data-bit="16" id="drift"><span id="pressure">Drift</span></button><button data-bit="1">Gas</button><button data-bit="4">←</button><button data-bit="8">→</button><button data-bit="2">Brake</button></main>
 <section id="seats"><strong>FIZZ FENDERS</strong><span id="prompt">Choose your player number</span><section><button>P1</button><button>P2</button><button>P3</button><button>P4</button></section><span>Turn sideways for two-thumb steering</span></section>
+<script src="../roster.js"></script>
+<script src="../vehicles.js"></script>
 <script>
 const $=id=>document.getElementById(id),device=Math.random().toString(36).slice(2),pressed=new Map()
 let seat=-1,busy=false,auto=false,queue=[]
@@ -73,7 +75,7 @@ let charge=0,drink=0
 function gauges(row){
  if(!row||seat<0)return
  const [driver,model,item,level,phase,rank,count,zone,mode,heat,seats,cue]=row
- const live=phase===1,host=seat===0,name=['Pip','Bram','Zing','Lulu'][driver]
+ const live=phase===1,host=seat===0,name=roster[driver].name
  $('number').textContent='P'+(seat+1)+' · '+name
  $('lobby').hidden=phase!==0
  $('drive').hidden=phase===0||host&&(phase===2||phase===3)
@@ -87,7 +89,7 @@ function gauges(row){
  $('status').textContent=[seats===1?'Ready':seats+' racers',rank?['','1ST','2ND','3RD','4TH'][rank]:'Trial','Paused','Finish','Join next race'][phase]
  if(phase===0){
   $('driver').lastChild.textContent=name
-  $('kart').lastChild.textContent=['Pop Rocket','Chunk GT'][model]
+  $('kart').lastChild.textContent=vehicles[model].name
   $('track').lastChild.textContent=mode===1?'All three':['Splashcap Bay','Boilworks','Moonjuice Marina'][zone]
   $('mode').lastChild.textContent=['Race','Fizz Cup','Cap Chase','Time Trial'][mode]
   $('track').disabled=!host||mode===1

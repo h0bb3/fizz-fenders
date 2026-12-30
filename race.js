@@ -19,12 +19,13 @@ const limit=width-1.6
 const cars=[],drinks=[],wakes=[],items=['','CAP QUAKE','STRAW JETS']
 const crew=[0,1,2,3]
 function swapDriver(i,direction){
- const id=(crew[i]+4+direction)%4
+ const id=mod(crew[i]+direction,roster.length)
  if(seats===1){
-  for(let j=0;j<4;j++)crew[j]=(id+j)%4
+  for(let j=0;j<4;j++)crew[j]=(id+j)%roster.length
  }else{
   const j=crew.indexOf(id)
-  crew[j]=crew[i];crew[i]=id
+  if(j>=0)crew[j]=crew[i]
+  crew[i]=id
  }
  driverID=crew[0]
 }
@@ -68,14 +69,14 @@ function reset(){
  wakes.length=0
  for(let d of drinks)d.reset=0
  for(let i=0;i<4;i++){
-  const id=crew[i],fat=i<seats?!!carChoice[i]:!!(id%2)
+  const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
-  Object.assign(p,{i,id,fat,human:i<seats,s:seats===1?[-12,-6,-2,-7][i]:-9,x:seats===1?[0,-4,1,5.2][i]:[-2.08,2.08,-6.27,6.27][i],
+  Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,s:seats===1?[-12,-6,-2,-7][i]:-9,x:seats===1?[0,-4,1,5.2][i]:[-2.08,2.08,-6.27,6.27][i],
    notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
    contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
   if(p.kart)p.obj.remove(p.kart.rig)
-  p.kart=fleet[id][+fat];p.obj.add(p.kart.rig)
+  p.kart=fleet[id][model];p.obj.add(p.kart.rig)
  }
  player=cars[0]
  chaseReset();resetView();partyMenu();trialReset()
@@ -92,9 +93,9 @@ function screenInput(code){
   if(guest>0){swapDriver(guest,code===bindings[guest][2]?-1:1);reset();return true}
  }
  const slot=['KeyV','KeyB','KeyN','KeyH'].indexOf(code)
- if(slot>0&&slot<seats)carChoice[slot]^=1
+ if(slot>0&&slot<seats)carChoice[slot]=(carChoice[slot]+1)%vehicles.length
  else if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(code))swapDriver(0,/Left|KeyA/.test(code)?-1:1)
- else if(['KeyV','ArrowDown','KeyS','ArrowUp','KeyW'].includes(code))modelID=1-modelID
+ else if(['KeyV','ArrowDown','KeyS','ArrowUp','KeyW'].includes(code))modelID=(modelID+1)%vehicles.length
  else return false
  carChoice[0]=modelID;reset();sound(503,.12,'triangle',870);return true
 }
@@ -144,7 +145,7 @@ function human(p,t,dt){
  const gas=input(p,'up'),brake=input(p,'down')
  const steer=+input(p,'right')-input(p,'left')
  if(input(p,'fire'))fire(p)
- p.turn=ease(p.turn,steer,dt*(p.fat?12:17))
+ p.turn=ease(p.turn,steer,dt*p.vehicle.response)
  p.braking=brake
  p.throttle=gas
  if(input(p,'drift')&&p.v>12&&!brake){
@@ -185,18 +186,18 @@ function human(p,t,dt){
   }
   p.pressure=p.drift=p.counter=0
  }
- const drive=p.jet?74:p.boost?65:p.surf?57:p.fat?48.2:46.3
+ const drive=p.jet?74:p.boost?65:p.surf?57:p.vehicle.speed
  const gravity=clamp(-t.f.y*9.5,-4.5,5)
  let top=p.scrape?drive*.86:drive+gravity
  if(chase)top=chaseSpeed(p,top)
  if(brake){p.v=max(0,p.v-dt*47);p.boost=p.jet=p.surf=0}
  else if(gas||p.boost||p.surf){
-  if(p.v<top)p.v=min(top,p.v+dt*(p.boost?57:p.surf?40:(p.fat?18:23)+gravity))
+  if(p.v<top)p.v=min(top,p.v+dt*(p.boost?57:p.surf?40:p.vehicle.accel+gravity))
   else p.v=max(top,p.v-dt*(p.scrape?45:19))
  }else p.v=max(0,p.v-dt*(12-gravity))
- const grip=p.fat?9:13
+ const grip=p.vehicle.grip
  const push=clamp(t.k*263,-7.7,7.7)*clamp((p.v/44)**1.39,0,1.48)
- const turnRate=(p.fat?10.3:11.5)*(brake?1.12:1)
+ const turnRate=p.vehicle.turnRate*(brake?1.12:1)
  const effort=p.drift?p.turn*4.68+p.drift*2.35:p.turn*turnRate
  // The foil wings bite the air even when drift is still held. Ease the
  // outside load, let the driver aim, then bring tire grip back at touchdown.
@@ -221,7 +222,7 @@ function hitWall(p){
  if(!p.wall){
   // Fenders knock the kart clear. A glancing scrape costs less than going in square.
   const severity=clamp(normalSpeed/6)
-  p.v*=1-(.087+.15*severity)*(p.fat?.79:1)
+  p.v*=1-(.087+.15*severity)*p.vehicle.scrub
   p.vx=-d*(7+2*severity)
   p.x-=d*.29
   p.pressure*=.56
@@ -382,7 +383,7 @@ function update(dt){
   let d=a.x>b.x?1:-1
   if(chase){tag(a,b);tag(b,a)}
   a.bump=b.bump=.33
-  a.vx=d*(a.fat?6:11);b.vx=-d*(b.fat?6:11)
+  a.vx=d*a.vehicle.bump;b.vx=-d*b.vehicle.bump
   a.x+=d*.32;b.x-=d*.32
   if(a.human){shake=.062;noise(.12,.22,750);sound(114,.16,'triangle',45)}
  }

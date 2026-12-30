@@ -38,7 +38,7 @@ function partyMenu(){
   '<div><b>P4</b> Num 8456 · 0 · Enter</div>'
  ].slice(0,seats).join('')
  if(seats>1)$('guide').innerHTML+='<div class="legend">DRIVE &nbsp;·&nbsp; DRIFT &nbsp;·&nbsp; DRINK<br>R &nbsp;Restart &nbsp; ESC &nbsp;Pause</div>'
- $('garage').innerHTML=seats===1?'':cars.slice(0,seats).map(p=>'<div>P'+(p.i+1)+' <kbd>'+['← →','A D','J L','4 6'][p.i]+'</kbd> '+roster[p.id].name+' <kbd>'+['V','B','N','H'][p.i]+'</kbd> '+models[carChoice[p.i]]+'</div>').join('')
+ $('garage').innerHTML=seats===1?'':cars.slice(0,seats).map(p=>'<div>P'+(p.i+1)+' <kbd>'+['← →','A D','J L','4 6'][p.i]+'</kbd> '+roster[p.id].name+' <kbd>'+['V','B','N','H'][p.i]+'</kbd> '+vehicles[carChoice[p.i]].name+'</div>').join('')
  $('guide').classList.toggle('packed',seats>2)
 }
 const padsParam=new URLSearchParams(location.search).get('party')
@@ -62,7 +62,7 @@ function connectPads(){
   phone[seat]=bits;last[seat]=performance.now()
   $('peers').children[seat].classList.add('present')
   if(state==='title'){
-   if(edge&64){carChoice[seat]^=1;modelID=carChoice[0];reset()}
+   if(edge&64){carChoice[seat]=(carChoice[seat]+1)%vehicles.length;modelID=carChoice[0];reset()}
    if(edge&512){swapDriver(seat,1);reset()}
    if(seat===0&&edge&1024&&!cup)screenInput('Tab')
    if(seat===0&&edge&2048){
@@ -94,7 +94,7 @@ function shareGauges(active){
  setInterval(async()=>{
   if(!active()||busy)return
   const body=JSON.stringify(cars.map(p=>[
-   p.id,+p.fat,p.human?p.item:0,Math.floor(p.pressure*100),
+   p.id,p.model,p.human?p.item:0,Math.floor(p.pressure*100),
    !p.human?4:state==='title'?0:state==='playing'?1:state==='won'||state==='over'?3:2,
    trial?0:rankOf(p),p.item===1?cars.filter(o=>inRange(p,o)&&!o.guard).length:0,
    zone,cup?1:chase?2:trial?3:0,heat,seats,

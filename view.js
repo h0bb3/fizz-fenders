@@ -5,9 +5,9 @@ const huds=[],cams=[camera,camera.clone(),camera.clone(),camera.clone()]
 // at garage load keeps all the little portraits off the game render loop.
 function teamPhoto(){
  const level=new T.Scene(),lens=new T.OrthographicCamera(-1.16,1.16,1.16,-1.16,.1,8)
- const size=140,target=new T.WebGLRenderTarget(size*4,size,{samples:4})
+ const size=140,target=new T.WebGLRenderTarget(size*roster.length,size,{samples:4})
  target.texture.colorSpace=T.SRGBColorSpace
- const pixels=new Uint8Array(size*size*4*4)
+ const pixels=new Uint8Array(size*size*4*roster.length)
  const headlight=new T.DirectionalLight(0xffefd6,1.95)
  headlight.position.set(-4,6,-5)
  level.add(headlight,new T.HemisphereLight(0xfffaff,0xffd0fe,2))
@@ -15,21 +15,21 @@ function teamPhoto(){
  const previous=renderer.getRenderTarget(),clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha()
  renderer.setClearColor(0,0)
  target.scissorTest=true
- for(let i=0;i<4;i++){
-  const face=fleet[i][0].head.clone()
+ for(let i=0;i<roster.length;i++){
+  const face=fleet[i][0].pilot.head.clone()
   face.position.set(0,-.26,0);level.add(face)
   target.scissor.set(i*size,0,size,size);target.viewport.copy(target.scissor)
   renderer.setRenderTarget(target);renderer.render(level,lens)
   level.remove(face)
  }
  renderer.setRenderTarget(previous);renderer.setClearColor(clear,alpha)
- renderer.readRenderTargetPixels(target,0,0,size*4,size,pixels)
- for(let i=0;i<4;i++){
+ renderer.readRenderTargetPixels(target,0,0,size*roster.length,size,pixels)
+ for(let i=0;i<roster.length;i++){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
   canvas.width=canvas.height=size
   const data=ctx.createImageData(size,size)
   for(let y=0;y<size;y++){
-   const j=((size-y-1)*4+i)*size*4
+   const j=((size-y-1)*roster.length+i)*size*4
    data.data.set(pixels.subarray(j,j+size*4),y*size*4)
   }
   ctx.putImageData(data,0,0)
@@ -115,8 +115,8 @@ function quakeRing(parent){
 }
 function build(){
  prepareHUDs();buildBay();captureBay();buildTab();buildCrown()
- for(let id=0;id<4;id++){
-  fleet.push([buildKart(id,false),buildKart(id,true)])
+ for(let id=0;id<roster.length;id++)fleet.push(vehicles.map(spec=>buildKart(id,spec)))
+ for(let seat=0;seat<4;seat++){
   const obj=group(scene),aura=group(obj)
   shadow(obj,0,.053,0,4.52,5.25)
   const wave=quakeRing(obj)
@@ -170,7 +170,7 @@ function build(){
 function resetView(){
  $('board').replaceChildren()
  for(let p of cars){p.camX=p.x;p.fov=60}pool.length=marks.length=0
- $('pick').innerHTML='<div><kbd>←</kbd> <strong>'+roster[driverID].name+'</strong> <kbd>→</kbd></div><div><kbd>V</kbd> '+models[modelID]+'<small>'+(modelID?'POWER':'AGILE')+'</small></div>'
+ $('pick').innerHTML='<div><kbd>←</kbd> <strong>'+roster[driverID].name+'</strong> <kbd>→</kbd></div><div><kbd>V</kbd> '+vehicles[modelID].name+'<small>'+vehicles[modelID].tag+'</small></div>'
  $('pick').firstChild.onclick=()=>screenInput('ArrowRight')
  $('pick').lastChild.onclick=()=>screenInput('KeyV')
 }
@@ -231,23 +231,9 @@ function drawCar(p,dt,title,film=false,poseTime=clock){
  k.dial.geometry.setDrawRange(0,48*Math.floor(56*p.pressure))
  printTires(p,dt)
  k.body.rotation.z=p.turn*.068
- k.head.rotation.z=.057*sin(poseTime*2+p.i)+p.turn*.135
- p.anim=ease(p.anim,p.air>.06||state==='won'?1:0,dt*11)
- k.head.rotation.y=mix(title?.4+.14*sin(poseTime*1.55):-p.turn*.41, state==='won'?.65+sin(poseTime*6)*.27:PI-.22,p.anim)
  const waving=!film&&state==='won'&&p.i===hero
- k.grip.visible=!waving;k.wave.visible=waving
- if(waving){
-  k.rig.position.y+=abs(sin(poseTime*4))*.19
-  k.wave.rotation.z=-.064+.108*sin(poseTime*13)
-  k.wave.rotation.x=.1*sin(poseTime*9)
- }
- const blink=clamp(1-abs(mod(poseTime+p.id*.19,3.8)-2.87)*11)
- const squish=p.spin?.18*sin(PI*p.spin/.68):p.land?.14*sin(p.land/.21*PI):-.046*kick
- k.eyes.scale.y=max(.095,1-blink*.96)
- k.head.scale.set(1+squish*.48,1-squish,1+squish*.48)
- k.leaf.rotation.z=.055*sin(poseTime*4.2+p.i)+.22*p.slide+.42*sin(poseTime*14)*p.bump
- k.leaf.rotation.x=.16*(p.v/55)+.15*sin(poseTime*19)*clamp(p.v/51)+.38*kick
- k.head.position.y=1.34+.035*sin(poseTime*3+p.i)+.021*sin(p.meters*1.3)-.19*sin(p.land/.21*PI)
+ if(waving)k.rig.position.y+=abs(sin(poseTime*4))*.19
+ poseDriver(k.pilot,p,dt,title,waving,poseTime,kick)
  for(let {wheel,fork,d,q} of k.wheels){
   wheel.rotation.x=-p.meters*d/.51
   fork.rotation.y=(d<0?PI:0)+(q<0?(title?.28:-p.turn*.36+p.slide*.6):0)

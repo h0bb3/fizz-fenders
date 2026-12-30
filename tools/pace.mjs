@@ -7,12 +7,13 @@ globalThis.window=globalThis
 runInThisContext(source('three.min.js'))
 const scenario=new Function('strategy','seed','heavy','trace',[
  source('art.js').split('function group(')[0],
+ source('roster.js'),
  source('bay.js').split('function post(')[0],
  `if(process.env.ZONE){zone=+process.env.ZONE;({frames,lengthM,diveIn,diveOut,jumpS}=plotCircuit(circuits[zone]))}`,
  source('chase.js'),source('race.js'),
  String.raw`
 const FIXED_SEED=true,launchParam=()=>seed
-const $=()=>({}),portraits=[],roster=Array(4).fill({name:""}),pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
+const $=()=>({}),portraits=[],pool=[],seats=1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy]
 const noop=()=>{},cup=false,cupReset=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 chase=!!process.env.CHASE
 if(process.env.ZONE){
@@ -22,7 +23,7 @@ if(process.env.ZONE){
 let score=0,finishTimer=0,hero=0,shake=0, held={}
 function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const input=(p,action)=>!!held[action]
-const fleet=Array.from({length:4},()=>[{rig:null},{rig:null}])
+const fleet=roster.map(()=>vehicles.map(()=>({rig:null})))
 for(let i=0;i<4;i++)cars.push({obj:{add:noop}})
 stockDrinks((s,x,item)=>drinks.push({s,x,item}))
 reset()
@@ -87,14 +88,15 @@ const strategies={
  test:({time})=>({up:true,right:time>=2&&time<3.6,left:time>=4.5&&time<5.4,drift:time>=2&&time<3.6,fire:time>3.6&&time<3.72})
 }
 function clampLane(x){return Math.max(-4.2,Math.min(4.2,x))}
+runInThisContext(source('vehicles.js'))
 if(process.argv[2]){
  const row=scenario(strategies[process.argv[2]],9,0,+process.argv[3]||8)
  console.log('time\ts\tm/s\tx\tvx\tcurve\tcharge\tstate\tturn\tslide')
  console.log(row.log.join('\n'))
 }else{
  const samples=+process.env.RUNS||5
- for(let heavy of [0,1]){
-  console.log(heavy?'Chunk GT':'Pop Rocket')
+ for(const [heavy,vehicle] of vehicles.entries()){
+  console.log(vehicle.name)
   const rows={}
   for(const [name,fn] of Object.entries(strategies)){
    if(process.env.ONLY&&!process.env.ONLY.split(',').includes(name))continue

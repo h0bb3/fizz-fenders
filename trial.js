@@ -8,7 +8,8 @@ const winRecords=circuits.map((_,i)=>{
 })
 const bottles=circuits.map((_,i)=>{
  const b=readRecord('bottle',i)
- if(!Number.isInteger(b?.id)||b.id<0||b.id>3||typeof b.fat!=='boolean'||!Number.isFinite(b.time)||b.time<=0)return null
+ if(b?.model==null&&typeof b?.fat==='boolean')b.model=+b.fat
+ if(!Number.isInteger(b?.id)||b.id<0||b.id>=roster.length||!Number.isInteger(b.model)||!vehicles[b.model]||!Number.isFinite(b.time)||b.time<=0)return null
  if(!Array.isArray(b.samples)||!b.samples.length||b.samples.length>2700||
     !b.samples.every(row=>Array.isArray(row)&&row.length===6&&row.every(Number.isFinite)))return null
  return b
@@ -30,7 +31,7 @@ function trialReset(){
   if(ghost)scene.remove(ghost)
   ghost=group(scene)
   ghost.userData.record=bottle
-  const car=fleet[bottle.id][+bottle.fat],rig=car.rig.clone()
+  const car=fleet[bottle.id][bottle.model],rig=car.rig.clone()
   if(!rig)return
   ghost.add(rig)
   const originals=[],copy=new Map()
@@ -40,7 +41,7 @@ function trialReset(){
    copy.set(originals[i++],m)
    if(m.isMesh)m.material=ghostPaint
   })
-  copy.get(car.grip).visible=true;copy.get(car.wave).visible=false
+  copy.get(car.pilot.grip).visible=true;copy.get(car.pilot.wave).visible=false
   copy.get(car.dial).visible=copy.get(car.lamps).visible=false
   ghost.userData.wings=car.wings.map(w=>copy.get(w.wing))
   ghost.userData.jets=car.jets.map(j=>copy.get(j))
@@ -66,7 +67,7 @@ function trialStep(dt){
  score=time=crossedAt(from,p.s,lengthM,dt)
  const improved=!bottle||time<bottle.time,change=bottle?time-bottle.time:null
  if(improved&&time<180){
-  bottles[zone]=bottle={time,id:p.id,fat:p.fat,samples:recording,splits:splitTimes}
+  bottles[zone]=bottle={time,id:p.id,model:p.model,samples:recording,splits:splitTimes}
   if(!FIXED_SEED)saved.set(recordKey('bottle',zone),bottle)
  }
  p.x=p.air=p.slide=p.pulse=p.jet=p.boost=p.turn=p.drift=p.surf=p.land=p.hop=p.kick=p.braking=p.pressure=0

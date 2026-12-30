@@ -1,10 +1,3 @@
-const roster=[
- {name:'Pip',skin:0xff8708,shade:0xff5716,paint:0xff3151,trim:gold,leaf:0x74d225},
- {name:'Bram',skin:0x9162ff,shade:0x5422a6,paint:0x7643ff,trim:0x1af6e0,leaf:0x4af5c3},
- {name:'Zing',skin:0x99ec14,shade:0x308315,paint:0x00d7aa,trim:0xffed39,leaf:0xff9a0a},
- {name:'Lulu',skin:0xfa417f,shade:0xbb115c,paint:0x128aff,trim:0xff4c8e,leaf:0x37e49c}
-]
-const models=['Pop Rocket','Chunk GT']
 const chrome=paint(0xe4efff,'chrome'),darkChrome=paint(0x53668b,'chrome'),alloy=c=>paint(c,'coat'),rubber=paint(0x191733,'rubber')
 const env=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
 const wetEnv=new T.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
@@ -75,102 +68,6 @@ function wheelTemplate(theme,fat){
  }
  return finish(tire)
 }
-function driver(parent,id,fat){
- const t=roster[id],mat=shiny(t.skin),body=group(parent,0,.96,.08)
- orb(body,paint(ink),0,.38,0,.49,.59,.42)
- orb(body,shiny(t.trim),0,.71,0,.54,.16,.53)
- orb(body,shiny(t.shade),0,.62,.48,.21,.19,.15)
- const head=group(body,0,1.34,-.04),face=group(head),arm=group()
- arm.name='grip'
- const h=id===2?.86:.77
- orb(face,mat,0,0,0,.88,h,.79)
- // The eyes move separately from the cheeks and brows.
- const eyes=group(head,0,.037,0)
- eyes.name='eyes'
- for(let d of [-1,1]){
-  const eye=group(eyes,d*.326,0,-.677)
-  eye.rotation.y=-d*.38
-  eye.scale.y=[1,.872,1.04,.98][id]
-  orb(eye,0x331638,0,.015,0,.249,.337,.099)
-  orb(eye,light(0xfffbe4),0,0,-.027,.231,.311,.108)
-  const pupil=group(eye,-d*.029,id===2?-.028:-.01,-.094)
-  pupil.scale.x=id===2?.79:1
-  if(id===2)pupil.scale.y=.87
-  orb(pupil,shiny(0x211432),0,0,0,.167,.244,.082)
-  orb(pupil,light(0xffffff),.054,.094,-.08,.058,.068,.025)
-  orb(pupil,light(0xfff6df),-.052,-.081,-.08,.024)
-  const cheek=group(face,d*.326,.037,-.677)
-  cheek.rotation.y=eye.rotation.y
-  orb(cheek,paint(t.shade),d*.182,-.287,-.008,.112,.057,.032)
-  const brow=orb(cheek,ink,-d*.03,.345,.098,.16,.045,.045)
-  brow.rotation.z=d*[.29,.49,-.13,.22][id]
-  if(id===2)brow.position.z-=.12
-  if(id===1){brow.position.y-=.088;brow.position.z-=.13;brow.scale.x=.21}
-  for(let i=0;i<3;i++)pod(cheek,light(0xffec9c),d*(.207+i*.055),-.205+sin(i*4)*.022,.03,.021)
- }
- finish(eyes)
- if(id===0){
-  orb(face,0x451435,0,-.263,-.742,.158,.121,.046)
-  orb(face,0xff5569,0,-.317,-.764,.104,.05,.024)
-  box(face,vanilla,.044,-.19,-.791,.059,.061,.019)
- }else if(id===1){
-  pipe(face,ink,[[-.209,-.171,-.75],[-.145,-.232,-.761],[.005,-.253,-.759],[.148,-.206,-.75]],.024,14)
-  cyl(face,vanilla,-.127,-.281,-.76,.041,.117,0,10)
- }else if(id===2){
-  orb(face,0x491336,0,-.28,-.746,.164,.125,.051)
-  orb(face,shiny(punch),.045,-.39,-.785,.111,.145,.05).rotation.z=.28
-  pipe(face,0xb60f47,[[.022,-.333,-.835],[.043,-.402,-.838],[.057,-.445,-.831]],.009,6)
- }else{
-  orb(face,0x421332,0,-.26,-.742,.16,.104,.044)
-  orb(face,0xff7070,0,-.306,-.776,.10,.045,.027)
-  for(const d of [-1,1]){
-   pipe(face,ink,[[d*.499,.225,-.631],[d*.563,.263,-.615],[d*.585,.301,-.605]],.021,8)
-  }
- }
- // Fruit crowns give a distinct silhouette from the chase camera too.
- const crown=group(head,0,h*.9,0);crown.name='leaf'
- cyl(crown,0x57344d,0,.115,0,.057,.3,.101).rotation.z=.22
- for(let j=0;j<[2,5,1,7][id];j++){
-  const l=group(crown,0,.085,0);l.rotation.y=id===0?j*PI+.17:j*2.39
-  l.rotation.z=j%2?.97:.47
-  orb(l,shiny(j%2?t.leaf:0x10c868),.33,0,0,.457,.112,.209)
-  bar(l,0x86e744,V(0,.068,0),V(.7,.11,0),.026,.009)
- }
- finish(crown)
- if(id===1)for(let i=0;i<6;i++)orb(face,mat,.47*sin(i*PI/3),.47,.46*cos(i*PI/3),.33,.32,.3)
- if(id===3)for(let i=0;i<13;i++)orb(face,vanilla,.66*sin(i*3),sin(i)*.35,.76*cos(i*3),.03,.073,.04)
- // Over-ear race radio with a cream band.
- pipe(face,ink,[[-.84,.01,.03],[-.65,.43,.43],[0,.497,.569],[.65,.43,.43],[.84,.01,.03]],.092)
- pipe(face,shiny(t.trim),[[-.84,.04,.04],[-.67,.47,.47],[0,.525,.61],[.67,.47,.47],[.84,.04,.04]],.051)
- for(let d of [-1,1]){
-  orb(face,ink,d*.86,0,0,.158,.342,.342)
-  cyl(face,shell(t.paint),d*.96,0,0,.286,.147).rotation.z=PI/2
-  ring(face,chrome,d*1.033,0,0,.253,.03).rotation.y=PI/2
-  orb(face,shiny(t.trim),d*1.045,0,0,.042,.151,.152)
-  for(let j=0;j<3;j++)orb(face,t.shade,d*(.25+.085*j),.085+.08*sin(j*4),.757-j*.041,.033)
-  const side=d===-1?arm:body
-  pipe(side,t.skin,[[d*.35,.49,0],[d*.63,.36,-.23],[d*.44,.54,-.66]],.116)
-  orb(side,shiny(vanilla),d*.42,.54,-.69,.176,.178,.16)
- }
- ring(body,ink,0,.47,-.71,.404,.051).rotation.x=.67
- bar(body,darkChrome,V(0,.47,-.71),V(0,.01,-1.22),.06)
- finish(face)
- // Bake the torso without the moving head.
- body.remove(head);finish(body);body.add(head)
- finish(arm);body.add(arm)
- const wave=group(body,-.36,.5,0)
- wave.name='wave';wave.visible=false
- pipe(wave,t.skin,[[0,0,0],[-.67,.08,-.32],[-.99,.43,-.24],[-1.02,1.09,-.17]],.119)
- cyl(wave,shiny(t.trim),-1.02,1.03,-.17,.169,.16,.15)
- orb(wave,shiny(vanilla),-1.02,1.29,-.17,.27,.25,.19)
- for(let j=-1;j<2;j++){
-  const h=j?.174:.23
-  orb(wave,shiny(vanilla),-1.02+j*.166,1.45+h*.2,-.18,.107,h,.131).rotation.z=-j*.24
- }
- orb(wave,shiny(vanilla),-.79,1.31,-.23,.126,.184,.146).rotation.z=-.66
- finish(wave)
- return head
-}
 // Tapered, two-tone exhaust. The bright core faces the viewer even in a slide.
 const jetPaint=new T.ShaderMaterial({
  vertexShader:`
@@ -189,7 +86,8 @@ const jetPaint=new T.ShaderMaterial({
   gl_FragColor=vec4(mix(rim,vec3(1.,.998,.84),core),1.);
  }`
 })
-function buildKart(id,fat){
+function buildKart(id,vehicle){
+ const fat=vehicle.heavy
  const t=roster[id],rig=group(),body=group(rig),can=group(body),color=shell(t.paint),accent=shell(t.trim)
  const r=fat?.58:.51,axle=fat?1.18:1.04
  if(fat)body.position.y=.07
@@ -252,11 +150,11 @@ function buildKart(id,fat){
  ring(can,chrome,0,.79,-1.615,.419,.03)
  const badge=texture(256,256,(c,w,h)=>{
   c.fillStyle='#fff7e2';c.beginPath();c.arc(128,128,128,0,TAU);c.fill()
-  c.fillStyle='#1b1740';c.font='172px Lilita';c.textAlign='center';c.transform(1,0,-.14,1,0,0);c.fillText(['07','23','45','99'][id],152,185)
+  c.fillStyle='#1b1740';c.font='172px Lilita';c.textAlign='center';c.transform(1,0,-.14,1,0,0);c.fillText(t.number,152,185)
  })
  panel(can,print(badge,{transparent:true}),0,.79,-1.62,.787,.787).rotation.y=PI
  finish(can)
- const head=driver(body,id,fat),wheels=[],jets=[],template=wheelTemplate(t,fat)
+ const pilot=buildDriver(body,id,vehicle),wheels=[],jets=[],template=wheelTemplate(t,fat)
  for(let d of [-1,1]){
   for(let q of [-1,1]){
    const fork=group(rig,d*axle,r,q*1.055),wheel=template.clone()
@@ -292,9 +190,7 @@ function buildKart(id,fat){
   low=far
   for(const set of levels)set[0].geometry=set[far?2:1]
  }
- return {rig,body,head,wheels,jets,wings,dial,tab,lamps,detail,
-  wave:rig.getObjectByName('wave'),grip:rig.getObjectByName('grip'),
-  eyes:head.getObjectByName('eyes'),leaf:head.getObjectByName('leaf')}
+ return {rig,body,pilot,wheels,jets,wings,dial,tab,lamps,detail}
 }
 
 let prize,confetti
