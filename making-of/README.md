@@ -261,6 +261,8 @@ Who does what, from 17:40 on 30 December:
 | 19:47 | The sound is in the game, 23 minutes after the owner chose: 63 sounds in 1.7 MB. The old records play in the garage, on the title card and on the podium; the band plays the races and changes gear for the last lap, "on a bar line after a snare roll, faster and a tone higher". Each of four karts has its own place between the speakers and its own instrument for the drift signal: xylophone, banjo, clarinet or bell. The sound builder's own caveat goes to the owner with the link: "Nobody has listened to the finished mix." |
 | 19:50 | The garage shows every seat's driver and kart, where it used to show player one and a line of text. Each pick says hello: "Nubbs tips his boater, Jo turns round from the back and waves." A driver dances while its phone is ready. |
 | 19:55 | The critics' tall heads: the artist builds a head that turns to tinted glass in its own player's view when it hides a can or a bend, and leaves it switched off. Looks are the owner's to decide, so he gets a before-and-after and a link. |
+| 20:06 | Two critics could not tell whom their Still Soda had frozen. The artist answers within the half hour: the thrower gets a camera's corners round each rival it is aimed at, then a snapshot with the name. And anybody with a drink on the way now has the nerves: a jump, a look over the shoulder, then the shakes. |
+| 20:18 | The track builder's pass over the critics' list is live. Boards stand on legs above the posts and have backs, arrows begin 30 metres before every sharp bend, fish keep off the road at the water exit, and pennants on drinking straws hang over every calm stretch, "so two a second rush overhead". The older courses keep their shape: "an easier snap would change lap times, ghosts and records." |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -277,6 +279,8 @@ Who does what, from 17:40 on 30 December:
 ![The garage with four seats, above the code for the phones](media/build/garage-four.jpg)
 
 ![The glass heads as proposed: today on the left, the proposal on the right](media/build/glass-heads.jpg)
+
+![After the first critique round: boards on legs, arrows before the bend, pennants over the calm stretch](media/build/roadside-pass.jpg)
 
 ![Twist-Off, the ring made for Cap Chase](media/build/twist-off-overview.jpg)
 
