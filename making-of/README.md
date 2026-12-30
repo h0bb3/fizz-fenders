@@ -282,8 +282,12 @@ Who does what, from 17:40 on 30 December:
 | 21:30 | The owner plays, on his own laptop and with a real phone, and reports twice. The sound "comes and goes" and went on after he closed the tab. And the phone: "It is basically really hard to steer, gas, drift and throw stuff at the same time. I propose steering by tilting, move drift and throw to left thumb, stick on right thumb which manages gas and brake." It is the first time anybody has held a real phone to the game, and it took him minutes to find what the simulated phones had not. |
 | 21:31 | The first critic of the second round, after 15 of its 45 minutes: "want one more race" 8. And a rock in the road. |
 | 21:45 | The noise is ours. The lead builder and the phone maintainer run their test suites on the owner's laptop, and no browser the tests started was muted: he was hearing races nobody was watching. One commit mutes every browser the tools start; a helper on his machine mutes what is already running, and finds two such browsers within the minute. A second commit follows: a test killed hard left its browser running with nobody to end it, which is how a sound goes on after the tab is closed. Whether the game's own sound is clean too is still being measured. |
+| 21:49 | The rock is out of the road. It was a cliff of the bay's outer ring: Highpour Falls reaches 40 m further out than the first three courses, into the ring. The track builder does not stop at the one cliff and writes a sweep: rays along the whole lap, in eleven lanes, at kart and camera height, against everything solid. On six courses it finds seven things, among them a diver 6 m over a banked rail and the new-year gates hanging through the camera of whoever takes the last bend wide. |
 | 21:50 | A new builder (Claude Fable 5.2) starts on the phone controller the owner asked for: tilt to steer, drift and drink under the left thumb, an analog stick for gas and brake under the right, sounds and choices on the phone, all in landscape. The phone layer's maintainer (GPT-6.3 Astra) becomes its reviewer. |
 | 21:56 | The second round is in: "want one more race" 8, 9, 8. |
+| 22:02 | The countdown waits for the title card (a critic had seen 3 and 2 hidden behind it), and the artist bakes small pictures of the six drivers and of every kart in every driver's paint, for the phones to choose from. Midnight Pop's gates open up: nine of ten now wear their number on the poles, with a string of lamps across. |
+| 22:09 | The tilt controller is live, 39 minutes after its builder started. The phone is held like a wheel. Before it went out, the phone layer's maintainer (the other model family) had read three working snapshots and reproduced, among other things, this: a phone locked upright, turned 55° clockwise, steered full left instead of right with the gas on. Fixed before anybody held it. Measured with simulated phones: 6 to 10 ms from sensor to game directly, about 50 ms through the public relay. Not yet held by a hand. |
+| 22:12 | The game had a sound fault of its own as well. Recorded from a real audio output on a machine short of processor time, Chrome dropped out 27 times in six runs of 16 seconds, 10 to 23 ms each. The game asked for Chrome's smallest sound buffer; with 30 ms there were none in four runs. The price is about 60 ms of delay. The sound now also rests within 25 ms of a tab being hidden or closed. Which of the two faults the owner heard, nobody can say: the helper on his laptop never saw his own browser play. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -404,7 +408,23 @@ Three new critics who had seen neither the game nor the first round ([their brie
 
 **The best moments** of two of the three were on Midnight Pop, the course the owner had asked for an hour before the round: "6th to 1st in a second off one max pop, over the clock face, then down the countdown to win by 0.3 m."
 
+### The phone, second try (22:09, 30 December)
+
+The first controller, a slider and four pedals, and the one the owner asked for after holding it: tilt to steer, Drink and Drift under the left thumb, a stick for gas and brake under the right. The first one stays in the menu until he has said which he keeps.
+
+![The first phone controller](media/build/first-pad.png)
+
+![The tilt controller](media/build/tilt-pad.png)
+
 ## Bloopers
+
+- **Races nobody was watching (21:30).** All evening two builders had run their test suites on the owner's laptop, each suite starting browsers that drive real races. No browser was muted, and nobody had thought of it, because every agent's own machine is silent. When the owner sat down to play, the game's sound "came and went" and went on after he closed the tab. He was, at least in part, hearing the tests (the game had a fault of its own too, found the same hour). A test that was killed also left its browser behind, still racing. Both are fixed, and the rule is now in the builders' file: no test may make a sound on the machine it runs on.
+
+- **Simulated phones and one hand (21:30).** The phone controller had passed every test: four simulated phones at once, lost connections, sleeping screens, two transports. Then the owner picked up a real phone and found in minutes that steering, gas, drift and throwing are too much for two thumbs on glass. No simulated phone has thumbs.
+
+- **The rock every suite drove through (21:31).** Twelve suites passed over Highpour Falls with a cliff standing through the road, because a suite asks whether the kart gets round, and the kart did. A critic asked what the player sees.
+
+- **One finding, two fixers (19:54 to 20:40).** The producer gave the code review's one major finding to the lead builder, then to the new phone maintainer, and told the lead it was no longer its job. That message waited fifty minutes: a Codex agent reads its mail only when it stops. Both fixed it.
 
 - **The builder who never heard (14:57 to 17:30).** At 15:45 the producer moved the jury's snapshot from 17:30 to 16:30, "only if all four builders say yes". Three said yes. The fourth, the Codex builder, had written "no more changes planned" at 15:27, and the producer took that for a yes. But its harness delivers messages only when the agent rests, and it did not rest: it shipped a grand prix, a time trial, a battle mode, counter-play, a slow-motion finish camera and sixteen archives, signed the last one "FINAL for the 17:30 CET cutoff", and then read, all at once, three messages telling it the snapshot had been an hour earlier. The jury had played its eighth archive. It won anyway.
 
