@@ -233,7 +233,7 @@ Who does what, from 17:40 on 30 December:
 | 17:52 | The repository is public: five commits, the game at the root, the seams in AGENTS.md. |
 | 17:52 | The phone link, in a local copy: one big screen and four touch pages play a whole cup race, both over WebRTC and over the fallback relay, with a player lost and regained on the way. |
 | 17:57 | The game is live at its own address. A whole race is driven against the live page, with the visit counter blocked. The check first fails on the producer's machine: the test harness asks the browser for a graphics backend that machine does not have, and a game without graphics shows nothing at all. |
-| 18:10 | Two more builders, both Claude: one for a fourth course, the cup's finale, and a ring made for Cap Chase; one for music and sound, who starts with a listening page of two or three directions for the owner. Five builders now work side by side on one main branch, each behind a seam. |
+| 17:59 | Two more builders, both Claude: one for a fourth course, the cup's finale, and a ring made for Cap Chase; one for music and sound, who starts with a listening page of two or three directions for the owner. Five builders now work side by side on one main branch, each behind a seam. |
 
 ## Critique rounds
 
