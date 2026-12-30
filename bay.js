@@ -216,6 +216,9 @@ function buildBay(){
  box(arch,ink,0,8.4,0,14.4,3.4,1.6)
  box(arch,gold,0,8.4,0,14,3.15,1.75)
  panel(arch,billboard('FIZZ FENDERS','#ff3058','#fff5dc',1024,206),0,8.4,.91,13.7,2.81)
+ // The rear view sees the far side of the arch.
+ panel(arch,billboard('FIZZ FENDERS','#fff5dc','#ff3058',1024,206),0,8.4,-.91,13.7,2.81).rotation.y=PI
+ for(let d of [-1,1])panel(arch,check,d*8.6,8.35,-.64,3.6,1.55).rotation.y=PI
  const arrows=[-1,1].map(d=>print(texture(256,128,c=>{
   c.fillStyle='#221642';c.fillRect(0,0,256,128);c.fillStyle='#ffb917'
   if(d<0){c.translate(256,0);c.scale(-1,1)}
@@ -233,23 +236,45 @@ function buildBay(){
  // A support never stands in a road that passes below it.
  const crossing=(a,s)=>frames.some((f,j)=>j%2===0&&f.p.y<a.y-3&&Math.hypot(f.p.x-a.x,f.p.z-a.z)<16&&
   abs(mod(j*lengthM/sampleCount-s+lengthM/2,lengthM)-lengthM/2)>40)
+ const pennant=new T.BufferGeometry()
+ pennant.setAttribute('position',new T.Float32BufferAttribute([-.66,0,0,0,-1.4,0,.66,0,0,.66,0,0,0,-1.4,0,-.66,0,0],3))
+ pennant.setAttribute('normal',new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,-1,0,0,-1,0,0,-1],3))
+ const flags=tone([punch,gold,ice,vanilla],[0xffe14a,vanilla,0xff5a1f,0x2a1a4a],[0xff39c7,ice,gold,vanilla]).map(light)
  for(let i=0;i<100;i++){
-  const s=i*lengthM/100,a=track(s),k=a.k
+  const s=i*lengthM/100,a=track(s),k=a.k,soon=track(s+30).k
+  let warned=false
   if(s>gapIn-1&&s<gapOut+1)continue
   for(let d of [-1,1]){
    const b=post(deco,s,d*9.94)
    box(b,ink,0,1.1,0,.5,2.24,.5)
    box(b,light(vanilla),0,1.98,0,.54,.42,.55)
-   if(d*k<-.013){
-    box(b,ink,d*.5,1.43,0,1.1,.35,.37)
-    const sign=group(b,d*.97,2.52,0);sign.rotation.y=-d*1.22
+   // Boards stand on legs above the posts, so no post covers an arrow or a letter,
+   // and a board seen from behind shows its back instead of mirrored letters.
+   // Arrows start 30 m before a sharp bend, so a change of direction over a crest or under water is announced in time.
+   if(d*k<-.013||d*soon<-.013){
+    warned=true
+    const sign=group(b,d*1.05,3.78,0);sign.rotation.y=-d*1.22
     box(sign,punch,0,0,-.11,5.75,2.6,.21)
     panel(sign,arrows[d<0?1:0],0,0,.02,5.5,2.36)
+    for(const x of [-1.9,1.9])box(sign,ink,x,-2.3,-.11,.3,2.1,.3)
    }else if(i&&i%4===0){
-    box(b,ink,d*.42,1.42,0,.92,.35,.37)
-    const sign=group(b,d*.77,2.38,0);sign.rotation.y=-d*1.46
+    const sign=group(b,d*.95,3.66,0);sign.rotation.y=-d*1.46
     panel(sign,labels[(i/4+1)%3],0,0,0,8.8,2.25)
+    box(sign,ink,0,0,-.1,8.96,2.41,.16)
+    for(const x of [-3.1,3.1])box(sign,ink,x,-2.1,-.1,.3,2.1,.3)
    }
+  }
+  // Pennants on drinking straws hang over the calm stretches, where little else tells how fast the road goes by.
+  const fromLip=mod(s-jumpS+lengthM/2,lengthM)-lengthM/2
+  if(i%2&&!warned&&a.p.y>1.5&&[-12,0,12].every(d=>abs(track(s+d).k)<.009)&&(fromLip<-14||fromLip>glideSeconds()*66+10)&&
+   !frames.some((f,j)=>j%4===0&&f.p.y>a.p.y+3&&f.p.y<a.p.y+13&&Math.hypot(f.p.x-a.p.x,f.p.z-a.p.z)<15)){
+   const line=post(deco,s,0),hang=x=>9.9-1.3*(1-(x/10.75)**2)
+   for(const d of [-1,1]){
+    cyl(line,vanilla,d*10.75,4.6,0,.2,10.8,.2,6)
+    for(const y of [1.5,3.6,5.7,7.8])cyl(line,punch,d*10.75,y,0,.235,.8,.235,6)
+   }
+   for(let j=0;j<5;j++){const x=-10.75+j*4.3;bar(line,ink,V(x,hang(x),0),V(x+4.3,hang(x+4.3),0),.06,.06,4)}
+   for(let j=0;j<11;j++){const x=-8.6+j*1.72;mesh(line,pennant,flags[(j+i)%4],x,hang(x),0)}
   }
   if(i%3===0&&a.p.y>2&&!crossing(a.p,s)){
    const b=group(deco,a.p.x,0,a.p.z)
@@ -419,7 +444,8 @@ function reef(){
  bakeSectors(coral,14)
  for(let j=0;j<6;j++){
   const shoal=group(reefWorld),g=group(shoal)
-  const t=track(diveIn+3+j*(diveOut-diveIn-22)/5,j%2?-15:15)
+  // A school keeps to the side of the road. Closer, its fish swam across the view of the bend ahead.
+  const t=track(diveIn+3+j*(diveOut-diveIn-22)/5,j%2?-23:23)
   shoal.position.copy(t.p);shoal.rotation.y=j*.44
   const orange=circuits[zone].theme===2?light(j%3===1?ice:0xff39c7):j%3===1?gold:punch
   for(let i=0;i<6;i++){
