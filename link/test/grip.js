@@ -617,8 +617,145 @@ async function drive(transport){
       await thumb('touchEnd')
     }
 
-    // ---- Without a sensor the stick steers too; the first layout is one tap away ----
     await pad.close()
+    // ---- Chosen on the start card: the stick is a whole joystick, under either thumb ----
+    {
+      const own=await page({width:844,height:390},{asks:'granted'})
+      const touch=await own.context().newCDPSession(own)
+      const hands=(type,touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints})
+      const back=()=>wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
+      const chosen=()=>own.evaluate(()=>[...document.querySelectorAll('#gate .chosen')].map(b=>b.id))
+      await own.goto(url)
+      await back()
+      assert.deepEqual(await chosen(),['go'])
+      await own.locator('#how',{hasText:'under the left thumb'}).waitFor()
+      await own.locator('#goStick').tap()
+      // Whoever steers with the stick is not asked for the motion sensor.
+      assert.deepEqual(await own.evaluate(()=>[asked,fullscreens]),[[],1])
+      await own.locator('#hint',{hasText:'Stick steers too'}).waitFor()
+      assert.ok(await own.locator('#recentre').isHidden())
+      const joystick=async(mirrored,picture)=>{
+        const stick=await own.locator('#stick').boundingBox(),drift=await own.locator('#drift').boundingBox(),drink=await own.locator('#drink').boundingBox()
+        assert.ok(mirrored?stick.x+stick.width<drift.x:drift.x+drift.width<stick.x,'stick '+(mirrored?'left':'right'))
+        assert.ok(Math.abs(drink.x-drift.x)<1&&drink.y<drift.y)
+        const x=stick.x+stick.width/2,y=stick.y+stick.height/2
+        const finger={id:1,x:drift.x+drift.width/2,y:drift.y+drift.height/2}
+        await hands('touchStart',[{id:0,x,y}])
+        const reach=await own.evaluate(()=>parseFloat(document.querySelector('#stick').style.getPropertyValue('--reach')))
+        const thumb=(dx,dy)=>({id:0,x:x+dx*reach,y:y+dy*reach})
+        await hands('touchMove',[thumb(0,-1)])
+        await wait(()=>padAxes[0].active&&padAxes[0][0]===1&&padAxes[0][2]===0&&padAxes[0][3]===0)
+        // Analog on both axes at once.
+        await hands('touchMove',[thumb(.53,-.53)])
+        await wait(()=>[0,3].every(i=>padAxes[0][i]>.4&&padAxes[0][i]<.6))
+        // Full gas with full lock in either corner, full brake with full lock below.
+        await hands('touchMove',[thumb(-1,-1)])
+        await wait(()=>padAxes[0][0]===1&&padAxes[0][2]===1)
+        await hands('touchMove',[thumb(1,-1)])
+        await wait(()=>padAxes[0][0]===1&&padAxes[0][3]===1)
+        await hands('touchMove',[thumb(1,1)])
+        await wait(()=>padAxes[0][1]===1&&padAxes[0][3]===1&&padAxes[0][0]===0)
+        // Drift as with tilt: hold Drift with the other thumb, push the stick into the bend.
+        await hands('touchMove',[thumb(0,-1)])
+        await wait(()=>padAxes[0][3]===0&&cars[0].v>20)
+        await hands('touchStart',[thumb(0,-1),finger])
+        await wait(()=>phone[0]&16)
+        await own.waitForTimeout(250)
+        assert.equal(await tv.evaluate(()=>cars[0].drift),0)
+        await hands('touchMove',[thumb(.8,-1),finger])
+        await wait(()=>cars[0].drift===1&&padAxes[0][0]===1)
+        await wait(()=>cars[0].pressure>=.38)
+        await shot(own,picture)
+        // The stick crosses over and the drift swings with it.
+        await hands('touchMove',[thumb(-1,-1),finger])
+        await wait(()=>cars[0].drift===-1)
+        await hands('touchEnd',[])
+        await wait(()=>!phone[0]&&!padAxes[0][0]&&!padAxes[0][2])
+      }
+      // A sensor that happens to answer does not steer.
+      await own.evaluate(({beta,gamma})=>hold(beta,gamma),pose(30))
+      await joystick(false,'stick-mode-844x390')
+      await own.evaluate(()=>clearInterval(sensor))
+      // A second tap right after ☰ lands on the sheet: it neither presses the
+      // setting that appeared under the finger nor the Drink button beneath.
+      const tapAt=async box=>{ await hands('touchStart',[{id:0,x:box.x+box.width/2,y:box.y+box.height/2}]); await hands('touchEnd',[]) }
+      const settings=()=>own.evaluate(()=>[...document.querySelectorAll('#sheet span')].map(s=>s.textContent).join())
+      await tv.evaluate(()=>{ window.pressed=[0,0]; room.on('change',p=>{ if(p.input.item)pressed[0]++; if(p.input.drift)pressed[1]++ }) })
+      const quickTaps=async()=>{
+        await tv.evaluate(()=>{ cars[0].item=1; pressed=[0,0] })
+        const gear=await own.locator('#gear').boundingBox(),set=await settings()
+        for(const id of ['#drink','#drift']){
+          const under=await own.locator(id).boundingBox()
+          await tapAt(gear)
+          await own.waitForTimeout(60)
+          await tapAt(under)
+          await own.waitForTimeout(450)
+          assert.ok(await own.locator('#sheet').isVisible(),'the tap over '+id+' closed or left the sheet')
+          // A setting does lie there, and it was not pressed.
+          assert.ok(await own.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('#sheet button'),[under.x+under.width/2,under.y+under.height/2]))
+          assert.equal(await settings(),set)
+          await own.locator('#done').tap()
+        }
+        assert.deepEqual(await tv.evaluate(()=>[cars[0].item,pressed,phone[0]]),[1,[0,0],0])
+      }
+      await quickTaps()
+      await own.locator('#gear').tap()
+      // The other hand: the same pad mirrored, from the settings.
+      await own.locator('#side',{hasText:'Right thumb'}).waitFor()
+      await own.setViewportSize({width:568,height:320})
+      assert.deepEqual(await own.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(el=>{
+        const r=el.getBoundingClientRect()
+        return r.width&&(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||r.height<44)
+      }).map(el=>el.id)),[],'settings at 568×320')
+      await shot(own,'settings-568x320')
+      await own.setViewportSize({width:844,height:390})
+      await own.waitForTimeout(400)
+      await own.locator('#side').tap()
+      await own.locator('#side',{hasText:'Left thumb'}).waitFor()
+      await own.locator('#done').tap()
+      await joystick(true,'mirrored-stick-844x390')
+      await quickTaps()
+      for(const [width,height] of [[844,390],[740,360],[568,320]]){
+        await own.setViewportSize({width,height})
+        const clipped=await own.evaluate(()=>[...document.querySelectorAll('button,#stick,#number,#place,#title')].filter(el=>{
+          const r=el.getBoundingClientRect()
+          if(!r.width||getComputedStyle(el).visibility==='hidden')return false
+          return r.top<0||r.bottom>innerHeight||r.left<18||r.right>innerWidth-18||(el.matches('button,#stick')&&(r.width<44||r.height<44))
+        }).map(el=>el.id||el.textContent))
+        assert.deepEqual(clipped,[],'mirrored '+width+'×'+height)
+        await shot(own,'mirrored-'+width+'x'+height)
+      }
+      await own.setViewportSize({width:844,height:390})
+      // Both choices are remembered and stand on the start card.
+      await own.reload()
+      await back()
+      assert.deepEqual(await chosen(),['goStick'])
+      await own.locator('#goSide',{hasText:'Left thumb'}).waitFor()
+      await own.locator('#how',{hasText:'under the right thumb'}).waitFor()
+      await shot(own,'start-card-mirrored')
+      await own.locator('#goSide').tap()
+      await own.locator('#how',{hasText:'under the left thumb'}).waitFor()
+      await own.locator('#goSide').tap()
+      await own.locator('#goSide',{hasText:'Left thumb'}).waitFor()
+      // Back to tilting, with the stick still under the left thumb.
+      await own.locator('#go').tap()
+      assert.deepEqual(await own.evaluate(()=>asked),[['motion',true],['orientation',true]])
+      await own.evaluate(({beta,gamma})=>hold(beta,gamma),pose(18))
+      await own.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
+      await wait(()=>padAxes[0].active&&padAxes[0][3]>.4)
+      const stick=await own.locator('#stick').boundingBox(),drift=await own.locator('#drift').boundingBox()
+      assert.ok(stick.x+stick.width<drift.x)
+      await hands('touchStart',[{id:0,x:stick.x+stick.width/2,y:stick.y+8}])
+      await wait(()=>padAxes[0][0]>.7&&padAxes[0][3]>.4)
+      await shot(own,'mirrored-tilt-844x390')
+      await hands('touchEnd',[])
+      await own.evaluate(()=>{ localStorage.removeItem('grip-side'); localStorage.removeItem('grip-steer') })
+      await own.close()
+      await wait(()=>!connectedPads.has(0))
+      console.log(transport,'the start card chooses tilt or a whole joystick and which thumb gets it; both are remembered')
+    }
+
+    // ---- Without a sensor the stick steers too; the first layout is one tap away ----
     for(const kind of ['refused','absent','silent']){
       const plain=await page({width:844,height:390},{sensor:kind!=='absent',asks:kind==='refused'?'denied':undefined})
       const touch=await plain.context().newCDPSession(plain)
@@ -679,7 +816,8 @@ async function drive(transport){
         await wait(()=>padAxes[0][3]===0)
         await plain.reload()
         await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
-        await plain.locator('#go').tap()
+        assert.deepEqual(await plain.evaluate(()=>[...document.querySelectorAll('#gate .chosen')].map(b=>b.id)),['goStick'])
+        await plain.locator('#goStick').tap()
         await plain.evaluate(({beta,gamma})=>hold(beta,gamma),pose(18))
         await plain.getByText('Stick steers too').waitFor()
         await plain.waitForTimeout(300)
@@ -718,6 +856,7 @@ async function drive(transport){
         await wait(()=>state==='paused')
         await plain.locator('#gear').tap()
         await plain.getByText('Slider and pedals').waitFor()
+        for(const id of ['#steerBy','#sense','#side'])assert.ok(await plain.locator(id).isHidden(),id+' in the first layout')
         await plain.locator('#swap').tap()
         await plain.locator('#go').waitFor()
         console.log(transport,'the first layout is one tap away and drives as before')

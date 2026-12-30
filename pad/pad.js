@@ -214,16 +214,21 @@ function sheet(open) {
   reset()
   send()
   $('sheet').hidden = !open
-  // It opens as the finger lifts, and the click of that same tap would press
-  // whatever setting now lies under ☰.
-  $('sheet').inert = open
-  if (open) setTimeout(() => { $('sheet').inert = false },350)
+  // It opens as the finger lifts, and the click of that same tap, or a
+  // second quick one, would press whatever setting now lies under the
+  // finger. Only the buttons rest: the sheet itself must keep taking the
+  // touches, or they fall through to the pad beneath and throw a drink.
+  const buttons = $('sheet').querySelectorAll('button')
+  for (const button of buttons) button.inert = open
+  if (open) setTimeout(() => { for (const button of buttons) button.inert = false },350)
 }
 tap('gear', () => sheet($('sheet').hidden))
 tap('done', () => sheet(false))
 $('volume').lastElementChild.textContent = volume()
 tap('volume', () => { $('volume').lastElementChild.textContent = nextVolume() })
 $('swap').lastElementChild.textContent = classic ? 'Slider and pedals' : 'Tilt and stick'
+// These three belong to the tilt pad.
+for (const id of ['steerBy','sense','side']) $(id).hidden = classic
 tap('swap', () => {
   try { localStorage.setItem('layout',classic ? 'grip' : 'classic') } catch {}
   location.reload()
@@ -236,6 +241,20 @@ tap('swap', () => {
 // upright page. Gravity (grip.js) says which way; without a sensor the
 // card's own button does it.
 let lean = 0, insist = false, turnedNow = 0
+// Which thumb has the stick. The other one gets Drift and Drink.
+let lefty = false
+try { lefty = localStorage.getItem('grip-side') === 'left' } catch {}
+function side(left) {
+  if (left !== lefty) try { localStorage.setItem('grip-side',left ? 'left' : 'right') } catch {}
+  lefty = left
+  // Nothing held may survive the buttons changing places.
+  reset()
+  send()
+  document.body.classList.toggle('lefty',lefty)
+  $('side').lastElementChild.textContent = $('goSide').lastElementChild.textContent = lefty ? 'Left thumb' : 'Right thumb'
+  $('how').textContent = 'Drift and Drink are under the '+(lefty ? 'right' : 'left')+' thumb'
+  wheelpad?.measure()
+}
 function turn(next = lean) {
   lean = next
   const upright = innerHeight > innerWidth
@@ -260,20 +279,27 @@ if (!classic) {
   wheelpad = grip({$, input, steer, toast, turn, send:() => send(), refresh:axes,
     driving:() => !$('drive').hidden && $('sheet').hidden && !document.hidden})
   axes()
+  side(lefty)
+  tap('side', () => side(!lefty))
   tap('recentre', () => { wheelpad.centre(); send() })
   tap('upright', () => { insist = true; turn() })
   window.addEventListener('resize', () => turn())
   // One tap opens everything a page may only do from a tap: the motion
-  // question on iOS, fullscreen with the screen locked sideways where the
-  // platform has it (not on iPhone), and the screen staying awake.
-  $('go').onclick = () => {
+  // question on iOS (only for a driver who tilts), fullscreen with the
+  // screen locked sideways where the platform has it (not on iPhone), and
+  // the screen staying awake. The same tap says how this driver steers.
+  $(wheelpad.wanted === 'stick' ? 'goStick' : 'go').classList.add('chosen')
+  $('goSide').onclick = () => side(!lefty)
+  const begin = way => {
     $('gate').hidden = true
-    wheelpad.askMotion()
+    wheelpad.steerBy(way)
     const request = root.requestFullscreen || root.webkitRequestFullscreen
     if (request && !(document.fullscreenElement || document.webkitFullscreenElement))
       Promise.resolve(request.call(root)).then(() => screen.orientation?.lock?.('landscape')).catch(() => {})
     wake()
   }
+  $('go').onclick = () => begin('tilt')
+  $('goStick').onclick = () => begin('stick')
   // On iOS a swipe from the screen edge under the thumb would leave the page.
   $('drive').addEventListener('touchstart', e => e.preventDefault(), {passive:false})
 }
