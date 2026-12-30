@@ -29,7 +29,7 @@ const garagePlace=i=>clamp(-(($('join').hidden?lineupGrid:lineupRow)[seats].at[i
 const all=['tick','go','race','select','engine','drift','tell1-0','pop','tell2-0','pickup',...Object.keys(tunes),...beds,...warnings,...Object.keys(shots)]
 let volume=clamp(+saved.get('volume',.8)||0),format='ogg',loading=null,failed=''
 let ctx,out,trim,wash,duck,still,effects,room,seat=[]
-let tune=null,wanted='',stingEnd=0,sulkAt=0,raced=false,counting=false,held=0,freeze='',rank=[0,0,0]
+let tune=null,wanted='',stingEnd=0,sulkAt=0,raced=false,called=false,counting=false,held=0,freeze='',rank=[0,0,0]
 const buffers={},last={},worn={},heard={},voices=new Map()
 
 const decode=bytes=>new Promise((yes,no)=>ctx.decodeAudioData(bytes,yes,no)?.catch(no))
@@ -91,7 +91,7 @@ function shot(name,p,{db=0,at=0,rate=1}={}){
   duck.gain.cancelScheduledValues(now);duck.gain.setTargetAtTime(level(-spec.duck/seats),now,.02);duck.gain.setTargetAtTime(1,now+.45,.3)
  }
 }
-function hushVoices(){for(const v of voices.values())fade(v);for(const me of seat)if(me.warning){fade(me.warning);me.warning=null}}
+function hushVoices(keep){for(const [s,v] of voices)if(!keep||s.buffer!==buffers[keep])fade(v);for(const me of seat)if(me.warning){fade(me.warning);me.warning=null}}
 
 // ---- the music follows the race
 function barAfter(t){
@@ -120,15 +120,23 @@ function finalStretch(){
 function direct(){
  if(reel.act==='shut')return ''
  if(state==='playing'||state==='paused'){
-  raced=true
+  raced=true;called=false
   if(countdown>0)return reel.act==='card'||wanted==='rag'&&!counting?'rag':''
   return trial?'rag':finalStretch()?'last':'race'
  }
  if(state==='won'||state==='over'){
   const sting=state==='won'?'win':'lose'
   if(raced){
+   // The shot of the line belongs to the bell and the crowd. The music of the results comes with the podium.
+   if(lineFilm.duration){
+    if(!called){
+     called=true;hushVoices('line')
+     if(!cars.some(p=>p.human&&ctx.currentTime-(last['line:'+p.i]??-9)<.5))shot('line',player,{db:-2})
+    }
+    return ''
+   }
    if(!buffers[sting])return ''
-   raced=false;hushVoices()
+   raced=false;hushVoices('line')
    stingEnd=ctx.currentTime+buffers[sting].duration
    if(!trial)sulkAt=stingEnd-.3
    return sting

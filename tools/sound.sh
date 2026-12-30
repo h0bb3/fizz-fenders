@@ -23,7 +23,8 @@ drive 'assert=!_audio&&!performance.getEntriesByType("resource").some(r=>r.name.
  Minus:.1 :.1 "$(is 'c.volume===.7&&saved.get("volume")===.7')" Equal:.1 :.1 Escape:.1 \
  '=player.s=lengthM-8;1' ArrowUp:2.6 "$(is 'c.tune==="last"&&h("lap:-1")===1')" \
  'assert=(()=>{const bars=(soundFrame.check().started-raceAt)/(36.923083/32);return Math.abs(bars-Math.round(bars))<.002})()' \
- '=player.s=finishLine-14;1' ArrowUp:1 '=if(finishTimer)finishTimer=.05;1' ArrowUp:.8 "$(is 'h("line:0")===1&&(h("win")||h("lose"))===1&&c.seat[0].loop.engine.g.gain.value<.01')" \
+ '=player.s=finishLine-14;1' ArrowUp:.5 '=if(finishTimer)finishTimer=.05;1' ArrowUp:.4 "$(is 'lineFilm.duration>0&&h("line:0")===1&&!c.tune&&!h("win")&&!h("lose")')" \
+ :2.1 "$(is 'raised&&h("line:0")===1&&(h("win")||h("lose"))===1&&c.seat[0].loop.engine.g.gain.value<.01')" \
  KeyM:.1 :.4 "$(is '_muted&&c.out.gain.value<.01')" KeyM:.1 :7.4 "$(is 'c.tune==="menu"&&h("sulk:-1")===1')" "$levels" 'assert=peak>.05&&peak<1' \
  reload KeyV:.2 "$ready" "$(is 'c.volume===.8')"
 }
