@@ -1,6 +1,59 @@
+// Who sits in the seat, in one switch: 'ink' is the cartoon cast in toon.js, 'classic' the first
+// cast, drawn further down. #look=classic shows it without an edit.
+const driverLook=launchParam('look')==='classic'?'classic':'ink'
+// The pen line round the kart belongs to the ink drawing. #kartline=0 leaves the chrome bare.
+const kartLine=driverLook==='ink'&&launchParam('kartline')!=='0'
+function buildToon(parent,id){
+ const drawing=toon.make(id)
+ group(parent,0,.96,.08).add(drawing.group)
+ // The drawing poses itself in its shader. These are the handles the rest of the game knows.
+ const head=group(parent),grip=group(parent),wave=group(parent)
+ // A portrait is a bust of its own: the live drawing can't be cloned out of its kart.
+ head.clone=()=>{
+  const bust=group(),face=toon.bust(id)
+  // teamPhoto() lowers every head by .26 for its lens. A bust is centred already.
+  face.position.y=.26;face.scale.setScalar(1.1);bust.add(face)
+  return bust
+ }
+ return {head,grip,wave,toon:drawing}
+}
+// Translate a car into acting. Nothing is written back to it.
+function acting(p,title,film,kick){
+ const done=state==='won'||state==='over'
+ let mode='race'
+ if(!film){
+  // Only a player who lost stands there as `hero` without having won.
+  if(title)mode=!done?'idle':state==='won'||!cars[hero].human?'win':'lose'
+  else if(p.finish)mode=rankOf(p)*2<=cars.length?'win':'lose'
+ }
+ return {mode,speed:clamp(p.v/58),steer:p.turn,drift:film?abs(p.slide)>.4&&p.pressure>0?Math.sign(p.slide):0:p.drift,pressure:p.pressure,
+  boost:p.boost>0||p.jet>0||p.surf>0,pop:kick,hit:p.spin>0?max(.01,1-p.spin/.68):0,air:sin(p.air/1.12*PI),
+  under:clamp((-p.obj.position.y-1.5)/3),back:!film&&!title&&lookingBack(p),bump:p.bump/.33}
+}
+function poseToon(k,p,dt,title,poseTime,kick){
+ // The finish film sends copies of the cars, dt 0 and a clock of its own that can stand still or
+ // start over, in between live calls that also have dt 0. Its time is the only one that counts then.
+ const film=p!==cars[p.i],from=k.filmed
+ let step=dt
+ if(film){step=poseTime-from;k.filmed=poseTime}
+ else if(dt)k.filmed=undefined
+ toon.lamp.value.set(...tone([1,1,1],[1.03,.97,.90],[.88,.86,1.02]))
+ const act=acting(p,title,film,kick)
+ if(film&&!(step>=0&&step<.3))k.toon.settle(act)
+ else if(step>0)k.toon.update(act,step)
+}
+// A ghost's meshes all wear one see-through paint. The cartoon keeps its material, which holds
+// its pose, and turns see-through itself. Returns the meshes to leave alone.
+function hauntDriver(k){return k.toon?k.toon.haunt():[]}
+// a is a row of the recording: how it steered, slid, flew and boosted at speed v.
+function poseGhost(k,dt,{turn,slide,air,boost,v}){
+ k.toon?.update({speed:clamp(v/58),steer:turn,drift:abs(slide)>.4?Math.sign(slide):0,pressure:abs(slide)>.4?.6:0,boost:boost>0,air:sin(air/1.12*PI)},dt)
+}
+
 // The driver lives under the suspended body. Forward is -Z.
-// Only head, grip and wave are read by portraits or ghost playback.
+// Only head, grip and wave are read by portraits and tests.
 function buildDriver(parent,id,vehicle){
+ if(driverLook!=='classic')return buildToon(parent,id)
  const t=roster[id],mat=shiny(t.skin),body=group(parent,0,.96,.08)
  orb(body,paint(ink),0,.38,0,.49,.59,.42)
  orb(body,shiny(t.trim),0,.71,0,.54,.16,.53)
@@ -99,6 +152,7 @@ function buildDriver(parent,id,vehicle){
 
 // poseTime follows the finish camera during playback. Do not advance physics here.
 function poseDriver(k,p,dt,title,waving,poseTime,kick){
+ if(k.toon)return poseToon(k,p,dt,title,poseTime,kick)
  k.head.rotation.z=.057*sin(poseTime*2+p.i)+p.turn*.135
  p.anim=ease(p.anim,p.air>.06||state==='won'?1:0,dt*11)
  k.head.rotation.y=mix(title?.4+.14*sin(poseTime*1.55):-p.turn*.41, state==='won'?.65+sin(poseTime*6)*.27:PI-.22,p.anim)

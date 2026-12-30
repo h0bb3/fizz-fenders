@@ -1,5 +1,5 @@
 // Bottle a run at 15 samples per second. The ghost is cosmetic and can't tow you.
-let trial=false,recording=[],ghost=null,ghostS=0
+let trial=false,recording=[],ghost=null,ghostS=0,ghostTime=0
 function recordKey(key,i){return i?key+'-'+i:key}
 function readRecord(key,i){return FIXED_SEED?null:saved.get(recordKey(key,i),null)}
 const winRecords=circuits.map((_,i)=>{
@@ -16,6 +16,22 @@ const bottles=circuits.map((_,i)=>{
 })
 let bottle,splitTimes=[]
 const ghostPaint=new T.MeshPhongMaterial({transparent:true,opacity:.58,color:0x43f2fa,specular:0xffffff,shininess:54,depthWrite:true})
+// A kart of its own, straight from the garage: its driver acts out the bottled run.
+// Each driver and kart is built once, however many records are set.
+const haunted=new Map()
+function ghostKart(id,model){
+ const key=id+'-'+model
+ if(!haunted.has(key)){
+  const car=buildKart(id,vehicles[model]),own=new Set(hauntDriver(car.pilot)),g=group()
+  car.rig.traverse(m=>{
+   if(m.material===pen||m.material===shadowInk)m.visible=false
+   else if(m.isMesh&&!own.has(m))m.material=ghostPaint
+  })
+  car.dial.visible=car.lamps.visible=false
+  g.add(car.rig);g.userData.car=car;haunted.set(key,g)
+ }
+ return haunted.get(key)
+}
 function trialMenu(){
  $('trial').innerHTML='<kbd>T</kbd> '+(trial?'Back to race':'Time trial')
  $('trial').onclick=()=>screenInput('KeyT')
@@ -27,25 +43,12 @@ function trialReset(){
  $('best').textContent=best===null?'—':formatScore(best)
  bottle=bottles[zone]
  if(ghost)ghost.visible=false
- if(trial&&bottle&&(!ghost||ghost.userData.record!==bottle)){
-  if(ghost)scene.remove(ghost)
-  ghost=group(scene)
-  ghost.userData.record=bottle
-  const car=fleet[bottle.id][bottle.model],rig=car.rig.clone()
-  if(!rig)return
-  ghost.add(rig)
-  const originals=[],copy=new Map()
-  car.rig.traverse(m=>originals.push(m))
-  let i=0
-  rig.traverse(m=>{
-   copy.set(originals[i++],m)
-   if(m.isMesh)m.material=ghostPaint
-  })
-  copy.get(car.pilot.grip).visible=true;copy.get(car.pilot.wave).visible=false
-  copy.get(car.dial).visible=copy.get(car.lamps).visible=false
-  ghost.userData.wings=car.wings.map(w=>copy.get(w.wing))
-  ghost.userData.jets=car.jets.map(j=>copy.get(j))
-  rig.rotation.set(0,0,0);rig.position.set(0,0,0)
+ if(trial&&bottle){
+  const next=ghostKart(bottle.id,bottle.model)
+  if(ghost!==next){
+   if(ghost)scene.remove(ghost)
+   scene.add(ghost=next)
+  }
  }
  trialMenu();chaseMenu();cupMenu()
 }
@@ -88,10 +91,12 @@ function playback(showGhost){
  if(s<player.s-3||s>player.s+150||Math.hypot(s-player.s,x-player.x)<2.7)return
  const pos=track(s,x)
  ghost.position.copy(pos.p);ghost.quaternion.copy(pos.q);ghost.visible=true
- for(const o of ghost.userData.wings){
-  o.visible=air>0;o.scale.x=max(.001,clamp(sin(air/1.12*PI)*2.7))
+ const {pilot,wings,jets}=ghost.userData.car
+ for(const {wing} of wings){
+  wing.visible=air>0;wing.scale.x=max(.001,clamp(sin(air/1.12*PI)*2.7))
  }
- for(const o of ghost.userData.jets)o.visible=boost>0
+ for(const o of jets)o.visible=boost>0
+ poseGhost(pilot,clamp(time-ghostTime,0,.1),{turn,slide,air,boost,v:(a[0]-(frames[Math.floor(k)-1]??a)[0])*15});ghostTime=time
  ghost.children[0].rotation.z=-turn*.19*sin(air/1.12*PI)
  ghost.children[0].rotation.y=-turn*.198-slide*.42
  ghost.children[0].position.y=.02+sin(air/1.12*PI)*4.65

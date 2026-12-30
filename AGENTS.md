@@ -2,7 +2,7 @@
 
 ## Hard rule
 
-Make a game of its own. Only genre mechanics may carry over from Mario Kart or any other game. Every character, silhouette, vehicle, track, drink, name, sound and visual identity must be original. No look-alikes, copied scenes, borrowed items, music, brand references or reskins. Build ideas out of the soda fountain. The driver art direction is original 1930s rubber-hose cartoon mascots with ink lines, pie-cut eyes, gloves and expressive squash and stretch. Keep the existing cast in the game until Tobias approves replacements.
+Make a game of its own. Only genre mechanics may carry over from Mario Kart or any other game. Every character, silhouette, vehicle, track, drink, name, sound and visual identity must be original. No look-alikes, copied scenes, borrowed items, music, brand references or reskins. Build ideas out of the soda fountain. The driver art direction is original 1930s rubber-hose cartoon mascots with ink lines, pie-cut eyes, gloves and expressive squash and stretch. Tobias approved the ink and paint drivers on 30 December 2026. Later changes of their look go to him first.
 
 ## Working here
 
@@ -55,10 +55,13 @@ Initialize effect state in `race.js` reset and decay timers in `tickCar`. Add ca
 
 ### Driver
 
-Append `{name,number,skin,shade,paint,trim,leaf}` to `roster` in `roster.js`. Use strings for the name and two-digit race number, numeric RGB colours for the rest. The kart uses paint, trim and number. Keep new art in `drivers.js`. It exports two functions.
+Append `{name,number,skin,shade,paint,trim,leaf}` to `roster` in `roster.js`. Use strings for the name and two-digit race number, numeric RGB colours for the rest. The kart uses paint, trim and number. `driverLook` at the top of `drivers.js` is the one switch for the whole cast: `ink` is the rubber-hose cartoons in `toon.js`, `classic` the first cast. `#look=classic` shows it without an edit and `#kartline=0` takes the pen line off the karts. The cartoons add their own body colours, shape and mouths under the same index in `CAST` in `toon.js`. A roster entry without art there gets a plain round head in its roster colours. `drivers.js` is the seam.
 
-- `buildDriver(parent,id,vehicle)` attaches a fresh driver to the suspended body, in metres with +Y up and −Z forward. Return `{head,grip,wave,...}`. All three are descendants of the rig. The head must clone cleanly around its own origin for `teamPhoto()`. The normal hand and victory arm are separate groups so the ghost can restore the driving pose. Other returned parts are private to the artist. Current body anchor is (0, 0.96, 0.08) and head centre is 1.34 above it. Use the primitives in `art.js`. Call `finish(group)` separately for rigid parts because it merges child geometry.
+- `buildDriver(parent,id,vehicle)` attaches a fresh driver to the suspended body, in metres with +Y up and −Z forward. Return `{head,grip,wave,...}`. All three are descendants of the rig. `head.clone()` must return a portrait around its own origin for `teamPhoto()`. The cartoons answer with a bust of their own that fits itself to the frame. Other returned parts are private to the artist. Current body anchor is (0, 0.96, 0.08) and head centre is 1.34 above it. Use the primitives in `art.js`. Call `finish(group)` separately for rigid parts because it merges child geometry.
 - `poseDriver(pilot,p,dt,title,waving,poseTime,kick)` animates those handles in place. `p` includes turn, slide, air, land, spin and bump. `poseTime` is in seconds and follows the finish replay, where dt can be zero. Keep simulation values intact. Scope the artist's edits to the driver and roster.
+- `hauntDriver(pilot)` prepares a driver for the ghost and returns the meshes that keep their own material. `poseGhost(pilot,dt,row)` acts out a row of the recording. `trial.js` builds each ghost kart fresh with `buildKart`, once per driver and kart.
+
+A cartoon is one draw call, plus one for its ink line. Its limbs and joints are bent in the vertex shader from that driver's own uniforms. Hence never swap the material or clone a driver to pose it apart, and make another one with `toon.make(id)` instead. The geometry is shared, and `distanceMesh` holds its coarser cut for `detail(far)`. The acting runs on springs, so it needs elapsed time. In the finish film `p` is a copy of the car, `dt` is zero and `poseTime` is the film's clock. `poseToon` steps by the change in that clock and settles afresh when it jumps. Judge changes small and from behind first, since that is how drivers are mostly seen. Keep Lulu's 99 on its square paper bib: a round patch reads as somebody else's character.
 
 Run `tools/extensions.sh`. Cycle every face and kart, check the rear silhouette and front portrait, drive a jump, inspect a victory wave and hold C over a close finish. Check a ghost and all four cameras. Compare the four-view profile.
 

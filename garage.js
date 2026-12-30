@@ -47,6 +47,46 @@ function finish(g){
  return g
 }
 chrome.name=darkChrome.name='chrome'
+// One extra draw puts the driver's pen line round a finished body. The chrome stays as it is.
+// It keeps the coarser cut at every distance and never gets thinner than a pixel.
+const pen=new T.ShaderMaterial({side:T.BackSide,fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),tall:{value:900}},
+ vertexShader:`
+ uniform float tall;
+ #include <fog_pars_vertex>
+ void main(){
+  vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+  float px=-mvPosition.z*2./(projectionMatrix[1][1]*tall);
+  mvPosition.xyz+=normalize(normalMatrix*normal)*clamp(.026,1.1*px,6.*px);mvPosition.z-=.012;
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
+ }`,
+ fragmentShader:`
+ #include <fog_pars_fragment>
+ void main(){
+  gl_FragColor=vec4(.011,.005,.016,1.);
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+ }`
+})
+// Every driver's body has the same shape, so each vehicle needs one line.
+const paper=new T.Vector4(),penLines=new Map()
+function penLine(g,vehicle){
+ if(!penLines.has(vehicle))penLines.set(vehicle,traceBody(g))
+ mesh(g,penLines.get(vehicle),pen).onBeforeRender=r=>{r.getCurrentViewport(paper);pen.uniforms.tall.value=paper.w;pen.uniformsNeedUpdate=true}
+}
+function traceBody(g){
+ const p=[],n=[],idx=[]
+ for(const {geometry,material} of g.children){
+  if(material.map)continue
+  const geo=distanceMesh.get(geometry)??geometry,base=p.length/3
+  for(const v of geo.attributes.position.array)p.push(v)
+  for(const v of geo.attributes.normal.array)n.push(v)
+  for(const i of geo.index.array)idx.push(base+i)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('normal',new T.Float32BufferAttribute(n,3));geo.setIndex(idx)
+ return geo
+}
 function shell(c){const m=alloy(c);m.name='coat';return m}
 function wheelTemplate(theme,fat){
  const tire=group(),r=fat?.58:.51,w=fat?.73:.62
@@ -154,6 +194,7 @@ function buildKart(id,vehicle){
  })
  panel(can,print(badge,{transparent:true}),0,.79,-1.62,.787,.787).rotation.y=PI
  finish(can)
+ if(kartLine)penLine(can,vehicle)
  const pilot=buildDriver(body,id,vehicle),wheels=[],jets=[],template=wheelTemplate(t,fat)
  for(let d of [-1,1]){
   for(let q of [-1,1]){
