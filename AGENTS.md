@@ -109,7 +109,7 @@ A transport slot is distinct from a seat. In the garage, reserve keyboard positi
 
 Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GPU-enabled Chromium. Set `CHROMIUM` to an executable if necessary. Only the phone suites need dependencies. Run `npm ci --prefix link` once. The harness binds loopback ports 8640 and 8641, uses one temporary profile and closes its processes. Confirm the printed `UNMASKED_RENDERER_WEBGL` names a hardware GPU. Software rendering cannot establish frame rate.
 
-Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). `SOFA_PORT`Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
+Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). `SOFA_PORT` moves the separate local phone test server (default 8646). Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
 
 ```sh
 for suite in check extensions visits drinks duel sofa cadence reel; do

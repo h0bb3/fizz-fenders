@@ -5,12 +5,13 @@ import {createServer} from '../server/server.js'
 import {blockAnalytics} from './network.js'
 
 const live=process.env.LIVE==='1'
-const root=live?'https://h0bb3.github.io/fizz-fenders/':'http://127.0.0.1:8646/'
+const port=Number(process.env.SOFA_PORT||8646)
+const root=live?'https://h0bb3.github.io/fizz-fenders/':'http://127.0.0.1:'+port+'/'
 const server=live?null:createServer()
 let browser
 try {
   if(server){
-    server.listen(8646,'127.0.0.1')
+    server.listen(port,'127.0.0.1')
     await once(server,'listening')
   }
   browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
