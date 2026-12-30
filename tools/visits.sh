@@ -13,4 +13,4 @@ nice -n 19 env HZ=12 node tools/drive.mjs \
  Escape:.1 KeyQ:.1 KeyG:.1 Enter:.1 Escape:.1 KeyQ:.1 KeyT:.1 Enter:.1 \
  'assert=sent.slice(-4).map(e=>e.path).join()==="mode-cap-chase,pads-0,mode-time-trial,pads-0"' \
  '=window.goatcounter.count=()=>{throw Error("unavailable")};true' \
- KeyR:.1 ArrowUp:4 'assert=trial&&player.v>40&&state==="playing"'
+ KeyR:.1 ArrowUp:4 ArrowUp+ArrowRight+Space:.47 'assert=trial&&player.pressure>0&&player.v>40&&state==="playing"'
