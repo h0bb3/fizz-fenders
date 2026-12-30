@@ -10,6 +10,8 @@ Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the se
 
 ## First race
 
+The drink seal above a kart marks the automatic target. Match it to the portrait and action under your pocket. Move closer to switch targets. In Cap Chase the carrier has priority within reach. Still Soda marks the whole eligible pack and counts actual freezes.
+
 Press **Enter**, hold **↑** and steer right into the first bend. Hold **Space** and tap the steering key. Let the kart drift between taps. Release Space when the soda reaches the pink stage, or build pressure until the can swells and the gauge turns gold for a bigger pop. In an S-bend, keep holding drift and reverse your steering at the link prompt. Aim for the gold pull tab in the air.
 
 Watch for the sparkling trail behind a boosting kart and line up your wheels with it. Brush the rail and you can recover quickly. Lean on it and the friction builds.
@@ -76,6 +78,8 @@ Start the local game and controller server.
 ```sh
 node link/server/server.js
 ```
+
+A static server alone supports keyboard and gamepad play. The included LAN server also accepts phones. If you already proxy the same-origin `/ws` endpoint yourself, append `#lan=1` to the game URL.
 
 Open the printed Wi-Fi address on the big screen and select **Join with phones**. Use a trusted network where devices can reach one another. Keep the server off the public internet. Plain HTTP supports touch controls. Stop the server with Ctrl+C.
 

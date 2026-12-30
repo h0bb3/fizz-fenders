@@ -3,7 +3,8 @@
 const phones = Array(4).fill(null)
 let room, opening = false
 const fresh = pad => !!pad?.connected && pad.age <= 350
-const phaseName = () => state==='over'||state==='won' ? 'results' : state
+const garageOpenForPads = () => state==='title'||state==='help'&&_helpFrom==='title'
+const phaseName = () => garageOpenForPads()?'title':state==='over'||state==='won' ? 'results' : state
 // Short network hiccups neutralize driving without changing lobby authority.
 function present(entry){
  return entry?.pad.connected && entry.pad.age < 2000
@@ -86,23 +87,24 @@ function vacatePhone(i){
 function acceptPhone(pad){
  let i=phones.findIndex(entry=>entry?.slot===pad.slot)
  if(i<0){
-  if(state!=='title')return pad.kick()
+  if(!garageOpenForPads())return pad.kick()
   i=phones.findIndex((entry,index)=>!entry && !localSeat(index))
   if(i<0)return pad.kick(true)
  }
  phones[i]={slot:pad.slot,pad,ready:false,last:'',sent:0,lost:phones[i]?.lost??null}
- if(state==='title')refreshSeats()
+ if(garageOpenForPads())refreshSeats()
  readPhone(i)
 }
 function phoneAction({pad,action,phase}){
  const i=phones.findIndex(entry=>entry?.pad===pad)
- if(i<0 || !fresh(pad) || phase!==phaseName())return
+ if(graphicsLost || i<0 || !fresh(pad) || phase!==phaseName())return
  const entry=phones[i],leader=i===leaderSeat(), now=performance.now()
  if(entry.action===action&&now-entry.actionAt<70)return
  entry.action=action
  entry.actionAt=now
  if(phase==='title'){
   if(action==='ready')entry.ready=!entry.ready
+  else if(state==='help')return
   else if(action==='driver'&&!entry.ready)chooseDriver(i,1)
   else if(action==='kart'&&!entry.ready)changeKart(i)
   else if(leader && action==='track' && !cup)screenInput('Tab')
@@ -172,7 +174,7 @@ function publishPhones(){
   $('peers').children[i].classList.toggle('ready',entry.ready)
  }
 }
-function phoneScreen(next){
+function phoneScreen(next,previous){
  if(!room){
   if(next==='title'&&phones.some(Boolean)){
    phones.fill(null)
@@ -181,7 +183,14 @@ function phoneScreen(next){
   return
  }
  if(next==='title'){
-  for(const entry of phones)if(entry)entry.ready=false
+  // A vacant message can race the room lock as the race begins.
+  // Leave seats still in their reconnect window alone.
+  for(let i=phones.length-1;i>=0;i--){
+   const entry=phones[i]
+   if(!entry)continue
+   if(!entry.pad.connected&&(entry.vacant||entry.pad.removed))vacatePhone(i)
+   else if(previous!=='help')entry.ready=false
+  }
   room.lock(false)
  }else if(next==='playing')room.lock()
  publishPhones()
@@ -190,6 +199,13 @@ async function connectPads(){
  const open=$('openPhones')
  const persisted='fizz-fenders:invite:'+location.pathname
  const {onPages,signalUrl}=await import('./pad/config.js')
+ // The LAN host advertises the same-origin phone service in the document.
+ // A plain file server needs no speculative WebSocket connection to /ws.
+ if(!onPages&&!document.querySelector('meta[name="fizz-link"]')&&launchParam('lan')!=='1'){
+  open.textContent='Phones need LAN server'
+  open.title='Use the LAN launcher in the README or play on the website.'
+  return
+ }
  let automatic=onPages, retry, wake, waking=false
  async function keepScreenOn(){
   if(!room || !navigator.wakeLock || document.hidden || waking || (wake&&!wake.released))return
@@ -230,7 +246,7 @@ async function connectPads(){
  async function start(){
   clearTimeout(retry)
   if(room || opening)return
-  if(automatic && (document.hidden || state!=='title')){
+  if(automatic && (document.hidden || !garageOpenForPads())){
    retry=setTimeout(start,5000)
    return
   }
@@ -244,14 +260,14 @@ async function connectPads(){
     health.protocol='https:'
     await fetch(health,{mode:'no-cors',credentials:'omit',cache:'no-store',
      referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)})
-    if(document.hidden || state!=='title'){waiting();return}
+    if(document.hidden || !garageOpenForPads()){waiting();return}
    }
    const {host}=await import('./pad/padlink-host.js')
    room=await host({party:true,preview:automatic})
    // A confirmed invitation is one-shot. Never recreate expired idle rooms.
    automatic=false
    keepScreenOn()
-   room.lock(state!=='title')
+   room.lock(!garageOpenForPads())
    try{sessionStorage.setItem(persisted,'yes')}catch{}
    $('qr').replaceChildren(room.qr(420))
    $('qr').href=room.joinUrl
@@ -260,7 +276,7 @@ async function connectPads(){
    invite(true)
    room.on('online',online=>{
     invite(online)
-    if(online)room.lock(state!=='title')
+    if(online)room.lock(!garageOpenForPads())
    })
    room.on('detached',()=>{
     open.disabled=false
@@ -268,8 +284,9 @@ async function connectPads(){
    })
    room.on('vacant',slot=>{
     const i=phones.findIndex(entry=>entry?.slot===slot)
-    if(i<0 || phones[i].pad.connected || state!=='title')return
-    vacatePhone(i)
+    if(i<0 || phones[i].pad.connected)return
+    if(garageOpenForPads())vacatePhone(i)
+    else phones[i].vacant=true
    })
    room.on('join',acceptPhone)
    room.on('action',phoneAction)
@@ -281,7 +298,7 @@ async function connectPads(){
     const i=phones.findIndex(entry=>entry?.pad===pad)
     if(i<0)return
     releasePhone(i)
-    if(state==='title'&&pad.removed){
+    if(garageOpenForPads()&&pad.removed){
      vacatePhone(i)
     }
    })
@@ -290,7 +307,7 @@ async function connectPads(){
     wake?.release().catch(()=>{})
     $('phoneWait').textContent=''
     try{sessionStorage.removeItem(persisted)}catch{}
-    if(state==='title'){
+    if(garageOpenForPads()){
      phones.fill(null)
      refreshSeats()
     }

@@ -30,7 +30,11 @@ async function serve(req, res, serveStatic) {
   // Expose only browser assets. No tools, tests, server code, dotfiles or dependencies.
   const asset = /^\/(?:[\w-]+(?:\.min)?\.(?:js|css|ttf)|index\.html|(?:pad\/(?:vendor\/)?|link\/demo\/)[\w-]+\.(?:html|js|css))$/
   if (serveStatic && typeof mime === 'string' && asset.test(file)) {
-    try { return end(200, await readFile(new URL('../..' + file, import.meta.url)), mime) } catch {}
+    try {
+      const data = await readFile(new URL('../..' + file, import.meta.url))
+      if (file === '/index.html') return end(200, data.toString().replace('<head>', '<head><meta name="fizz-link" content="lan">'), mime)
+      return end(200, data, mime)
+    } catch {}
   }
   end(404, 'Not found')
 }

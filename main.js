@@ -4,8 +4,9 @@ function show(next) {
   if(graphicsLost&&next==='playing')return
   if(next==='won'||next==='over'||next==='title')for(const p of cars)endHits(p,true)
   if (next === 'paused' && reelBusy()) skipReel();   // a pad or a phone can pause during a title card
+  const previous=state
   state = next;
-  phoneScreen(next)
+  phoneScreen(next,previous)
   for(const pad of gamepads)if(pad)pad.fire=false
   for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
 }
