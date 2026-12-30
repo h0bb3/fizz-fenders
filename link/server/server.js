@@ -83,7 +83,10 @@ export function createServer({
   // CF-only firewall. Never trust a forwarded header on a direct listener.
   const sources = new Map()
   function sourceFor(req,http = false) {
-    const ip = cloudflare ? req.headers['cf-connecting-ip'] : req.socket.remoteAddress
+    const remote = req.socket.remoteAddress
+    // The pinned health probe runs directly on loopback, without Cloudflare.
+    const localProbe = http && ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote)
+    const ip = cloudflare && !localProbe ? req.headers['cf-connecting-ip'] : remote
     const key = sourceKey(ip)
     if (!key) return
     let src = sources.get(key)

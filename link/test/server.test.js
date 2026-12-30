@@ -41,6 +41,11 @@ test('health, static boundaries and origin check',async t=>{
   const ws = new WebSocket('ws://127.0.0.1:8644/ws',{origin:'https://other.invalid'})
   assert.match((await once(ws,'error'))[0].message,/403/)
 })
+test('local deployment probe works without proxy headers',async t=>{
+  await roomServer(t,{cloudflare:true,lan:false,serveStatic:false})
+  const response=await fetch('http://127.0.0.1:8644/health')
+  assert.equal(await response.text(),'ok\n')
+})
 test('production listener accepts its assigned hostname only',async t=>{
   await roomServer(t,{publicHost:'kart.vibedit.app',lan:false,serveStatic:false})
   const ws = new WebSocket('ws://127.0.0.1:8644/ws',{origin:'https://h0bb3.github.io'})

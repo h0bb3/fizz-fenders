@@ -69,7 +69,10 @@ async function race(transport){
       window.starts=[]
       window.goatcounter={count:e=>starts.push(e.path)}
     })
-    if(!live)await tv.locator('#openPhones').click()
+    // A previous visit from this address can already own the automatic
+    // preview. In that case the server offers a manual invitation.
+    if(live)await wait(()=>room?.code || !document.querySelector('#openPhones').disabled)
+    if(!await tv.evaluate(()=>!!room))await tv.locator('#openPhones').click()
     await wait(()=>room?.code)
     const url=await tv.locator('#qr').getAttribute('href')
     assert.ok(url.startsWith(root+'pad/#'))
