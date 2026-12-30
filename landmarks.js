@@ -136,6 +136,27 @@ function thinFog(root,amount=.22){
 // Highpour Falls. The fountain tower fills a giant glass through its
 // swan neck. The road climbs the syrup line, leaves through the spout over
 // the stream and winds down around the glass to its drain.
+// Big soap bubbles with a bright rim, one draw call for all of them.
+function bigBubbles(count){
+ const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,16,10),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,
+ vertexShader:`varying vec3 N,P;
+  void main(){
+   vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);
+   P=p.xyz;N=normalMatrix*mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*p;
+  }`,
+ fragmentShader:`varying vec3 N,P;
+  void main(){
+   vec3 n=normalize(N);
+   float edge=pow(1.-clamp(dot(n,-normalize(P)),0.,1.),2.2);
+   float glint=smoothstep(.975,.99,dot(n,normalize(vec3(-.5,.67,.59))));
+   vec3 color=mix(vec3(1.,.72,.82),vec3(1.,1.,.94),clamp(edge+glint,0.,1.));
+   gl_FragColor=vec4(color,.05+edge*.8+glint*.85);
+  }`
+ }),count)
+ world.add(bubbles);bubbles.frustumCulled=false;bubbles.renderOrder=2
+ return bubbles
+}
 function falls(frame){
  const cherry=0xff4274,cream=0xfff1d0,lime=0x62cf2a
  const glassAt=V(42,0,96),towerAt=V(174,0,90),pumpAt=V(174,0,-100)
@@ -336,23 +357,7 @@ function falls(frame){
  world.add(pulses);pulses.frustumCulled=false
  const spot=new T.Object3D()
  // Big bubbles climb past the bowl and the glass.
- const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,16,10),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
-  vertexShader:`varying vec3 N,P;
-   void main(){
-    vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);
-    P=p.xyz;N=normalMatrix*mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*p;
-   }`,
-  fragmentShader:`varying vec3 N,P;
-   void main(){
-    vec3 n=normalize(N);
-    float edge=pow(1.-clamp(dot(n,-normalize(P)),0.,1.),2.2);
-    float glint=smoothstep(.975,.99,dot(n,normalize(vec3(-.5,.67,.59))));
-    vec3 color=mix(vec3(1.,.72,.82),vec3(1.,1.,.94),clamp(edge+glint,0.,1.));
-    gl_FragColor=vec4(color,.05+edge*.8+glint*.85);
-   }`
- }),42)
- world.add(bubbles);bubbles.frustumCulled=false;bubbles.renderOrder=2
+ const bubbles=bigBubbles(42)
  const columns=[66,137,205,268,318,352].map(a=>V(glassAt.x+cos(a*PI/180)*102,0,glassAt.z+sin(a*PI/180)*102))
  columns.push(V(glassAt.x-7,62,glassAt.z+9))
  // Three soda guns stand in the bay and top the glass up over the road.
@@ -407,3 +412,98 @@ function falls(frame){
  })
 }
 sceneryBuilders.falls=falls
+// Twist-Off, the Cap Chase ring. Two bottles have lost their caps and the biggest cap of all turns over the crossing.
+function twist(frame){
+ const hub=V(165,0,15),lobes=[[V(225,0,-45),1],[V(105,0,75),-1]],cream=0xfff1d0,chrome=shiny(0xdfeef2)
+ const [gapIn,gapOut]=roadGap()
+ // A span of glass carries the leap, so everyone sees who passes below.
+ const glass=strip(-9.75,-.5,9.75,-.5,new T.MeshBasicMaterial({color:0xaef6ff,transparent:true,opacity:.3,depthWrite:false}),1,gapIn-1,gapOut+2,20,true)
+ glass.renderOrder=1
+ for(let s=gapIn;s<gapOut+2;s+=5.3)bar(frame,chrome,track(s,-10.4,-.9).p,track(s,10.4,-.9).p,.36,.36,6)
+ for(const x of [-10.4,10.4])for(let s=gapIn-1;s<gapOut+2;s+=6){
+  bar(frame,gold,track(s,x,-.5).p,track(min(s+6,gapOut+2),x,-.5).p,.55,.55,8)
+  const lamp=track(s+3,x,.5).p
+  pod(frame,light(s%12<6?ice:0xff39c7),lamp.x,lamp.y,lamp.z,.6)
+ }
+ // The cap spins like a coin that will not settle.
+ const above=track((gapIn+gapOut)/2).p.y+31
+ const spin=group(world,hub.x,above,hub.z),cap=group(spin)
+ cap.rotation.z=.34
+ cyl(cap,gold,0,0,0,15,2.8,15,42)
+ cyl(cap,gold,0,-2.5,0,15,2.4,17.6,42)
+ cyl(cap,0xe09a00,0,-3.9,0,17.7,.5,17.7,42)
+ for(let i=0;i<21;i++){const a=i*TAU/21;pod(cap,light(0xffd84a),cos(a)*17.4,-3.2,sin(a)*17.4,2.3,1.5,2.3)}
+ cyl(cap,cream,0,-1.25,0,13.8,.3,13.8,42)
+ bake(cap)
+ const face=texture(512,512,(c,w,h)=>{
+  c.fillStyle='#ffcc18';c.fillRect(0,0,w,h)
+  c.translate(w/2,h/2)
+  c.fillStyle='#ff275a';c.beginPath();c.arc(0,0,214,0,TAU);c.fill()
+  c.fillStyle='#fff5d5';c.beginPath()
+  for(let i=0;i<10;i++){const a=i*TAU/10-PI/2,r=i%2?92:206;c.lineTo(cos(a)*r,sin(a)*r)}
+  c.fill()
+  c.fillStyle='#1b1846';c.font='108px Lilita, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('CAP',0,8)
+ })
+ for(const [y,turn] of [[1.45,-PI/2],[-1.45,PI/2]])mesh(cap,new T.CircleGeometry(13.6,42),print(face),0,y,0).rotation.x=turn
+ const glints=new T.InstancedMesh(unitPod,new T.MeshBasicMaterial({color:0xfff3b0}),14)
+ world.add(glints);glints.frustumCulled=false
+ // Each bottle stands beyond its lobe, open, and fizzes over.
+ const foam=new T.InstancedMesh(unitPod,new T.MeshBasicMaterial({color:0xfff7e6}),36)
+ world.add(foam);foam.frustumCulled=false
+ const necks=[]
+ for(const [[at,turn],color,word,paper,pen] of [[lobes[0],0x35c46b,'TWIST','#fff5d5','#ff275a'],[lobes[1],0xff8a1f,'OFF','#1b1846','#46ffe0']]){
+  const out=at.clone().sub(hub).normalize(),base=at.clone().addScaledVector(out,99)
+  const bottle=group(frame,base.x,-4,base.z)
+  bottle.rotation.set(out.z*-.13,0,out.x*.13)
+  cyl(bottle,color,0,24,0,15,48,15,28)
+  cyl(bottle,color,0,55,0,6.2,14,15,28)
+  cyl(bottle,color,0,69,0,6.2,14,6.2,20)
+  cyl(bottle,cream,0,76.6,0,7.1,1.6,7.1,20)
+  for(const y of [3,45])cyl(bottle,cream,0,y,0,15.3,1.5,15.3,28)
+  const label=billboard(word,paper,pen)
+  for(const a of [0,PI])mesh(bottle,new T.CylinderGeometry(15.25,15.25,17,20,1,true,a-1.25,2.5),label,0,25,0)
+  for(let i=0;i<7;i++){const a=i*2.4;pod(bottle,cream,cos(a)*4,77.5+i%2,sin(a)*4,3.2,2.2,3.2)}
+  bottle.updateMatrixWorld(true)
+  necks.push(bottle.localToWorld(V(0,78,0)))
+  // The whirlpool in the lobe turns the way the road does.
+  const swirl=texture(512,512,(c,w,h)=>{
+   c.translate(w/2,h/2)
+   for(let arm=0;arm<5;arm++){
+    c.beginPath()
+    for(let i=0;i<=60;i++){const f=i/60,a=arm*TAU/5+f*4.2*turn,r=24+f*226;c.lineTo(cos(a)*r,sin(a)*r)}
+    c.strokeStyle=arm%2?'#ffffffcc':'#7dfff0bb';c.lineWidth=13;c.lineCap='round';c.stroke()
+   }
+   const hole=c.createRadialGradient(0,0,4,0,0,74)
+   hole.addColorStop(0,'#0a1a5cff');hole.addColorStop(1,'#0a1a5c00')
+   c.fillStyle=hole;c.beginPath();c.arc(0,0,74,0,TAU);c.fill()
+  })
+  const pool=mesh(world,new T.CircleGeometry(41,40),print(swirl,{transparent:true,depthWrite:false}),at.x,-3.5,at.z)
+  pool.rotation.x=-PI/2;pool.userData.turn=turn
+  necks.at(-1).pool=pool
+ }
+ const bubbles=bigBubbles(22),m=new T.Matrix4()
+ landmarks.push(t=>{
+  spin.rotation.y=t*.55;spin.position.y=above+1.4*sin(t*.9)
+  for(let i=0;i<14;i++){
+   const a=t*.8+i*TAU/14,r=21+2*sin(t*2+i),size=.55+.4*sin(t*3+i*2)**2
+   m.makeScale(size,size,size).setPosition(hub.x+cos(a)*r,spin.position.y-2+3*sin(a*2+i),hub.z+sin(a)*r)
+   glints.setMatrixAt(i,m)
+  }
+  glints.instanceMatrix.needsUpdate=true
+  for(const [j,neck] of necks.entries()){
+   neck.pool.rotation.z=-neck.pool.userData.turn*t*.5
+   for(let i=0;i<18;i++){
+    const f=mod(t*.42+i/18,1),a=i*2.4,reach=3+f*13,size=(1.5+1.1*sin(i*5)**2)*(1-f*.7)
+    m.makeScale(size,size,size).setPosition(neck.x+cos(a)*reach,neck.y+f*(1-f)*40-f*f*26,neck.z+sin(a)*reach)
+    foam.setMatrixAt(j*18+i,m)
+   }
+   for(let i=0;i<11;i++){
+    const f=mod(t*.09+i*.618,1),size=(1.2+1.9*sin(i*7.3)**2)*min(1,f*9)*(f>.95?1+(f-.95)*9:1),a=i*2.1+f*5
+    m.makeScale(size,size,size).setPosition(neck.pool.position.x+cos(a)*(8+i*2.4),-3+f*46,neck.pool.position.z+sin(a)*(8+i*2.4))
+    bubbles.setMatrixAt(j*11+i,m)
+   }
+  }
+  foam.instanceMatrix.needsUpdate=true;bubbles.instanceMatrix.needsUpdate=true
+ })
+}
+sceneryBuilders.twist=twist
