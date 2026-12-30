@@ -65,7 +65,7 @@ function cupMenu(){
   $('course').innerHTML='<b></b> FIZZ CUP &nbsp; / &nbsp; '+cupIds.length+' SPRINTS <b></b>'
   $('go').innerHTML='<kbd>ENTER</kbd> RACE <em>❯❯</em>'
  }
- const next=cup&&heat<cupIds.length-1?'Next heat':cup?'New cup':'Race again'
+ const next=cup&&heat<cupIds.length-1?'Next heat':cup?'New cup':trial?'Retry trial':chase?'Chase again':'Race again'
  $('rematch').innerHTML='<kbd>ENTER</kbd> '+next+
   (trial||chase?'':' &nbsp; Hold <kbd>C</kbd> Finish cam')+' &nbsp; <kbd>Q</kbd> Garage'
 }
@@ -82,9 +82,9 @@ function awardCup(){
   return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+escapeHTML(roster[p.id].name)+'</span>'+label+
    '<em>'+ordinal(pos+1).toLowerCase()+' &nbsp; +'+prizes[pos]+'</em><span>'+totals[p.i]+(totals[p.i]===1?' pt':' pts')+'</span></div>'
  }).join('')
- endRound(winner.human,{title:final?roster[winner.id].name.toUpperCase()+' WINS!':'FIZZ CUP',detail:''})
- const result=seats===1?'YOU '+ordinal(order.indexOf(player)+1)+' · '+formatScore(player.finish):
-  escapeHTML(roster[order[0].id].name.toUpperCase())+' 1ST · '+formatScore(order[0].finish)
+ endRound(winner.human,{title:final?'CUP · '+winnerTitle(winner):'FIZZ CUP',detail:''})
+ const result=seats===1?'YOU · '+ordinal(order.indexOf(player)+1)+' · '+formatScore(player.finish):
+  '1ST · '+escapeHTML(roster[order[0].id].name.toUpperCase())+' · '+formatScore(order[0].finish)
  $('over-detail').innerHTML='<div class="roundLabel">HEAT '+(heat+1)+' · '+circuits[zone].name.toUpperCase()+' · '+result+'</div><div class="order">'+rows+'</div>'
  $('over-best').textContent=final?'Cup champion · '+totals[winner.i]+' points':'Up next · '+circuits[cupIds[heat+1]].name
 }

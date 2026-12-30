@@ -18,7 +18,13 @@ function swapDriver(i,direction){
 }
 let driverID=0,modelID=0,time=0,clock=0,countdown=0,player
 function alertHUD(p,str,t=.75){p.notice=str;p.noticeTime=t}
+// Progress stays unwrapped for laps, finish order and catch-up. Physical
+// contact uses the nearest copy of the road, including across the seam.
+function roadGap(delta){
+ return abs(delta)<=lengthM/2?delta:delta-lengthM*Math.round(delta/lengthM)
+}
 function sortedCars(){
+ if(chase&&capResult)return capResult.slice()
  if(modes[modeId].compare)return [...cars].sort(modes[modeId].compare)
  if(chase)return [...cars].sort((a,b)=>b.kept-a.kept||b.takes-a.takes||b.s-a.s)
  return [...cars].sort((a,b)=>(a.finish||Infinity)-(b.finish||Infinity)||b.s-a.s)}
@@ -61,7 +67,7 @@ function reset(){
   const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
   Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7,-13,-15][i]:i<4?-9:-15,x:seats===1?[0,-4,1,5.2,-4.75,4.7][i]:[-2.08,2.08,-6.27,6.27,-3.9,3.9][i],
-   notice:'',noticeTime:0,finish:0,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
+   notice:'',noticeTime:0,finish:0,parked:false,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
    strips:[],contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
   resetDrinks(p)
@@ -220,12 +226,12 @@ function cpu(p,t,dt){
  const toTab=tabS-mod(p.s,lengthM)
  if(toTab>0&&toTab<(cutter?74:55)&&(cutter||hunter&&gap>8))target=tabLane(p)
  if(gap>0&&gap<104&&!p.boost){
-  const tow=wakes.find(w=>w.p.human&&w.s>p.s+4&&w.s<p.s+22&&w.life>.08)
+  const tow=wakes.find(w=>w.p.human&&abs(roadGap(w.s-p.s-13))<9&&w.life>.08)
   if(!p.air&&tow&&(hunter||cutter&&abs(p.x-tow.x)<5))target=tow.x
  }
  if(chase)target=chaseLine(p,target)
  if(p.hic&&!p.passLock){
-  const rival=cars.find(o=>o!==p&&!o.finish&&!o.guard&&abs(p.s-o.s)<9)
+  const rival=cars.find(o=>o!==p&&!o.finish&&!o.guard&&abs(roadGap(p.s-o.s))<9)
   if(rival)target=rival.x
  }
  if(p.aim)target=p.aim.x
@@ -322,7 +328,7 @@ function tickCar(p,dt){
  if((p.boost||chase&&p===holder&&p.v>8)&&p.trail<=0){
   wakes.push({gold:p===holder,s:p.s,x:p.x,life:1.72,seq:++p.seq,p});p.trail=.038
  }
- if(!p.boost&&!p.scrape&&!p.spin&&!p.braking&&p.v>9)for(let w of wakes)if(w.p!==p&&w.life>0&&abs(p.s-w.s)<2.35&&abs(p.x-w.x)<2.53){
+ if(!p.boost&&!p.scrape&&!p.spin&&!p.braking&&p.v>9)for(let w of wakes)if(w.p!==p&&w.life>0&&abs(roadGap(p.s-w.s))<2.35&&abs(p.x-w.x)<2.53){
   if(!w.gold)w.life=0
   if(!p.surf){cue('surf',p);p.surfs++;w.p.poached++;if(p.human&&!w.gold){alertHUD(p,'WAKE SURF!',.69);sound(337,.34,'triangle',1444)}}
   p.surf=.62;break
@@ -337,6 +343,13 @@ function tickCar(p,dt){
 // within one 120 Hz tick. Motion along the track is linear during a tick.
 function crossedAt(from,to,mark,dt){
  return time-dt*clamp((to-mark)/max(1e-8,to-from))
+}
+function resultGap(later,earlier,digits){
+ const scale=10**digits
+ const shown=Math.round(later*scale)-Math.round(earlier*scale)
+ // The clock cannot distinguish a sub-millisecond photo finish.
+ if(!shown||later-earlier<.001)return timeGap(later-earlier)
+ return shown<scale/10?'+'+Math.round(shown*1000/scale)+' ms':'+'+(shown/scale).toFixed(digits)
 }
 function timeGap(seconds){
  const t=abs(seconds),sign=seconds<0?'−':'+'
@@ -361,6 +374,13 @@ function update(dt){
  for(let i=wakes.length-1;i>=0;i--)if((wakes[i].life-=dt)<=0)wakes.splice(i,1)
  modes[modeId].step(dt)
 }
+// Retire a seat after both film buffers have captured its crossing.
+function parkFinisher(p){
+ p.parked=true
+ endHits(p,true)
+ p.threat=p.straw=p.aim=null
+ for(const key of ['v','vx','turn','drift','slide','pressure','boost','surf','jet','air','land','hop','kick','spin','guard','reflect','deflect','pulse','bubble','strawSide','strawTime','strawPop','drag','hic','hicJolt','rewind','stuck','scrape','wall','bump','braking','flinch','sip','laugh','tethered','yanked','shot','item','developUntil'])p[key]=0
+}
 function raceStep(dt){
  for(let p of cars)if(!p.finish){
   const from=p.s
@@ -371,7 +391,7 @@ function raceStep(dt){
   }
  }
  for(let a of cars)for(let b of cars){
-  if(a.stuck||b.stuck||a.rewind||b.rewind||a.finish||b.finish||a.i>=b.i||a.bump||b.bump||a.spin||b.spin||abs(a.s-b.s)>2.78||abs(a.x-b.x)>2.36)continue
+  if(a.stuck||b.stuck||a.rewind||b.rewind||a.finish||b.finish||a.i>=b.i||a.bump||b.bump||a.spin||b.spin||abs(roadGap(a.s-b.s))>2.78||abs(a.x-b.x)>2.36)continue
   let d=a.x>b.x?1:-1
   if(chase){tag(a,b);tag(b,a)}
   if(a.hic)passHiccup(a,b);else if(b.hic)passHiccup(b,a)
@@ -384,7 +404,7 @@ function raceStep(dt){
  for(const p of cars)p.strawSide=strawHand(p)
  if(!chase)collectLine()
  recordRunIn()
- for(const p of cars)if(p.finish&&p.v)p.v=p.vx=p.drift=p.slide=p.pressure=p.boost=p.surf=p.jet=0
+ for(const p of cars)if(p.finish&&!p.parked)parkFinisher(p)
  if(chase)return chaseStep(dt)
  standingCues()
  if(finishTimer>0&&((finishTimer-=dt)<=0||cars.slice(0,seats).every(p=>p.finish))){
@@ -397,7 +417,7 @@ function raceStep(dt){
   if(seats>1){
    const winner=sortedCars()[0]
    hero=winner.i;winner.x=0
-   endRound(winner.human,{title:roster[winner.id].name.toUpperCase()+' WINS!',detail:''})
+   endRound(winner.human,{title:winnerTitle(winner),detail:''})
    $('over-detail').innerHTML=standings()
    return
   }
@@ -413,7 +433,7 @@ function standings(){
  return '<div class="order">'+order.map((p,i)=>{
   let label=escapeHTML(roster[p.id].name)
   const viewer=p.human&&(seats===1?'YOU':'P'+(p.i+1))
-  const gap=chase?p.takes+(p.takes===1?' grab':' grabs'):p.finish&&first.finish&&i?timeGap(p.finish-first.finish):''
+  const gap=chase?p.takes+(p.takes===1?' grab':' grabs'):p.finish&&first.finish&&i?resultGap(p.finish,first.finish,digits):''
   const value=chase?p.kept.toFixed(2)+' s':p.finish?formatScore(p.finish,digits):Math.ceil(finishLine-p.s)+' m left'
   return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+label+'</span>'+
    (viewer?'<small>'+viewer+'</small>':'')+'<em>'+gap+'</em><span>'+value+'</span></div>'

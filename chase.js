@@ -1,9 +1,9 @@
 // Cap Chase. Follow someone's *line* instead of trying to hit the kart.
 // The tail of gold foam records their actual path, including changes of lane.
 const chaseLength=45,capStart=57,capGrace=1.95,capSafe=.85
-let chase=false,holder=null,lock=0,stalled=0
+let chase=false,capResult=null,holder=null,lock=0,stalled=0
 function chaseReset(){
- holder=null;lock=stalled=0
+ capResult=null;holder=null;lock=stalled=0
  for(const p of cars)Object.assign(p,{kept:0,takes:0,follow:0})
 }
 function capGap(p){return holder?mod(holder.s-p.s+lengthM/2,lengthM)-lengthM/2:0}
@@ -49,7 +49,7 @@ function chaseStep(dt){
    let claim=null
    for(const p of cars){
     if(p===holder||p.spin||p.v<12||!capMoving(p)){p.follow=0;continue}
-    const inFoam=wakes.some(w=>w.gold&&abs(p.s-w.s)<2.5&&abs(p.x-w.x)<2.41)
+    const inFoam=wakes.some(w=>w.gold&&abs(roadGap(p.s-w.s))<2.5&&abs(p.x-w.x)<2.41)
     const duration=controlled(p)?.21:.39
     p.follow=clamp(p.follow+dt*(inFoam?1:-1.6)/duration)
     if(p.follow>=1&&(!claim||abs(capGap(p))<abs(capGap(claim))))claim=p
@@ -60,11 +60,12 @@ function chaseStep(dt){
  collectLine()
  standingCues(time+1e-8>=chaseLength)
  if(time+1e-8<chaseLength)return
- const winner=sortedCars()[0],results=standings()
+ capResult=sortedCars()
+ const winner=capResult[0],results=standings()
  hero=winner.i;winner.s=winner.x=0;shake=pool.length=wakes.length=0
  for(const p of cars)p.turn=p.air=p.drift=p.slide=p.jet=p.pulse=p.boost=p.spin=p.surf=p.land=p.hop=p.kick=p.braking=p.pressure=0
  sound(winner.human?590:280,.6,'triangle',1250)
- endRound(winner.human,{title:roster[winner.id].name.toUpperCase()+' WINS!',detail:''})
+ endRound(winner.human,{title:winnerTitle(winner),detail:''})
  $('over-detail').innerHTML=results
 }
 // Rivals pace the carrier. When out in front they try to block a pass,
@@ -74,7 +75,7 @@ function chaseLine(p,x){
  const gap=capGap(p)
  if(holder===p)return clamp(x+2*sin(p.s*.053),-6.1,6.1)
  if(gap>2&&gap<92){
-  const column=wakes.find(w=>w.gold&&w.s>p.s+5&&w.s<p.s+22)
+  const column=wakes.find(w=>w.gold&&abs(roadGap(w.s-p.s-13.5))<8.5)
   if(column)return column.x
  }
  if(abs(gap)<18)return holder.x
@@ -83,7 +84,7 @@ function chaseLine(p,x){
 function chaseSpeed(p,top){
  if(!holder)return top
  if(holder===p)return top*.935
- const gap=capGap(p)
+ const gap=holder.s-p.s
  if(p.human)return top+clamp((gap-30)*.22,0,20)
  if(gap<-7)return min(top,max(42,top+gap*.095))
  return clamp(max(top,holder.v+gap*.15),38,71)
