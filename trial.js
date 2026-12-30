@@ -78,6 +78,7 @@ function trialStep(dt){
  }
  if(p.s<lengthM)return
  score=time=crossedAt(from,p.s,lengthM,dt)
+ cue('finish',p,1)
  const improved=!p.assisted&&(!bottle||time<bottle.time),change=bottle?time-bottle.time:null
  if(improved&&time<180){
   bottles[zone]=bottle={time,id:p.id,model:p.model,samples:recording,splits:splitTimes}

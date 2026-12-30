@@ -498,7 +498,7 @@ function draw(dt){
 // Motor, intake noise and the whistle from the pressure valve. No audio files.
 let motor
 function mixSound(p){
- if(!_audio||_audio.state!=='running')return
+ if(!synth&&!motor||!_audio||_audio.state!=='running')return
  const a=_audio
  if(!motor){
   const volume=a.createGain(),rev=a.createOscillator(),bass=a.createOscillator(),filter=a.createBiquadFilter(),wind=a.createGain(),valve=a.createOscillator(),squeal=a.createGain()
@@ -513,7 +513,7 @@ function mixSound(p){
   rev.start();bass.start();valve.start();src.start()
   motor={rev,bass,volume,wind,valve,squeal,filter,hiss}
  }
- const active=state==='playing'&&!_muted&&document.hasFocus(),speed=clamp(p.v/64)
+ const active=synth&&state==='playing'&&!_muted&&document.hasFocus(),speed=clamp(p.v/64)
  const rpm=38+p.v*1.8+mod(p.v,17)*1.9+sin(clock*56)*1.6
  const set=(param,v,t=.055)=>param.setTargetAtTime(v,a.currentTime,t)
  set(motor.rev.frequency,rpm);set(motor.bass.frequency,rpm*.51)

@@ -1,6 +1,7 @@
 $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
+  if(next==='won'||next==='over'||next==='title')for(const p of cars)endHits(p,true)
   if (next === 'paused' && reelBusy()) skipReel();   // a pad or a phone can pause during a title card
   state = next;
   phoneScreen(next)
@@ -17,6 +18,7 @@ function startRound() {
   show('playing');
   recordStart(modes[modeId],phones.filter(present).length)
   raiseCurtain()
+  cue('start')
   sound(440, 0.12, 'square', 880);
 }
 
@@ -79,6 +81,7 @@ function frame(timestamp) {
   _clicks.clear();
 
   if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  pumpSound(dt)
   shake = Math.max(0, shake - dt);
   const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
   camera.position.x += shakeX;

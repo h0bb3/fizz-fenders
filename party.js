@@ -44,14 +44,14 @@ function chooseDriver(i,direction){
   const other=crew.indexOf(mod(crew[i]+d*direction,roster.length))
   if(phones[other]?.ready)continue
   swapDriver(i,d*direction)
-  reset()
+  reset();cue('select',cars[i])
   return
  }
 }
 function changeKart(i){
  carChoice[i]=(carChoice[i]+1)%vehicles.length
  modelID=carChoice[0]
- reset()
+ reset();cue('select',cars[i])
 }
 function chooseSeats(n){
  keyboardSeats=n

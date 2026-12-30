@@ -59,7 +59,7 @@ function reset(){
   const id=crew[i],model=i<seats?carChoice[i]:id%vehicles.length,vehicle=vehicles[model]
   const p=cars[i]
   Object.assign(p,{i,id,model,vehicle,fat:vehicle.heavy,human:i<seats,autopilot:false,assisted:false,s:seats===1?[-12,-6,-2,-7,-13,-15][i]:i<4?-9:-15,x:seats===1?[0,-4,1,5.2,-4.75,4.7][i]:[-2.08,2.08,-6.27,6.27,-3.9,3.9][i],
-   notice:'',noticeTime:0,finish:0,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
+   notice:'',noticeTime:0,finish:0,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,grind:0,scrape:0,side:0,braking:false,throttle:false,
    strips:[],contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
   resetDrinks(p)
@@ -72,24 +72,24 @@ function reset(){
 }
 function screenInput(code){
  if(state!=='title')return code==='Space'
- if(code==='Tab'&&!cup){nextCourse();reset();sound(473,.12,'triangle',721);return true}
+ if(code==='Tab'&&!cup){nextCourse();reset();cue('select');sound(473,.12,'triangle',721);return true}
  const id=modes.findIndex(m=>m.key===code)
  if(id>0){selectMode(modeId===id?0:id);return true}
  if(code==='KeyZ'){
   classId=(classId+1)%fizzClasses.length
-  reset();sound(300+classId*110,.17,'triangle',570+classId*200);return true
+  reset();cue('select');sound(300+classId*110,.17,'triangle',570+classId*200);return true
  }
  if(/^Digit[1-4]$/.test(code)){chooseSeats(+code[5]);return true}
  if(seats>1){
   const guest=bindings.findIndex((keys,i)=>i>0&&i<seats&&(code===keys[2]||code===keys[3]))
-  if(guest>0){swapDriver(guest,code===bindings[guest][2]?-1:1);reset();return true}
+  if(guest>0){swapDriver(guest,code===bindings[guest][2]?-1:1);reset();cue('select',cars[guest]);return true}
  }
  const slot=['KeyV','KeyB','KeyN','KeyH'].indexOf(code)
  if(slot>0&&slot<seats)carChoice[slot]=(carChoice[slot]+1)%vehicles.length
  else if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(code))swapDriver(0,/Left|KeyA/.test(code)?-1:1)
  else if(['KeyV','ArrowDown','KeyS','ArrowUp','KeyW'].includes(code))modelID=(modelID+1)%vehicles.length
  else return false
- carChoice[0]=modelID;reset();sound(503,.12,'triangle',870);return true
+ carChoice[0]=modelID;reset();cue('select',cars[slot>0?slot:0]);sound(503,.12,'triangle',870);return true
 }
 function popBoost(p,amount){
  p.boost=max(amount,p.boost);p.v=max(p.v,min(p.v+10,66*raceClass().pace));p.pops++;p.kick=.33
@@ -113,7 +113,7 @@ function human(p,t,dt){
  if(input(p,'drift')&&p.v>12&&!brake){
   if(!p.drift&&steer){
    p.drift=steer;p.hop=.22;p.loaded=false;p.chain=p.counter=0
-   sound(221,.1,'triangle',388)
+   cue('drift',p);sound(221,.1,'triangle',388)
   }
   if(p.drift){
    // A quick countersteer opens the line. Hold it to throw the tail the other way.
@@ -127,7 +127,7 @@ function human(p,t,dt){
      p.chain++;p.links++;popBoost(p,.39);burst(p,ice,14)
      alertHUD(p,p.chain===1?'LINKED!':'LINKED!  ×'+p.chain,.68)
     }else p.chain=0
-    sound(337,.12,'triangle',562,.09)
+    cue(link?'link':'swing',p,p.chain);sound(337,.12,'triangle',562,.09)
    }
    const old=p.pressure,correct=t.k*p.drift
    const rate=.30+clamp(correct*46,-.30,.72)
@@ -135,13 +135,13 @@ function human(p,t,dt){
    if(correct>.006&&p.pressure>=.38&&!p.air)p.loaded=true
    if(old<.38&&p.pressure>=.38||old<1&&p.pressure===1){
     const full=p.pressure===1
-    sound(full?1200:760,.21,'sine',full?1600:1000);burst(p,full?gold:ice,10)
+    cue('tell',p,full?2:1);sound(full?1200:760,.21,'sine',full?1600:1000);burst(p,full?gold:ice,10)
    }
   }
  }else if(p.drift){
   if(!brake&&p.pressure>=.38){
    const full=p.pressure===1
-   p.driftPops++
+   p.driftPops++;cue('pop',p,full?2:1)
    if(!trial)p.guard=max(p.guard,full?1.32:.78)
    popBoost(p,full?1.32:.36+.39*p.pressure)
    if(!p.pulse&&!p.jet&&!p.threat)alertHUD(p,full?'MAX POP!':'POP!',.54)
@@ -193,7 +193,7 @@ function hitWall(p){
   p.x-=d*.19
   p.pressure*=.94-.4*severity
   p.boost*=.96-.42*severity;p.jet*=.96-.42*severity
-  burst(p,gold,9)
+  burst(p,gold,9);cue('wall',p,severity)
   if(p.human){shake=.055+.052*severity;noise(.18,.22,740)}
  }else p.vx=0
  p.wall=.59
@@ -227,12 +227,17 @@ function cpu(p,t,dt){
  const targetV=clamp((target-p.x)*2.1,-8.4,8.4)
  p.vx=ease(p.vx,targetV,dt*(5+skill))
  p.turn=ease(p.turn,clamp(targetV/11+t.k*19,-1,1),dt*8)
+ const oldDrift=p.drift,oldPressure=p.pressure
  if(p.next<=0&&p.v>28){
+  if(oldDrift)cue('pop',p,oldPressure>=.99?2:1)
   p.next=(cutter?4.12:4.54)+raceRandom()*2.2-clamp(gap*.024,0,1.25)-skill*.69
   popBoost(p,.73+raceRandom()*.4+clamp(gap*.009,0,.4))
  }
  p.drift=abs(t.k)>.011&&p.next<1.38?Math.sign(t.k):0
  p.pressure=p.drift?clamp(1-p.next*.7):0
+ if(p.drift&&oldDrift!==p.drift)cue(oldDrift?'swing':'drift',p)
+ if(p.pressure>=.38&&oldPressure<.38)cue('tell',p,1)
+ if(p.pressure>=.99&&oldPressure<.99)cue('tell',p,2)
  const recover=clamp(gap*(gap<0?.14:.24),-10,[11,13,12,10,9,10][p.i])
  // The long race has a faster second gear when running well behind.
  const catchUp=laps===2&&!chase?clamp((gap-32)*.13,0,3.8):0
@@ -254,13 +259,14 @@ function boostStrips(p){
  for(let i=0;i<strips.length;i++){
   const [from,to]=strips[i]
   if(at<from||at>=to||p.strips[i]===lap)continue
-  p.strips[i]=lap
+  p.strips[i]=lap;cue('strip',p,i)
   popBoost(p,.4)
  }
 }
 function tickCar(p,dt){
- if(drinkStep(p,dt))return
+ if(drinkStep(p,dt)){endHits(p);return}
  for(let k of ['deflect','guard','kick','boost','surf','spin','wall','scrape','bump','hop','air','land','pulse','jet'])p[k]=max(0,p[k]-dt)
+ endHits(p)
  const t=track(p.s)
  if(!p.spin){
   if(p.human&&!p.autopilot)human(p,t,dt)
@@ -284,11 +290,11 @@ function tickCar(p,dt){
  p.s+=p.v*dt*(p.drag?.84:1)*clamp(1+t.k*p.x*.69,.90,1.12)
  p.meters+=p.v*dt
  if((mod(old,lengthM)<diveIn&&mod(p.s,lengthM)>=diveIn)||(mod(old,lengthM)<diveOut&&mod(p.s,lengthM)>=diveOut)){
-  burst(p,ice,35)
+  burst(p,ice,35);cue(mod(old,lengthM)<diveIn&&mod(p.s,lengthM)>=diveIn?'splash':'surface',p)
   if(p.human){noise(.49,.27,970);sound(191,.32,'sine',69,.11)}
  }
  if(p.s>p.highest&&mod(old,lengthM)<jumpS&&mod(p.s,lengthM)>=jumpS&&(gap||p.v>21)){
-  p.air=glideSeconds();popBoost(p,.54)
+  p.air=glideSeconds();popBoost(p,.54);cue('jump',p,p.air)
   if(p.human){p.noticeTime=0;noise(.22,.14,3400)}
  }
  if(gap){
@@ -296,10 +302,10 @@ function tickCar(p,dt){
   if(progress>=0&&progress<1)p.air=max(p.air,glideSeconds()*(1-progress))
  }
  if(p.s>p.highest&&p.air&&mod(old,lengthM)<tabS&&mod(p.s,lengthM)>=tabS&&abs(p.x-tabLane(p))<=tabRadius){
-  p.tabs++;popBoost(p,1.46);burst(p,gold,32)
+  cue('tab',p);p.tabs++;popBoost(p,1.46);burst(p,gold,32)
   if(p.human){alertHUD(p,'TAB POP!',.92);sound(859,.38,'triangle',1844);noise(.53,.19,2800)}
  }
- if(p.air&&p.air<=dt){p.land=.21;burst(p,ice,16);if(p.human){shake=.105;noise(.25,.2,410)}}
+ if(p.air&&p.air<=dt){if(!p.land)cue('land',p);p.land=.21;burst(p,ice,16);if(p.human){shake=.105;noise(.25,.2,410)}}
  boostStrips(p)
  checkAim(p,old)
  if(p.s>p.highest){collectDrink(p);p.highest=p.s}
@@ -309,12 +315,12 @@ function tickCar(p,dt){
  }
  if(!p.boost&&!p.scrape&&!p.spin&&!p.braking&&p.v>9)for(let w of wakes)if(w.p!==p&&w.life>0&&abs(p.s-w.s)<2.35&&abs(p.x-w.x)<2.53){
   if(!w.gold)w.life=0
-  if(!p.surf){p.surfs++;w.p.poached++;if(p.human&&!w.gold){alertHUD(p,'WAKE SURF!',.69);sound(337,.34,'triangle',1444)}}
+  if(!p.surf){cue('surf',p);p.surfs++;w.p.poached++;if(p.human&&!w.gold){alertHUD(p,'WAKE SURF!',.69);sound(337,.34,'triangle',1444)}}
   p.surf=.62;break
  }
  if(chase)p.lap=1+Math.floor(max(p.s,0)/lengthM)%2
  else if(!trial&&laps===2&&p.s>=lengthM&&p.lap===1){
-  p.lap=2
+  p.lap=2;cue('lap',p,p.lap);cue('lastLap',p,p.lap)
   if(p.human){alertHUD(p,'FINAL LAP!',1.2);sound(645,.42,'triangle',916)}
  }
 }
@@ -334,6 +340,8 @@ function update(dt){
  if(countdown>0){
   const n=Math.ceil(countdown/.62);countdown=max(0,countdown-dt)
   if(n!==Math.ceil(countdown/.62)){
+   cue(countdown?'tick':'go',null,n-1)
+   if(!countdown)standingCues()
    sound(countdown?404:803,countdown?.14:.43,'square',countdown?388:1133,.06)
    if(!countdown)for(let p of cars)alertHUD(p,'GO!',.6)
   }
@@ -360,13 +368,14 @@ function raceStep(dt){
   let d=a.x>b.x?1:-1
   if(chase){tag(a,b);tag(b,a)}
   if(a.hic)passHiccup(a,b);else if(b.hic)passHiccup(b,a)
-  a.bump=b.bump=.33
+  a.bump=b.bump=.33;cue('bump',a);cue('bump',b)
   a.vx=d*a.vehicle.bump;b.vx=-d*b.vehicle.bump
   a.x+=d*.32;b.x-=d*.32
   if(a.human){shake=.062;noise(.12,.22,750);sound(114,.16,'triangle',45)}
  }
  rivalDrink(dt)
  if(chase)return chaseStep(dt)
+ standingCues()
  if(finishTimer>0&&((finishTimer-=dt)<=0||cars.slice(0,seats).every(p=>p.finish))){
   // Clear the finish arch for the celebration.
   for(let p of cars){p.drift=p.slide=p.turn=p.air=p.pulse=p.jet=p.boost=p.spin=p.surf=p.land=p.hop=p.kick=p.braking=p.pressure=0}

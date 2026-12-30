@@ -63,6 +63,14 @@ Export `function useDrink(p)` there. `fire(p)` calls it once and clears the slot
 
 Set up timers in `resetDrinks(p)` and decay them in `drinkStep(p,dt)`. Use `drinkTarget(p,id)`, `warn(p,o,id)` and `strike(o)` for telegraphed hits. Include a counter and a fallback with no target. Respect immunity, the shortened effect near the finish and `p.highest` during rewind. `collectDrink` handles pickup and `rivalDrink` handles CPU timing. In `fountain.js`, build props in `buildFountain()`, pose them in `drawDrink()`, select visible props per camera in `showDrinks()` and expose instructions in `drinkHUD()`. Check controller labels and cues in `padGauges()` and `pad/pad.js`. Extend `tools/drinks.sh` and `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
 
+### Sound provider
+
+- In a classic script after `engine.js` and before `main.js`, assign `onCue=(name,p,x)=>{...}` and define `soundFrame(dt,mix)`. Set `synth=false` to silence the current oscillators, noise and motor together. The game ships with `synth=true` until Tobias chooses a replacement. See Sound below for source and approval rules.
+- `cue(name,p=null,x=0)` reports simulation events once for every human and CPU. Filter by `p.i` (zero-based seat), `p.human` and `p.autopilot`. Read the car synchronously. A frame may contain several ticks. The finish camera never sends a second set of cues.
+- Global events are `start`, `select` (sometimes a car), `tick` (number remaining) and `go`. Driving events are `drift`, `swing`, `link` (chain), `tell` and `pop` (1 ready, 2 full), `wall` (severity 0–1), `bump` (each car), `surf`, `jump` (glide seconds), `tab`, `land`, `strip` (index), `splash` and `surface`. Scoring emits `lap` and `lastLap` (new lap), `cap`, `caplost`, `place` (changed rank) and `finish` (rank after same-tick crossings resolve).
+- Drink events carry the item ID in `x`. Collector gets `pickup`, user gets `use`, target gets `warn` then `hit` on strike, `block` or `miss`. Reflected foam hits the attacker as ID 7. A Hic-Hop handover sends `pass` and `off` to the old holder and `hit` to the new one. Each victim gets `off` when their effect ends, including early escapes. Stop remaining sounds on restart or leaving play.
+- Once after drawing, `soundFrame(dt,mix)` gets elapsed seconds and `musicState(player)`. Call `musicState(cars[i])` for another seat. `scene` is one of `menu`, `countdown`, `race`, `last-lap`, `underwater`, `results`. Flags `lastLap` and `underwater` can both be true. Respect `paused`, `muted` and `hush` (Still Soda). Run `bash tools/cues.sh` with its silent listener and `bash tools/cadence.sh` for tick stability.
+
 ### Driver
 
 Append `{name,number,skin,shade,paint,trim,leaf}` to `roster` in `roster.js`. Use strings for the name and two-digit race number, numeric RGB colours for the rest. The kart uses paint, trim and number. Use textContent or escapeHTML for names. `driverLook` at the top of `drivers.js` is the one switch for the whole cast: `ink` is the rubber-hose cartoons in `toon.js`, `classic` the first cast. `#look=classic` shows it without an edit and `#kartline=0` takes the pen line off the karts. The cartoons add their own body colours, shape and mouths under the same index in `CAST` in `toon.js`. A roster entry without art there gets a plain round head in its roster colours. `drivers.js` is the seam.
@@ -115,7 +123,7 @@ Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GP
 Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to the machine. `ANGLE` picks Chromium's ANGLE backend (default `gl`). If the printed renderer is SwiftShader or empty, try `ANGLE=gl-egl`. `PORT` moves the game server (default 8640) and `DEBUG_PORT` the browser's debugging port (default `PORT+1`). `SOFA_PORT` moves the separate local phone test server (default 8646). Two people testing on one machine each take their own pair, e.g. `PORT=8647`. `tools/relay.py` accepts ports 8640–8699.
 
 ```sh
-for suite in check extensions visits drinks duel sofa cadence reel; do
+for suite in check extensions visits drinks duel cues sofa cadence reel; do
   nice -n 19 bash "tools/$suite.sh" || exit 1
 done
 nice -n 19 bash tools/profile.sh

@@ -9,6 +9,7 @@ const modes=[
 let modeId=0
 function selectMode(id){
  if(modes[id].solo && (phones.slice(1).some(Boolean)||gamepads.slice(1).some(Boolean)))return
+ if(id!==modeId)cue('select')
  selectCourseMode(id===2)
  modeId=id
  cup=id===1

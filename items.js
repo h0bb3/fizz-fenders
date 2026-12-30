@@ -41,7 +41,7 @@ function flavor(p,d,rank=rankOf(p)){
 let freezeReady=0,botReady=0
 const rewindFrames=35
 function resetDrinks(p){
- Object.assign(p,{threat:null,safe:0,drag:0,stuck:0,hic:0,hiccups:0,passLock:0,passes:0,
+ Object.assign(p,{threat:null,activeHits:0,safe:0,drag:0,stuck:0,hic:0,hiccups:0,passLock:0,passes:0,
   rewind:0,historyHead:0,historySize:0,aim:null,straw:null,strawTime:0,strawPop:0,
   bubble:0,itemWait:0,nextDrink:0,lastRack:null,highest:-Infinity,reflect:0,shot:0,hitBy:0,served:0})
  p.history??=Array.from({length:rewindFrames},()=>({}))
@@ -77,7 +77,7 @@ function warn(p,o,id){
  if(!o)return false
  const duration=controlled(p)?(id===2?.8:id===1?.96:1.13):raceClass().windup
  o.threat={from:p,id,left:duration,total:duration}
- o.warned++
+ o.warned++;cue('warn',o,id)
  if(controlled(o)){
   // The rewind winds upwards, the freeze winds down to a stop.
   const freq=items[id].tone
@@ -90,11 +90,12 @@ function blockDrink(o){
  const hit=o.threat
  if(!hit)return
  o.threat=null;o.safe=1.35;o.blocked++;o.deflect=.5
+ cue('block',o,hit.id)
  const p=hit.from
  if(p.straw===o){p.straw=null;p.strawTime=0}
  if(o.reflect){
   // A flip sends a harmless foam blast back, never a second full attack.
-  if(!p.guard)p.drag=max(p.drag,.41)
+  if(!p.guard){p.drag=max(p.drag,.41);drinkHit(p,7)}
   flashDrink(p,p.guard?'FOAM BLOCK!':'SENT BACK!',ice)
   if(controlled(p))sound(722,.19,'triangle',116)
  }
@@ -110,6 +111,7 @@ function fizzFallback(p){
 function fire(p){
  if(!p.item||p.finish)return
  const id=p.item
+ cue('use',p,id)
  items[id].use(p)
  // Even a drink whose target just crossed the line empties the pocket.
  p.item=0;p.served++
@@ -180,6 +182,23 @@ function flipTop(p){
  popBoost(p,.32)
 }
 
+// Hiccups can spread to someone already being towed. Track each
+// victim effect independently, including reflected foam.
+const hitClock=[null,'spin','drag','hic','rewind','drag','stuck','drag']
+function drinkHit(p,id){
+ p.activeHits|=1<<id
+ cue('hit',p,id)
+}
+function endHits(p,all=false){
+ if(!p.activeHits)return
+ for(let id=1;id<hitClock.length;id++){
+  const bit=1<<id
+  if(p.activeHits&bit&&(all||!p[hitClock[id]])){
+   p.activeHits&=~bit
+   cue('off',p,id)
+  }
+ }
+}
 function strike(o){
  const {id,from:p}=o.threat
  if(o.guard>0)return blockDrink(o)
@@ -187,6 +206,7 @@ function strike(o){
  const gap=fizzGap(p,o)
  if(p.finish||o.finish||abs(gap)>items[id].range+12||id===2&&abs(o.x-p.x)>2.35||id===4&&gap<=0){
   if(id===5){p.strawTime=0;p.straw=null}
+  cue('miss',o,id)
   flashDrink(o,'DODGED!',ice,.55)
   if(controlled(p))alertHUD(p,'MISSED!',.54)
   return
@@ -220,6 +240,7 @@ function strike(o){
   o.stuck=near?.17:.49
   impact='0 BPM'
  }
+ drinkHit(o,id)
  if(id!==6&&controlled(p))alertHUD(p,items[id].short.toUpperCase()+' HIT!',.67)
  flashDrink(o,impact,items[id].color,.68)
  if(controlled(o)){
@@ -232,6 +253,7 @@ function passHiccup(a,b){
  if(!a.hic||a.passLock||b.hic||b.guard||b.threat||b.stuck||b.rewind||b.finish)return
  b.hic=min(3,a.hic+.56);b.nextHic=b.hic;b.hiccups=0;b.passLock=.62;b.safe=max(b.safe,b.hic)
  a.hic=0;a.hiccups=0;a.passes++;a.safe=max(a.safe,1.05)
+ cue('pass',a,3);endHits(a);drinkHit(b,3)
  flashDrink(a,'PASSED IT!',ice);flashDrink(b,'HIC! BUMP TO PASS',items[3].color)
  sound(132,.18,'triangle',764,.13)
 }
@@ -307,14 +329,17 @@ function collectDrink(p){
    d.reset=3
    sound(636,.34,'triangle',1480)
   }
-  p.item=flavor(p,d)
+  p.item=flavor(p,d);cue('pickup',p,p.item)
   burst(p,items[p.item].color,16)
   break
  }
 }
 function rivalDrink(dt){
  for(const p of cars){
-  if(p.finish){p.threat=null;continue}
+  if(p.finish){
+   if(p.threat)cue('miss',p,p.threat.id)
+   p.threat=null;endHits(p,true);continue
+  }
   if(p.threat&&p.threat.left<=0)strike(p)
  }
  for(const p of cars){

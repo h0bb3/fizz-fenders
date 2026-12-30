@@ -13,7 +13,7 @@ function takeCap(p){
  holder=p;lock=capGrace;stalled=0;p.takes++
  for(let o of cars)o.follow=0
  for(let w of wakes)if(w.gold){w.gold=false;w.life=min(.24,w.life)}
- burst(p,gold,28)
+ burst(p,gold,28);cue('cap',p);if(last)cue('caplost',last)
  if(p.human){
   alertHUD(p,last?'STOLEN!':'YOUR CAP!',.79)
   sound(470,.32,'triangle',1660);noise(.16,.11,3850)
@@ -52,6 +52,7 @@ function chaseStep(dt){
    if(claim)takeCap(claim)
   }
  }
+ standingCues(time+1e-8>=chaseLength)
  if(time+1e-8<chaseLength)return
  const winner=sortedCars()[0],results=standings()
  hero=winner.i;winner.s=winner.x=0;shake=pool.length=wakes.length=0
