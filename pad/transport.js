@@ -51,12 +51,25 @@ export class Peer {
         this.onMode('rtc')
       }
     }
+    // Match the relay's per-pad budget before decoding direct traffic.
+    let tokens = 150, last = performance.now()
+    const admit = () => {
+      if (!this.host) return true
+      const now = performance.now()
+      tokens = Math.min(150,tokens+(now-last)*.15)
+      last = now
+      if (tokens < 1) return false
+      tokens--
+      return true
+    }
     state.onmessage = ({data}) => {
+      if (!admit()) return
       if (!this.host || this.closed || this.mode !== 'rtc' || !(data instanceof ArrayBuffer) || data.byteLength !== 8) return
       const d = new DataView(data)
       this.onInput([d.getUint32(0),d.getInt16(4),d.getUint16(6)])
     }
     events.onmessage = ({data}) => {
+      if (!admit()) return
       if (this.closed || this.mode === 'relay' || typeof data !== 'string' || data.length > 1024) return
       let event
       try { event = JSON.parse(data) } catch { return }

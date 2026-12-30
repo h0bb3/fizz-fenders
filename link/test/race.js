@@ -87,6 +87,12 @@ async function race(transport){
     }
     await shot(tv,'joined')
     await shot(pads[0],'garage')
+    await wait(()=>document.getElementById('phoneWait').textContent.includes('P4'))
+    await tv.keyboard.press('Enter')
+    await tv.waitForTimeout(100)
+    assert.equal(await tv.evaluate(()=>state),'title')
+    await wait(()=>_audio?.state==='running'&&wakeRequests>0)
+    await shot(tv,'waiting')
     await checkLayout(pads[2],568,320)
     assert.equal(await pads[2].evaluate(()=>wakeRequests),1)
     await shot(pads[2],'third')
@@ -170,7 +176,11 @@ async function race(transport){
     await wait(()=>state==='won'||state==='over')
     assert.ok(await tv.evaluate(()=>cars.every(p=>p.finish>0)))
     await pads[0].locator('#next').waitFor()
+    assert.ok(await pads[0].locator('#next').isDisabled())
+    const next=await pads[0].locator('#next').boundingBox()
+    await pads[0].touchscreen.tap(next.x+next.width/2,next.y+next.height/2)
     await shot(pads[0],'finish')
+    assert.ok(await tv.evaluate(()=>phaseName()==='results'))
     assert.ok(await pads[0].evaluate(()=>rumbles.length>0))
     assert.ok(await tv.evaluate(t=>room.pads.every(p=>p.transport===t),transport))
     await pads[3].locator('#rear').hover()
@@ -186,6 +196,7 @@ async function race(transport){
     if(transport==='rtc'){
       await tv.locator('#leaveRoom').click()
       await tv.keyboard.press('1')
+      await wait(()=>keyboardSeats===1)
       await tv.evaluate(()=>{
         window.buttons=[{pressed:true}]
         Object.defineProperty(navigator,'getGamepads',{value:()=>[

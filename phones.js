@@ -4,12 +4,16 @@ const phones = Array(4).fill(null)
 let room, opening = false
 const fresh = pad => !!pad?.connected && pad.age <= 350
 const phaseName = () => state==='over'||state==='won' ? 'results' : state
+// Short network hiccups neutralize driving without changing lobby authority.
+function present(entry){
+ return entry?.pad.connected && entry.pad.age < 2000
+}
 function leaderSeat(){
- return phones.findIndex(entry=>fresh(entry?.pad))
+ return phones.findIndex(present)
 }
 function readyToRace(){
- return phones.every(entry=>!entry || (fresh(entry.pad) && entry.ready) ||
-  (entry.lost!=null && performance.now()-entry.lost>=2000 && !entry.pad.connected))
+ return phones.every(entry=>!entry || (present(entry) && entry.ready) ||
+  (entry.lost!=null && performance.now()-entry.lost>=2000 && !present(entry)))
 }
 function clearDrive(p){
  p.throttle=p.braking=p.loaded=false
@@ -19,7 +23,7 @@ function releasePhone(i){
  const entry=phones[i]
  if(!entry || entry.lost!=null)return
  entry.lost=performance.now()
- entry.ready=false
+ if(!present(entry))entry.ready=false
  dropPad(i)
  clearDrive(cars[i])
 }
@@ -46,7 +50,7 @@ function pollPhones(){
  for(let i=0;i<4;i++){
   const entry=phones[i]
   if(!entry){
-   if(i<seats)cars[i].autopilot=gamepads[i]?.lost || (i>0 && !localSeat(i))
+   if(i<seats)cars[i].autopilot=gamepads[i]?.lost || ((i>0||phones.some(Boolean)) && !localSeat(i))
    continue
   }
   readPhone(i)
@@ -55,12 +59,36 @@ function pollPhones(){
   if(entry.lost!=null && !p.autopilot)clearDrive(p)
  }
 }
+function vacatePhone(i){
+ phones[i]=null
+ // Only shift seats after the reservation expires in the garage. Keep the
+ // selected driver and kart with each phone, even when P1 was the one to go.
+ for(let j=i+1;j<phones.length;j++){
+  const entry=phones[j]
+  if(!entry)continue
+  const to=phones.findIndex((other,k)=>k<j && !other && !localSeat(k))
+  if(to<0)continue
+  dropPad(j)
+  phones[to]=entry
+  phones[j]=null
+  entry.last=''
+  for(const choices of [crew,carChoice]){
+   const value=choices[to]
+   choices[to]=choices[j]
+   choices[j]=value
+  }
+  readPhone(to)
+ }
+ driverID=crew[0]
+ modelID=carChoice[0]
+ refreshSeats()
+}
 function acceptPhone(pad){
  let i=phones.findIndex(entry=>entry?.slot===pad.slot)
  if(i<0){
   if(state!=='title')return pad.kick()
   i=phones.findIndex((entry,index)=>!entry && !localSeat(index))
-  if(i<0)return pad.kick()
+  if(i<0)return pad.kick(true)
  }
  phones[i]={slot:pad.slot,pad,ready:false,last:'',sent:0,lost:phones[i]?.lost??null}
  if(state==='title')refreshSeats()
@@ -94,14 +122,25 @@ function phoneAction({pad,action,phase}){
 function publishPhones(){
  if(!room)return
  const now=performance.now()
- const players=phones.filter(entry=>entry?.pad.connected),leader=leaderSeat()
- const readyCount=players.filter(entry=>fresh(entry.pad)&&entry.ready).length
+ const players=phones.filter(present),leader=leaderSeat()
+ if(phaseName()==='title'){
+  const waiting=phones.flatMap((entry,i)=>entry&&present(entry)&&!entry.ready?['P'+(i+1)]:[])
+  const label=waiting.length?'Ready up · '+waiting.join(' '):readyToRace()?'':'Pairing…'
+  if($('phoneWait').textContent!==label)$('phoneWait').textContent=label
+  $('phoneHint').hidden=!waiting.length
+  $('enableSound').hidden=_muted||_audio?.state==='running'
+ }
+ const readyCount=players.filter(entry=>entry.ready).length
  const phase=phaseName()
  const gauges=players.length?padGauges():[]
  for(const [i,entry] of phones.entries()){
   if(!entry)continue
   const p=cars[i],pad=entry.pad
-  if(!fresh(pad)){releasePhone(i);continue}
+  if(!fresh(pad)){
+   releasePhone(i)
+   if(!present(entry))entry.ready=false
+   continue
+  }
   const [id,model,item,pressure,,rank,range,,,,,cue]=gauges[i]
   const race={phase,player:i+1,leader:i===leader,driver:roster[id].name,
    place:rank?rank+(['ST','ND','RD'][rank-1]||'TH'):'Trial',captain:leader+1}
@@ -150,12 +189,30 @@ async function connectPads(){
  const open=$('openPhones')
  const persisted='fizz-fenders:invite:'+location.pathname
  const {onPages,signalUrl}=await import('./pad/config.js')
- let automatic=onPages, retry
+ let automatic=onPages, retry, wake, waking=false
+ async function keepScreenOn(){
+  if(!room || !navigator.wakeLock || document.hidden || waking || (wake&&!wake.released))return
+  waking=true
+  try{
+   wake=await navigator.wakeLock.request('screen')
+   if(!room || document.hidden)await wake.release()
+  }catch{}finally{waking=false}
+ }
+ $('enableSound').onclick=_unlockSound
+ const badges=[...$('peers').children]
+ badges.forEach((button,i)=>{
+  button.onclick=()=>{
+   const entry=phones[i]
+   if(entry && present(entry) && !entry.ready)entry.pad.kick()
+  }
+ })
+ const loopback=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+ $('scanTitle').textContent=loopback?'Use a LAN IP for phones':'SCAN TO JOIN'
  function waiting(){
   $('join').hidden=true
   open.hidden=false
   open.disabled=automatic
-  open.textContent=automatic?'Phones · Coming soon':'Join with phones'
+  open.textContent=automatic?'Phones · Checking…':'Join with phones'
  }
  function invite(online){
   $('join').hidden=!online
@@ -186,10 +243,13 @@ async function connectPads(){
     health.protocol='https:'
     await fetch(health,{mode:'no-cors',credentials:'omit',cache:'no-store',
      referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)})
-    if(document.hidden || state!=='title')return
+    if(document.hidden || state!=='title'){waiting();return}
    }
    const {host}=await import('./pad/padlink-host.js')
-   room=await host()
+   room=await host({party:true,preview:automatic})
+   // A confirmed invitation is one-shot. Never recreate expired idle rooms.
+   automatic=false
+   keepScreenOn()
    room.lock(state!=='title')
    try{sessionStorage.setItem(persisted,'yes')}catch{}
    $('qr').replaceChildren(room.qr(420))
@@ -197,7 +257,19 @@ async function connectPads(){
    $('code').textContent=room.code
    $('joinURL').textContent=room.joinUrl.split('#')[0].replace(/^https?:\/\//,'')
    invite(true)
-   room.on('online',invite)
+   room.on('online',online=>{
+    invite(online)
+    if(online)room.lock(state!=='title')
+   })
+   room.on('detached',()=>{
+    open.disabled=false
+    open.textContent='Direct only · Close room'
+   })
+   room.on('vacant',slot=>{
+    const i=phones.findIndex(entry=>entry?.slot===slot)
+    if(i<0 || phones[i].pad.connected || state!=='title')return
+    vacatePhone(i)
+   })
    room.on('join',acceptPhone)
    room.on('action',phoneAction)
    room.on('change',pad=>{
@@ -206,10 +278,16 @@ async function connectPads(){
    })
    room.on('leave',pad=>{
     const i=phones.findIndex(entry=>entry?.pad===pad)
-    if(i>=0)releasePhone(i)
+    if(i<0)return
+    releasePhone(i)
+    if(state==='title'&&pad.removed){
+     vacatePhone(i)
+    }
    })
    room.on('close',()=>{
     room=null
+    wake?.release().catch(()=>{})
+    $('phoneWait').textContent=''
     try{sessionStorage.removeItem(persisted)}catch{}
     if(state==='title'){
      phones.fill(null)
@@ -219,18 +297,26 @@ async function connectPads(){
     if(automatic)retry=setTimeout(start,10000)
    })
    for(const pad of room.pads)if(pad)acceptPhone(pad)
-  }catch{
+  }catch(error){
+   if(error.code===4003)automatic=false
    waiting()
-   if(!automatic)open.textContent='Phones offline · Retry'
+   if(error.code===4003){
+    if(error.message==='Room limit')open.textContent='Rooms busy · Retry'
+   }else open.textContent=automatic?'Phones · Connecting…':'Phones offline · Retry'
   }finally{
    opening=false
    if(automatic&&!room)retry=setTimeout(start,10000)
   }
  }
  waiting()
- open.onclick=start
+ open.onclick=()=>{
+  _unlockSound()
+  if(room)room.close()
+  else start()
+ }
  setInterval(publishPhones,67)
  document.addEventListener('visibilitychange',()=>{
+  keepScreenOn()
   if(automatic&&!document.hidden)start()
  })
  let restore=false

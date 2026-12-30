@@ -21,6 +21,7 @@ function input(p,action){
   pad.fire=false
   return fire
  }
+ if(phones[p.i] && (k===2 || k===3) && (phone[p.i]&(1<<k)))return Math.abs(phones[p.i].pad.input.steer)
  const down=!phones[p.i]&&(seats===1?(action==='fire'?wasPressed(action):isHeld(action)):(action==='fire'?_stepPressed:_held).has(bindings[p.i][k]))
  if(action==='fire'){
   const val=remoteFire[p.i];remoteFire[p.i]=false
@@ -91,7 +92,7 @@ function dropPad(seat){
  if(!connectedPads.delete(seat))return
  phone[seat]=0
  remoteFire[seat]=false
- $('peers').children[seat].classList.remove('present')
+ $('peers').children[seat].classList.remove('present','ready')
 }
 function padGauges(){
  return cars.map(p=>[

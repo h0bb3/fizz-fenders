@@ -99,9 +99,11 @@ function canLink(p,ahead){
 // while tire force, cornering load and slip decide where it crosses the road.
 function human(p,t,dt){
  const gas=input(p,'up'),brake=input(p,'down')
- const steer=+input(p,'right')-input(p,'left')
+ const turn=+input(p,'right')-input(p,'left')
+ const steer=Math.sign(turn)
  if(input(p,'fire'))fire(p)
- p.turn=ease(p.turn,steer,dt*p.vehicle.response)
+ // Drift direction is discrete. A phone can still steer a gentle arc.
+ p.turn=ease(p.turn,turn,dt*p.vehicle.response)
  p.braking=brake
  p.throttle=gas
  if(input(p,'drift')&&p.v>12&&!brake){

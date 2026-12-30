@@ -6,10 +6,13 @@
 #qr canvas{width:100%!important;image-rendering:pixelated}
 #code{display:block;color:var(--sun);font:2.55em Lilita;letter-spacing:.07em}
 #joinURL{font-size:.84em;color:var(--lime)}
-#peers b{background:#44415c;padding:.08em .47em;border-radius:20%;margin:0 .15em}
+#peers button{font:inherit;pointer-events:none;background:#44415c;padding:.08em .47em;border-radius:20%;margin:0 .15em}
+#peers .present:not(.ready){pointer-events:auto}
 #peers .present{background:var(--cream);color:var(--ink)}
 #peers .present.ready{background:var(--lime)}
 #peers{margin-top:.65em}
-#leaveRoom{margin-top:1em;font-size:.81em;background:none;color:#dfdbf9;text-decoration:underline}
+#phoneWait{color:var(--sun);margin-top:.22em}
+#phoneHint{font-size:.76em}
+#enableSound,#leaveRoom{margin-top:1em;font-size:.81em;background:none;color:#dfdbf9;text-decoration:underline}
 #openPhones::after{content:"Gamepad · Press A";display:block;color:var(--cream);font-size:.72em;margin-top:.3em}
 #openPhones:disabled{cursor:default;pointer-events:auto;color:var(--cream)}

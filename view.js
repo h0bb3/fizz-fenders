@@ -411,7 +411,7 @@ function hud(p,$){
   inc.classList.toggle('safe',safe)
   const ready=p.pressure>=.38
   if(ready)cue=warning<=(p.pressure===1?1.3:.76)?'RELEASE NOW!':'HOLD DRIFT'
-  inc.children[0].textContent=safe?'BLOCK READY':p.item===1?'X TO COUNTER':cue||'DRIFT + POP'
+  inc.children[0].textContent=safe?'BLOCK READY':p.item===1?(phones[p.i]?'TAP DRINK':gamepads[p.i]?'B TO COUNTER':'X TO COUNTER'):cue||'DRIFT + POP'
   inc.children[1].style.width=(warning/fuse*100)+'%'
   inc.children[2].textContent=roster[shaker.id].name.toUpperCase()+' · QUAKE IN '+(Math.ceil(10*warning)/10).toFixed(1)+'s'
  }
@@ -433,8 +433,8 @@ function hud(p,$){
  }
  markup($('speed'),Math.round(p.v*3.6)+' <small>KM/H</small>')
  if($('pocket').className!=='drink'+p.item)$('pocket').className='drink'+p.item
- markup($('pocket'),p.item?'<b>'+['X','E','O','↵'][p.i]+'</b> '+items[p.item].name.toUpperCase():'')
- setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):p.noticeTime>0?p.notice:!p.v&&time>1?['↑ GAS','W GAS','I GAS','8 GAS'][p.i]:finishTimer>0?Math.ceil(finishTimer)+' s':'')
+ markup($('pocket'),p.item?'<b>'+(phones[p.i]?'TAP':gamepads[p.i]?'B':['X','E','O','↵'][p.i])+'</b> '+items[p.item].name.toUpperCase():'')
+ setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):p.noticeTime>0?p.notice:!p.v&&time>1?(phones[p.i]?'TAP GAS':gamepads[p.i]?'A GAS':['↑ GAS','W GAS','I GAS','8 GAS'][p.i]):finishTimer>0?Math.ceil(finishTimer)+' s':'')
  driftGauge(p,$('charge'),cue)
  $('mirror').classList.toggle('under',chase||!!shaker)
  chaseHUD(p,$)

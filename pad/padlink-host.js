@@ -21,11 +21,11 @@ function qr(url, size = 320) {
   return canvas
 }
 
-export function host({signalUrl = defaultUrl, maxPads = 4,
+export function host({signalUrl = defaultUrl, maxPads = 4, party = false, preview = false,
   padUrl = new URL('./',import.meta.url), rtcTimeout = 3500} = {}) {
   return new Promise((resolve,reject) => {
     const storageKey = 'kart-host:' + JSON.stringify([location.pathname,signalUrl,maxPads])
-    let socket, timeout, retry, resume, reconnects = 0, closed = false
+    let socket, timeout, retry, resume, reconnects = 0, closed = false, detached = false
     try { resume = JSON.parse(sessionStorage.getItem(storageKey)) || undefined } catch {}
     const listeners = new Map(), peers = new Map()
     const emit = (event, arg) => {
@@ -51,13 +51,16 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
     }
     function join({slot, name, id}) {
       let lastSeq, lastPong, lastPing, stale = false
-      let budget = 90, refill = performance.now(), lastTick = refill
+      let budget = 90, refill = performance.now(), lastTick = refill, actions = 4, lastAction = refill
       const pings = new Set()
       const pad = {
         slot, name, connected:false, transport:null, rtt:null, input:neutral(), lastInput:null,
         get age() { return this.lastInput === null ? Infinity : performance.now() - this.lastInput },
         get ready() { return this.input.ready },
-        kick() { return !peer.closed && write(socket,{type:'kick',id}) },
+        kick(full = false) {
+          pad.removed = !peer.closed && write(socket,{type:'kick',id,full})
+          return pad.removed
+        },
         send(event) {
           const now = performance.now()
           budget = Math.min(90,budget + (now-refill)*.09)
@@ -70,6 +73,7 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
       const peer = new Peer({
         host:true, timeout:rtcTimeout, signal:(type,data) => write(socket,{type,id,data}),
         onMode(mode) {
+          if (detached && mode !== 'rtc') return leave(id)
           if (mode === 'rtc') write(socket,{type:'direct',id})
           pings.clear()
           pad.transport = mode
@@ -92,9 +96,16 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
           emit('change',pad)
         },
         onEvent(event) {
-          if (typeof event.action === 'string' && event.action.length <= 12 && typeof event.phase === 'string')
+          if (typeof event.action === 'string' && event.action.length <= 12 && typeof event.phase === 'string') {
+            // Ordered menu actions can reset the whole garage. Budget them
+            // independently from the continuous steering stream.
+            const now = performance.now()
+            actions = Math.min(4,actions+(now-lastAction)*.008)
+            lastAction = now
+            if (actions < 1) return
+            actions--
             emit('action',{pad,action:event.action,phase:event.phase})
-          else if (pings.delete(event.pong)) {
+          } else if (pings.delete(event.pong)) {
             lastPong = performance.now()
             pad.rtt = lastPong - event.pong
             emit('change',pad)
@@ -135,6 +146,7 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
       Object.assign(pad.input,neutral())
       link.pads[pad.slot] = null
       emit('leave',pad)
+      if (detached && !peers.size) stop(new CloseEvent('close',{code:4001,reason:'Room expired'}))
     }
     const timer = setInterval(() => { for (const p of peers.values()) p.tick() },50)
     function stop(e) {
@@ -145,7 +157,7 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
       clearInterval(timer)
       try { sessionStorage.removeItem(storageKey) } catch {}
       for (const id of peers.keys()) leave(id)
-      reject(Error(e.reason || 'Signalling unavailable'))
+      reject(Object.assign(Error(e.reason || 'Signalling unavailable'),{code:e.code}))
       emit('close',e)
     }
     function open() {
@@ -154,7 +166,7 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
       timeout = setTimeout(()=>ws.close(),10000)
       ws.onopen = () => {
         const keep = [...peers].filter(([,p])=>p.peer.mode === 'rtc').map(([id])=>id)
-        write(ws,{type:'host', maxPads, resume, keep})
+        write(ws,{type:'host', maxPads, resume, keep, preview, party})
       }
       ws.onmessage = ({data}) => {
         if (closed || ws !== socket) return
@@ -172,7 +184,8 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
           link.joinUrl = url.href
           emit('online',true)
           resolve(link)
-        } else if (m.type === 'join') join(m)
+        } else if (m.type === 'vacant') emit('vacant',m.slot)
+        else if (m.type === 'join') join(m)
         else if (m.type === 'leave') leave(m.id)
         else if (m.type === 'locked') link.locked = m.locked
         else peers.get(m.id)?.peer.receive(m)
@@ -184,10 +197,19 @@ export function host({signalUrl = defaultUrl, maxPads = 4,
           resume = undefined
           return open()
         }
-        if (!link.code || [4000,4001,4003,4004].includes(e.code) || reconnects >= 10)
-          return stop(e)
+        if (!link.code || [4000,4004].includes(e.code)) return stop(e)
         emit('online',false)
         for (const [id,p] of peers) if (p.peer.mode !== 'rtc') leave(id)
+        if (e.code === 4001 || e.code === 4003 || reconnects >= 10) {
+          if (!peers.size || !party || e.reason === 'Room closed') return stop(e)
+          // A working direct race is independent of the lifetime of the
+          // signalling room. The garage can explicitly end it to invite again.
+          if (e.code === 4001 || e.code === 4003) {
+            detached = true
+            emit('detached')
+            return
+          }
+        }
         retry = setTimeout(open,Math.min(4000,300 * 2 ** reconnects++))
       }
     }

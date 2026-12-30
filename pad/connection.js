@@ -3,7 +3,7 @@ import {signalUrl} from './config.js'
 
 export function connect({code, input, status, event, reset}) {
   const key = 'kart-link:' + signalUrl + ':' + code
-  let token, ws, peer, timer, watchdog, retry, stopped = false, tries = 0
+  let token, ws, peer, timer, watchdog, retry, stopped = false, detached = false, tries = 0
   let lastPing, lastSent, seq, previous, mode, slot, id, repeatUntil = 0
   try { token = localStorage.getItem(key) } catch {}
   const send = (force = false) => {
@@ -55,6 +55,13 @@ export function connect({code, input, status, event, reset}) {
     peer = new Peer({
       host:false, signal:(type,data) => write(ws,{type,data}),
       onMode(transport) {
+        if (detached && transport !== 'rtc') {
+          stopped = true
+          disconnect()
+          dropPeer()
+          status({text:'Room expired',ended:true})
+          return
+        }
         tries = 0
         mode = transport
         lastPing = performance.now()
@@ -73,6 +80,7 @@ export function connect({code, input, status, event, reset}) {
   function open() {
     disconnect()
     if (stopped || document.hidden) return
+    detached = false
     if (mode !== 'rtc') {
       dropPeer()
       status({text:tries ? 'Reconnecting…' : 'Connecting…'})
@@ -90,6 +98,17 @@ export function connect({code, input, status, event, reset}) {
     }
     ws.onclose = ({code,reason}) => {
       disconnect()
+      if (mode === 'rtc' && code === 4001 && (reason === 'Room unavailable' || reason === 'Room expired')) {
+        detached = true
+        status({slot,mode})
+        watchdog = setInterval(()=>{
+          if (performance.now()-lastPing > 6000) {
+            clearInterval(watchdog)
+            peer?.fallback()
+          }
+        },1000)
+        return
+      }
       if ([4000,4001,4002,4004,4005].includes(code)) {
         stopped = true
         dropPeer()

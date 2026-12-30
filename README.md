@@ -36,7 +36,7 @@ Press a mode key again to return to Race. Press **Enter** to start, advance or r
 
 ## Four phones, one screen
 
-On the website, the garage shows a QR code as soon as the room opens. If the service is unavailable, you can still play on the keyboard, with gamepads or on a LAN. Scan the QR code or open the displayed address on a phone and enter the six-character room code. Each player needs a separate phone. Keep the code in the room and the game and phone pages in the foreground.
+On the website, the garage shows a QR code as soon as the room opens. If the service is unavailable, you can still play on the keyboard, with gamepads or on a LAN. An unused invitation closes after one minute. Select **Join with phones** to reopen it. For sound, select **Enable sound** on the big screen. Scan the QR code or open the displayed address on a phone and enter the six-character room code. Each player needs a separate phone. Keep the code in the room and the game and phone pages in the foreground.
 
 - Tap **Driver** and **Kart** to cycle through choices. P1 chooses the track and mode. In mixed groups the first phone handles the menus. The cup runs every course in order.
 - Tap **Ready** on each phone. P1 taps **Race!**, then **Gas** or **Auto gas**. Slide to steer or select **Tilt** on a compatible HTTPS device. Slide from Gas onto Drift or your drink to keep accelerating. Release Drift at cyan or gold for a pop.

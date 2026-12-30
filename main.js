@@ -15,7 +15,7 @@ function startRound() {
   _accumulator = 0;
   _stepPressed.clear();               // the key that started the round is not its first move
   show('playing');
-  recordStart(modes[modeId],connectedPads.size)
+  recordStart(modes[modeId],phones.filter(present).length)
   raiseCurtain()
   sound(440, 0.12, 'square', 880);
 }

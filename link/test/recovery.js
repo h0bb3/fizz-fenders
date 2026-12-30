@@ -1,0 +1,79 @@
+// Local only. Restart the signalling service with a fresh room store while
+// a pair of browsers has live, independent RTC data channels.
+import {chromium} from 'playwright-core'
+import {once} from 'node:events'
+import assert from 'node:assert/strict'
+import {createServer} from '../server/server.js'
+import {blockAnalytics} from './network.js'
+
+const port=Number(process.env.PORT||8646)
+const root='http://127.0.0.1:'+port+'/'
+let server,browser
+async function start(){
+  server=createServer({grace:500,heartbeat:250})
+  server.listen(port,'127.0.0.1')
+  await once(server,'listening')
+}
+try{
+  await start()
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
+    args:['--disable-background-timer-throttling','--disable-renderer-backgrounding',
+      '--enable-gpu','--use-gl=angle','--use-angle='+(process.env.ANGLE||'gl'),'--ignore-gpu-blocklist']})
+  const tv=await browser.newPage()
+  const pad=await browser.newPage({viewport:{width:740,height:320},isMobile:true,hasTouch:true})
+  const errors=[]
+  for(const page of [tv,pad]){
+    await blockAnalytics(page)
+    page.on('pageerror',err=>errors.push(err))
+    page.setDefaultTimeout(12000)
+  }
+  await tv.goto(root)
+  await tv.locator('#openPhones').click()
+  await tv.waitForFunction(()=>room?.code)
+  const url=await tv.locator('#qr').getAttribute('href')
+  const join=async()=>{
+    await pad.goto(url)
+    await tv.waitForFunction(()=>room.pads[0]?.transport==='rtc' && connectedPads.size===1)
+    await pad.locator('#driver').waitFor()
+  }
+  await join()
+  await tv.locator('#peers button').first().click()
+  await tv.waitForFunction(()=>!phones.some(Boolean))
+  await pad.locator('#end').getByText('Removed by host').waitFor()
+  await pad.goto('about:blank')
+  await join()
+  const second=await browser.newPage()
+  await blockAnalytics(second)
+  await second.goto(url)
+  await tv.waitForFunction(()=>connectedPads.size===2)
+  const driver=await tv.evaluate(()=>crew[1])
+  await pad.goto('about:blank')
+  await tv.waitForFunction(()=>seats===1 && connectedPads.has(0) && phones[0]?.slot===1)
+  assert.equal(await tv.evaluate(()=>crew[0]),driver)
+  await second.close()
+  await tv.waitForFunction(()=>!phones.some(Boolean))
+  assert.equal(await tv.evaluate(()=>connectedPads.size),0)
+  await join()
+  await pad.locator('#ready').tap()
+  await pad.locator('#start').tap()
+  await pad.locator('#auto').tap()
+  await tv.waitForFunction(()=>player.throttle)
+  server.shutdown()
+  await tv.waitForTimeout(1400)
+  await start()
+  await tv.waitForFunction(()=>document.querySelector('#openPhones').textContent.includes('Direct only'))
+  await pad.locator('#auto').tap()
+  await tv.waitForFunction(()=>!player.throttle)
+  await pad.locator('#auto').tap()
+  await tv.waitForFunction(()=>player.throttle && !player.autopilot && room.pads[0].transport==='rtc')
+  await pad.locator('#pause').tap()
+  await pad.locator('#goHome').tap()
+  await tv.locator('#openPhones').click()
+  await tv.waitForFunction(()=>!room)
+  await pad.locator('#end').waitFor()
+  assert.deepEqual(errors,[])
+  console.log('Seat removal, vacancy, direct play through service restart and clean exit passed')
+}finally{
+  await browser?.close()
+  server?.shutdown()
+}

@@ -4,7 +4,7 @@ import {skin} from './config.js'
 
 const $ = id => document.getElementById(id)
 const input = neutral()
-let phase, auto = false, waking = false
+let phase, auto = false, waking = false, resultTimer
 let send = () => {}, lock, toastTimer, tilting = false, zero, angle, sampleTimer
 let remembered = false
 try { remembered = localStorage.getItem('steering') === 'tilt' } catch {}
@@ -97,7 +97,7 @@ gas.onpointermove = e => {
   buttons()
   send()
 }
-wheel.onpointermove = e => { if (pointers.get(e.pointerId) === wheel) slide(e) }
+wheel.onpointermove = e => { if (pointers.get(e.pointerId) === wheel) { slide(e); send() } }
 function reset() {
   auto = false
   $('auto').setAttribute('aria-pressed',false)
@@ -121,7 +121,13 @@ function menu(enabled) {
 }
 function tap(id,fn) {
   const button = $(id)
-  button.onpointerup = e => { if (e.button === 0) fn() }
+  let pressed
+  button.onpointerdown = e => { if (!button.disabled && e.button === 0) pressed = e.pointerId }
+  button.onpointercancel = () => { pressed = undefined }
+  button.onpointerup = e => {
+    if (e.pointerId === pressed && !button.disabled && e.button === 0) fn()
+    pressed = undefined
+  }
   button.onclick = e => { if (e.detail === 0) fn() } // keyboard or assistive activation
 }
 tap('menu', () => menu(!$('drive').hidden))
@@ -213,6 +219,12 @@ function gauges(g) {
   const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
   if (phase !== g.phase) {
     phase = g.phase
+    // A final pedal tap must never accept a result behind it.
+    clearTimeout(resultTimer)
+    $('goHome').disabled = $('next').disabled = finished
+    if (finished) resultTimer = setTimeout(()=>{
+      $('goHome').disabled = $('next').disabled = false
+    },1500)
     reset()
     send()
   }
