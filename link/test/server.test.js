@@ -37,10 +37,11 @@ test('health, static boundaries and origin check',async t=>{
   const get = localGet
   assert.equal(await (await get('/health')).text(),'ok\n')
   assert.equal((await get('/link/demo/')).status,200)
-  for (const path of ['/pad/', '/pad/vendor/qrcode.js', '/pad/padlink-host.js'])
+  for (const path of ['/pad/', '/pad/vendor/qrcode.js', '/pad/padlink-host.js', '/sound/race.ogg', '/sound/race.mp3',
+      '/pad/cast/driver-0.webp'])
     assert.equal((await get(path)).status,200,path)
   for (const path of ['/link/server/server.js','/pad/%2e%2e/link/server/server.js','/tools/relay.py',
-      '/.git/config','/link/node_modules/ws/index.js','/link/test/browser.js'])
+      '/.git/config','/link/node_modules/ws/index.js','/link/test/browser.js','/sound/CREDITS.md','/sound/'])
     assert.equal((await get(path)).status,404,path)
   const ws = new WebSocket('ws://127.0.0.1:8644/ws',{origin:'https://other.invalid'})
   assert.match((await once(ws,'error'))[0].message,/403/)

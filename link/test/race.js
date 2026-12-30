@@ -114,6 +114,9 @@ async function race(transport){
     await tv.waitForTimeout(100)
     assert.equal(await tv.evaluate(()=>state),'title')
     await wait(()=>_audio?.state==='running'&&wakeRequests>0)
+    // The band has to come from this server too: a missing file leaves the game silent.
+    await wait(()=>soundFrame.check().tune&&soundFrame.check().buffers.race)
+    assert.equal(await tv.evaluate(()=>soundFrame.check().failed),'')
     await shot(tv,'waiting')
     await checkLayout(pads[2],568,320)
     assert.equal(await pads[2].evaluate(()=>wakeRequests),1)
