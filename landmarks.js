@@ -312,7 +312,7 @@ function falls(frame){
  const spout=post(frame,jumpS-5,0)
  mesh(spout,new T.CylinderGeometry(12.7,14.4,11,36,1,true),new T.MeshPhongMaterial({color:0xdfeef2,shininess:72,specular:0x888888,side:T.DoubleSide}),0,2.3,0).rotation.x=PI/2
  for(const [z,r,c] of [[-5.5,12.7,gold],[5.5,14.4,gold],[-1.5,13.4,punch]])ring(spout,c,0,2.3,z,r,.62,48)
- const feed=track(jumpS-5,-14.2,4).p,top=track(jumpS-150,0).p.y
+ const feed=track(jumpS-5,-14.2,4).p,top=track(jumpS-20,0).p.y
  const pump=group(frame,pumpAt.x,0,pumpAt.z)
  cyl(pump,0x2b2a63,0,top/2-4,0,13,top+4,15,24)
  cyl(pump,punch,0,top-1,0,13.6,2.4,13.6,24)
@@ -425,6 +425,21 @@ function twist(frame){
   const lamp=track(s+3,x,.5).p
   pod(frame,light(s%12<6?ice:0xff39c7),lamp.x,lamp.y,lamp.z,.6)
  }
+ // A strip of fizz on the lower road sends everyone under the glass at full pop.
+ const arrows=texture(256,256,(c,w,h)=>{
+  c.clearRect(0,0,w,h)
+  for(const [y,color] of [[0,'#46ffe0'],[128,'#fff9d5']]){
+   c.fillStyle=color;c.beginPath()
+   c.moveTo(14,y+120);c.lineTo(128,y+52);c.lineTo(242,y+120);c.lineTo(242,y+66);c.lineTo(128,y);c.lineTo(14,y+66)
+   c.fill()
+  }
+ })
+ arrows.wrapT=T.RepeatWrapping;arrows.repeat.set(1,1.5)
+ for(const [from,to] of circuits[zone].boost||[]){
+  const pad=strip(-7.4,.05,7.4,.05,print(arrows,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),1,from,to,6,true)
+  pad.renderOrder=1
+  for(const x of [-8.3,8.3])for(const s of [from,to]){const lamp=track(s,x,.7).p;pod(frame,light(ice),lamp.x,lamp.y,lamp.z,.7)}
+ }
  // The cap spins like a coin that will not settle.
  const above=track((gapIn+gapOut)/2).p.y+31
  const spin=group(world,hub.x,above,hub.z),cap=group(spin)
@@ -484,6 +499,7 @@ function twist(frame){
  const bubbles=bigBubbles(22),m=new T.Matrix4()
  landmarks.push(t=>{
   spin.rotation.y=t*.55;spin.position.y=above+1.4*sin(t*.9)
+  arrows.offset.y=-t*1.6
   for(let i=0;i<14;i++){
    const a=t*.8+i*TAU/14,r=21+2*sin(t*2+i),size=.55+.4*sin(t*3+i*2)**2
    m.makeScale(size,size,size).setPosition(hub.x+cos(a)*r,spin.position.y-2+3*sin(a*2+i),hub.z+sin(a)*r)

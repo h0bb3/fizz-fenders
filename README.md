@@ -6,7 +6,7 @@ Six soda mascots, a soda fountain running at full pressure and one big screen. D
 
 Race Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo. The Pop Rocket balances cornering and speed. The heavier Chunk GT shrugs off bumps and reaches the highest top speed. The light Seltzer Dart launches fastest and turns on a dime.
 
-Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the seabed and back into the air. The cup ends at Highpour Falls, where the road climbs beside two syrup lines, leaves through a spout over a stream of cherry soda, circles a giant glass on a banked ring and dives through the falls.
+Splashcap Bay, Boilworks and Moonjuice Marina take you from high banks to the seabed and back into the air. The cup ends at Highpour Falls, where the road climbs beside two syrup lines, leaves through a spout and flies a long glide over a stream of cherry soda, circles a giant glass on a banked ring and dives through the falls. Cap Chase has a ring of its own, Twist-Off: a figure of eight at night where the upper road leaps the lower one over a span of glass, so you always see who has the cap.
 
 ## First race
 
