@@ -79,7 +79,7 @@ function reset(){
    notice:'',noticeTime:0,finish:0,parked:false,lastPlace:0,announced:false,hitCount:0,poached:0,v:0,vx:0,turn:0,drift:0,pressure:0,loaded:false,chain:0,links:0,counter:0,scrape:0,side:0,braking:false,throttle:false,
    strips:[],contact:null,seq:0,kick:0,boost:0,spin:0,surf:0,hop:0,air:0,land:0,item:0,bump:0,wall:0,trail:0,slide:0,pulse:0,jet:0,
    guard:0,deflect:0,blocked:0,warned:0,next:1.75+i*.48,lap:1,skid:0,meters:0,pops:0,driftPops:0,surfs:0,tabs:0,anim:0})
-  if(seamMode)Object.assign(p,{seams:0,seamGain:0,lastSeam:-Infinity,seamFlash:0,seamPercent:0,carry:0,carryUntil:0,exitUntil:0})
+  if(seamMode)resetBubbleDriver(p)
   resetDrinks(p)
   if(p.kart)p.obj.remove(p.kart.rig)
   p.kart=fleet[id][model];p.obj.add(p.kart.rig)
@@ -143,6 +143,7 @@ function human(p,t,dt){
  p.throttle=!!gas
  if(input(p,'drift')&&p.v>12&&!brake){
   if(!p.drift&&steer){
+   if(handling){p.seamExtra=0;p.apexDrift=false}
    p.drift=steer;p.hop=.22;p.loaded=false;p.chain=p.counter=0
    cue('drift',p);sound(221,.1,'triangle',388)
   }
@@ -177,17 +178,21 @@ function human(p,t,dt){
    const full=p.pressure===1
    p.driftPops++;cue('pop',p,full?2:1)
    if(!trial)p.guard=max(p.guard,full?1.32:.78)
-   popBoost(p,full?1.32:.36+.39*p.pressure)
-   if(!p.pulse&&!p.jet&&!p.threat)alertHUD(p,full?'MAX POP!':'POP!',.54)
+   const duration=(full?1.32:.36+.39*p.pressure)+(handling?p.seamExtra:0)
+   if(handling&&p.apexDrift)p.apexUntil=time+duration
+   popBoost(p,duration)
+   if(!p.pulse&&!p.jet&&!p.threat)alertHUD(p,handling&&p.seamExtra>.19?'LONG POP!':full?'MAX POP!':'POP!',.54)
   }
+  if(handling){p.seamExtra=0;p.apexDrift=false}
   p.pressure=p.drift=p.counter=0
  }
+ if(handling&&!p.drift)cutSeam(p)
  const drive=(p.jet?p.vehicle.peak+9:p.boost?p.vehicle.peak:p.surf?57:p.vehicle.speed)*raceClass().pace
  const gravity=clamp(-t.f.y*9.5,-4.5,5)
  // Unbalanced cornering load scrubs speed at the front tyres. A tap into
  // the turn, a drift, or leaving the bend frees them immediately.
  const slip=p.drift||p.air||p.boost||p.surf?0:clamp((abs(t.k)-.003)*103)*clamp(1-p.turn*Math.sign(t.k)*1.8)
- const lift=handling===2&&!p.boost&&!p.surf&&!p.jet&&!p.air?roadLift(t):0
+ const lift=handling===2?seamSpeed(p,t):0
  let top=(drive+gravity+lift)*(1-.32*slip)
  const tow=chase?capTow(p):0
  if(chase)top=chaseSpeed(p,top)
@@ -236,9 +241,15 @@ function hitWall(p){
  const d=Math.sign(p.x)
  const normalSpeed=max(0,p.vx*d)
  p.x=d*(railLimit(p)-.02)
- // Separate the kart every time. Only one speed charge per impact,
- // including when a neighbouring kart nudges it back into the bumper.
- if(!p.wall){
+ // The first brush after a cut bounces off the inside rail for free.
+ // Any further impact on this patch uses the normal wall rules.
+ const soft=handling&&controlled(p)&&p.softSide===d&&time<p.softUntil&&abs(p.s-p.lastSeam)<16
+ if(handling)p.softSide=0
+ if(soft){
+  burst(p,punch,7,d*(width-.04));cue('wall',p,0)
+  p.wall=.10
+ }else if(!p.wall){
+  // Charge speed once, even if a neighbour nudges the kart straight back.
   const severity=clamp((normalSpeed-1)/6)**1.32
   p.v*=1-(.014+.237*severity)*p.vehicle.scrub
   p.pressure*=.96-.25*severity
@@ -247,7 +258,7 @@ function hitWall(p){
   if(p.human){shake=.055+.052*severity;noise(.18,.22,740)}
   p.wall=.36
  }
- p.side=d;p.scrape=.17
+ p.side=d;p.scrape=soft?0:.17
  p.vx=-d*max(8.5+min(3,normalSpeed*.32),-p.vx*d)
 }
 // Three styles: the tow hunter crosses lanes, the apex driver takes short

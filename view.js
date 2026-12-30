@@ -493,11 +493,11 @@ function setText(el,str){
 // Only teach the first corner. A stalled slide gets one actionable cue
 // in the gauge itself, leaving the center of the road clear.
 const learned=[false,false,false,false]
-function driftGauge(p,el,cue){
+function driftGauge(p,el,cue,apex){
  if(p.driftPops)learned[p.i]=true
- const first=!learned[p.i]&&p.s>=22&&p.s<158&&p.v>19&&!p.spin&&!lookingBack(p)
+ const first=!apex&&!learned[p.i]&&p.s>=22&&p.s<158&&p.v>19&&!p.spin&&!lookingBack(p)
  if(!p.drift&&!first){
-  if(el.firstChild){markup(el,'');el.classList.remove('linkLeft','linkRight')}
+  if(el.firstChild){markup(el,'');el.classList.remove('linkLeft','linkRight','apex')}
   return
  }
  let message=cue,link=0
@@ -510,7 +510,9 @@ function driftGauge(p,el,cue){
   const bend=track(p.s+5).k
   // A held counter takes .23 s to switch, then checks .23 s ahead.
   if(!lookingBack(p)&&canLink(p,.46))link=-p.drift
-  if(link)message=link<0?'STEER LEFT TO LINK':'STEER RIGHT TO LINK'
+  if(link)message=(handling?'HOLD ':'STEER ')+(link<0?'LEFT':'RIGHT')+' TO LINK'
+  else if(apex)message=apex
+  else if(handling&&p.seamExtra>.19&&p.pressure===1)message='RELEASE · LONG POP'
   else if(p.pressure===1)message='MAX FIZZ! RELEASE'
   else if(p.pressure>=.38)message=learned[p.i]?'RELEASE TO POP':'HOLD FOR GOLD'
   else if(!p.air&&p.drift*bend<-.004)message=bend<0?'SWING LEFT ←':'SWING RIGHT →'
@@ -518,6 +520,7 @@ function driftGauge(p,el,cue){
  }
  markup(el,'<label></label><div><i></i></div>')
  setText(el.firstChild,message)
+ el.classList.toggle('apex',!!apex&&message===apex)
  el.classList.toggle('linkLeft',link<0)
  el.classList.toggle('linkRight',link>0)
  const bar=el.lastChild.firstChild
@@ -545,8 +548,9 @@ function hud(p,$){
  const tally=p.developUntil>time&&p.developUntil-time<=1.55
  $('pop').classList.toggle('tally',tally)
  setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):tally?(p.frozenCount?'FROZE ×'+p.frozenCount:'ALL ESCAPED!'):p.noticeTime>0?p.notice:!p.v&&time>1?(phones[p.i]?'TAP GAS':gamepads[p.i]?'A GAS':['↑ GAS','W GAS','I GAS','8 GAS'][p.i]):finishTimer>0?Math.ceil(finishTimer)+' s':'')
- driftGauge(p,$('charge'),cue)
- if(handling)seamHint(p,$('seamHint'))
+ const apex=handling?seamHint(p,$):''
+ if(handling)setText($('seamHint'),p.drift?'':apex)
+ driftGauge(p,$('charge'),cue,apex)
  $('mirror').classList.toggle('under',chase||!!p.threat)
  chaseHUD(p,$)
  modes[modeId].hud?.(p,$)

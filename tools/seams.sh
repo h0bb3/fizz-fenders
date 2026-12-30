@@ -8,12 +8,12 @@ drive 0 'assert=!handling&&!seams.length&&!world.userData.seamRoad&&recordKey("b
  Enter:.1 ArrowUp:4.15 ArrowUp+ArrowRight+Space:1.21 \
  'assert=player.s>105&&player.s<117&&player.pressure<1&&!player.seams&&!$("seamHint").textContent'
 
-drive 1 'assert=handling===1&&seams.length===6&&recordKey("bottle",0)==="clean-lap-seams1"' \
+drive 1 'assert=handling===1&&seams.length===6&&recordKey("bottle",0)==="clean-lap-seams1-v2"' \
  '=const painted=world.userData.seamRoad;true' \
  KeyZ:.1 :.1 KeyZ:.1 'assert=classId===0&&!handling&&!seams.length&&!painted.parent&&$("apexTip").hidden&&recordKey("best",0)==="best-class0"' \
  :.1 KeyZ:.1 'assert=painted.parent===world&&handling===1' Enter:.1 ArrowUp:4.15 \
- ArrowUp+ArrowRight+Space:.47 'assert=$("seamHint").textContent.includes("DRIFT")' \
- ArrowUp+ArrowRight+Space:.74 'assert=player.seams===1&&player.pressure===1&&player.seamGain>.1&&$("seamHint").textContent.includes("APEX!")' \
+ ArrowUp+ArrowRight+Space:.47 'assert=player.drift&&!$("seamHint").textContent' \
+ ArrowUp+ArrowRight+Space:.74 'assert=player.seams===1&&player.pressure===1&&player.seamGain>.1&&$("charge").textContent.includes("APEX!")&&!$("seamHint").textContent' \
  ArrowUp:.16 'assert=player.driftPops===1&&player.guard>1' \
  Escape:.1 KeyQ:.1 Tab:.1 'assert=!painted.parent&&world.userData.seamRoad.parent===world' \
  '=circuits.every((spec,i)=>{
@@ -30,13 +30,13 @@ drive 1 'assert=handling===1&&seams.length===6&&recordKey("bottle",0)==="clean-l
   Object.assign(p,{s:106,v:44,x:p.i===1?-4:2.5,vx:0,drift:sign,pressure:.42,bump:.5})
   setPad(p.i,p.i===3?1:17,{steer:.65*sign,gas:1})
  };true' :.084 \
- 'assert=player.seams===1&&!cars[1].seams&&!cars[2].seams&&!cars[3].seams&&player.turn>0&&player.turn<.65' \
+ 'assert=player.seams===1&&!cars[1].seams&&!cars[2].seams&&!cars[3].seams&&cars[3].touches===1&&player.turn>0&&player.turn<.65' \
  '=const cut=()=>{Object.assign(player,{x:2.5,pressure:.45,drift:1});cutSeam(player);return player.seams}
  player.s=111;const again=cut();player.s+=lengthM;const next=cut();true' \
  'assert=again===1&&next===2&&player.pressure>.88'
 
 # Compare targets on level asphalt, on a climb, on a bank and on a pop.
-drive 2 Enter:.1 'assert=handling===2&&recordKey("best",0)==="best-seams2"' \
+drive 2 Enter:.1 'assert=handling===2&&recordKey("best",0)==="best-seams2-v2"' \
  '=function steady(k,y,boost){
   reset();setPad(0,1,{steer:0,gas:1})
   Object.assign(player,{v:44,boost})
@@ -55,3 +55,39 @@ drive 2 Enter:.1 'assert=handling===2&&recordKey("best",0)==="best-seams2"' \
  'assert=!player.carry&&player.turn<0' \
  '=player.carry=4;player.carryUntil=time+.3;setPad(0,2,{steer:0,brake:.6});bend(0);true' \
  'assert=!player.carry&&player.braking'
+
+# A full can crossing on the outside tyres banks time. Countersteer must be held.
+drive 2 KeyT:.1 Enter:.1 ArrowUp:3.85 ArrowUp+ArrowRight+Space:1.46 \
+ 'assert=player.pressure===1&&!player.seams&&!$("seamHint").textContent' \
+ ArrowUp+ArrowRight+Space:.18 \
+ 'assert=player.x>4.25&&player.seams===1&&player.seamExtra>.30&&$("charge").textContent==="APEX! LONG POP"' \
+ ArrowUp:.12 'assert=player.boost>1.45&&!player.seamExtra&&seamSpeed(player,track(player.s))===2.4' \
+ '=Object.assign(player,{s:321,x:0,v:45,vx:0,drift:1,loaded:true,pressure:1,boost:0});true' \
+ ArrowUp+ArrowRight+Space:.042 'assert=$("charge").textContent==="HOLD LEFT TO LINK"' \
+ ArrowUp+ArrowLeft+Space:.17 'assert=!player.links' ArrowUp+ArrowLeft+Space:.125 'assert=player.links===1' \
+ '=const tyre=(x,fat=false)=>onBubbles({turn:0,slide:0,fat},0,x)
+ const edgeOK=tyre(3.09)===1&&tyre(-3.11)===-1&&tyre(3.28,true)===1&&tyre(4)===0
+ function glance(side,delay=0){
+  reset()
+  Object.assign(player,{s:289,x:7.45,v:164/3.6,vx:8,drift:1,pressure:.42,boost:.6})
+  cutSeam(player);time+=delay
+  player.x=side*limit;player.vx=side*8;hitWall(player)
+  return [player.v*3.6,player.pressure,player.boost,player.scrape,player.softSide,player.vx*side]
+ }
+ const outer=glance(-1),late=glance(1,.4),brush=glance(1)
+ time+=.15;player.wall=0;player.vx=8;hitWall(player)
+ const second=player.v*3.6
+ JSON.stringify([brush,outer,late,second])' \
+ 'assert=edgeOK&&abs(brush[0]-164)<.001&&brush[1]>.85&&brush[2]===.6&&!brush[3]&&!brush[4]&&brush[5]<0&&outer[0]<125&&late[0]===outer[0]&&second<125'
+
+# A plain crossing prompts twice at most. A warning or shout gets priority.
+drive 2 KeyT:.1 Enter:.1 ArrowUp:4.08 ArrowUp+ArrowRight:.55 \
+ 'assert=$("seamHint").textContent==="DRIFT ON BUBBLES"&&!$("charge").textContent' \
+ ArrowUp:1.04 'assert=player.touches===1&&!player.seams&&$("seamHint").textContent==="DRIFT HERE!"' \
+ '=const prompt=()=>seamHint(player,huds[0])
+ player.threat={};const warning=prompt();player.threat=null
+ $("pop").textContent="SURF!";const shout=prompt();$("pop").textContent=""
+ player.seams=2;const learnedNow=prompt();player.seams=0;true' \
+ 'assert=!warning&&!shout&&!learnedNow&&!prompt()' \
+ '=Object.assign(player,{s:112,x:6.25,drift:1,turn:1,slide:1});cutSeam(player);true' \
+ 'assert=!player.seams&&prompt()==="CLOSE!"'

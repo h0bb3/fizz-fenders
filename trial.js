@@ -3,7 +3,7 @@ let trial=false,recording=[],ghost=null,ghostS=0,ghostTime=0
 function recordKey(key,i){
  // Keep pre-clean-lap records intact. Their drink boosts are unavailable now.
  if(key==='bottle')key='clean-lap'
- return (i?key+'-'+i:key)+(classId===1?'':'-class'+classId)+(seamRules()?'-seams'+seamRules():'')
+ return (i?key+'-'+i:key)+(classId===1?'':'-class'+classId)+(seamRules()?'-seams'+seamRules()+'-v2':'')
 }
 function readRecord(key,i){return FIXED_SEED?null:saved.get(recordKey(key,i),null)}
 let winRecords,bottles

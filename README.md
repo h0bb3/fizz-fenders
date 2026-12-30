@@ -80,8 +80,8 @@ Append a switch to the game address and reload. Join switches with `&`, as in [t
 | `#veil=0` | Keep your driver opaque even when they obscure the road. |
 | `#sound=synth` | Use the early synthesized effects. M still works. The volume controls belong to the recorded soundtrack. |
 | `#seed=5` | Repeat a starting field with a numeric seed. Leave saved records untouched. |
-| `#seams=1` | Experiment on Full Fizz and Geyser. Drift over the pink bubbles on the inside of a bend for extra pressure. Release to pop. Your exit direction carries briefly onto the straight. |
-| `#seams=2` | Try the same handling with a little more speed on straights and climbs. Each experiment keeps separate times and ghosts. Remove the switch and reload to return to normal. |
+| `#seams=1` | On Full Fizz and Geyser, drift into the bend and touch the pink bubbles with a tyre. You gain pressure or a longer pop at gold. Your exit direction carries briefly onto the straight. |
+| `#seams=2` | Try the bubbles with extra speed on straights, climbs and pops earned on the paint. Straighten the kart for the full speed gain. Each version saves its own times and ghosts. Remove the switch and reload to return to normal. |
 
 Your browser saves audio settings, best solo wins and best unassisted trial laps under three minutes. Records follow the course and class across karts. GoatCounter counts visits, first and second starts, modes and phone counts at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
 

@@ -23,20 +23,61 @@ function resetSeams(){
   return {s,x:side*inset,side}
  }):[]
 }
-// A cut tops up pressure, never fires the boost. You still choose when to
-// spend it. Keep the unwrapped station so a rewind cannot refill it.
+function resetBubbleDriver(p){
+ Object.assign(p,{
+  seams:0,seamGain:0,lastSeam:-Infinity,seamFlash:0,seamPercent:0,
+  lastTouch:-Infinity,touches:0,touchFlash:0,closeFlash:0,
+  seamExtra:0,apexDrift:false,apexUntil:0,softSide:0,softUntil:0,
+  carry:0,carryUntil:0,exitUntil:0
+ })
+}
+// The four tyre contacts follow the same yaw and axle spacing as the rig.
+// Project them onto the painted lane, including the shoulder of each tyre.
+function onBubbles(p,ds,dx){
+ if(abs(ds)>seamLength/2+2||abs(dx)>seamRadius+2.6)return 0
+ let close=false
+ const yaw=p.turn*.198+p.slide*.42,c=cos(yaw),s=sin(yaw)
+ const axle=p.fat?1.18:1.04,half=p.fat?.365:.31
+ for(let side=-1;side<=1;side+=2)for(let end=-1;end<=1;end+=2){
+  const x=dx+side*axle*c+end*1.055*s
+  const z=ds+end*1.055*c-side*axle*s
+  if(abs(z)>seamLength/2+half*abs(s))continue
+  const gap=abs(x)-seamRadius-half*c
+  if(gap<=0)return 1
+  if(gap<.6)close=true
+ }
+ return close?-1:0
+}
+// One award per unwrapped station. A plain crossing can still become a
+// drift while a tyre is on the bubbles. Rewind cannot refill the same mark.
 function cutSeam(p){
- if(p.pressure<.16||p.pressure>=1||p.wall||p.s<p.highest)return
+ if(p.air||p.s<p.highest||!p.v)return
  const lap=Math.floor(p.s/lengthM),at=p.s-lap*lengthM
  for(const a of seams){
-  if(abs(at-a.s)>seamLength/2||p.drift!==a.side||abs(p.x-a.x)>seamRadius)continue
   const mark=lap*lengthM+a.s
-  if(mark<=p.lastSeam)return
+  if(mark<=p.lastSeam)continue
+  const contact=onBubbles(p,at-a.s,p.x-a.x)
+  if(!contact)continue
+  if(contact<0){
+   if(p.drift===a.side&&p.s>=mark)p.closeFlash=time+.4
+   return
+  }
+  if(p.drift!==a.side||p.scrape){
+   if(mark>p.lastTouch){
+    p.lastTouch=mark;p.touches++;p.touchFlash=time+.65
+    burst(p,punch,5)
+   }
+   return
+  }
   p.lastSeam=mark
   const gain=min(.44,1-p.pressure)
   p.pressure+=gain;p.seams++;p.seamGain+=gain
-  p.seamFlash=time+.62;p.seamPercent=max(1,Math.round(gain*100))
-  burst(p,punch,10)
+  // At gold, bank the surplus as extra thrust for this release only.
+  const extra=(.44-gain)*.7
+  p.apexDrift=true;p.seamExtra+=extra
+  p.seamFlash=time+.65;p.seamPercent=Math.round(gain*100)
+  p.softSide=a.side;p.softUntil=time+.39
+  burst(p,extra>.1?gold:punch,12)
   return
  }
 }
@@ -65,10 +106,14 @@ function coastExit(p,k,turn,lateral){
  const side=Math.sign(p.carry)
  return side*max(lateral*side,abs(p.carry)*unwind)
 }
-function roadLift(t){
+// Full forward thrust as the rear wheels straighten. Sliding keeps a
+// smaller share. A pop earned on the paint carries the full lift.
+function seamSpeed(p,t){
+ if(p.jet||p.air||p.surf)return 0
+ if(p.boost)return time<p.apexUntil?2.4:0
  const straight=clamp((.006-abs(t.k))/.0035)
  const climb=clamp((t.f.y-.035)/.115)
- return 2.4*max(straight,climb)
+ return 2.4*max(straight,climb)*(1-.6*abs(p.slide))
 }
 
 // A single curved mesh per world. Length runs along the road, so a charge
@@ -124,14 +169,20 @@ function paintSeams(){
  geo.setIndex(faces)
  world.userData.seamRoad=mesh(world,geo,fizzPaint)
 }
-function seamHint(p,el){
- let msg=''
- if(!p.finish&&!p.stuck&&!p.rewind&&!p.spin&&!p.air&&!p.threat&&!lookingBack(p)){
-  if(time<p.seamFlash)msg='APEX! +'+p.seamPercent+'%'
-  else if(!p.seams&&p.pressure<1&&p.v>12){
-   const s=mod(p.s,lengthM)
-   if(seams.some(a=>a.s>s&&a.s<s+47))msg='DRIFT ON BUBBLES'
-  }
+// A single lesson per seat, in the same slot as the drift instructions.
+// Never put a lesson on top of a drink warning, a link or a result.
+const learnedBubbles=[false,false,false,false]
+function seamHint(p,$){
+ if(p.seams>=2)learnedBubbles[p.i]=true
+ if(p.finish||p.air||p.spin||p.threat||!$('incoming').hidden||lookingBack(p))return ''
+ if(p.drift){
+  if(time<p.closeFlash&&time>=p.seamFlash)return 'CLOSE!'
+  if(time<p.seamFlash)return p.seamPercent<16?'APEX! LONG POP':'APEX! +'+p.seamPercent+'%'
+  return ''
  }
- setText(el,msg)
+ if(learnedBubbles[p.i]||p.scrape||p.pressure||$('pop').textContent||chase||p.drag)return ''
+ if(time<p.touchFlash)return p.touches<=2?'DRIFT HERE!':''
+ if(p.touches>=2||p.v<12)return ''
+ const s=mod(p.s,lengthM)
+ return seams.some(a=>a.s>s&&a.s<s+47)?'DRIFT ON BUBBLES':''
 }
