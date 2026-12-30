@@ -294,6 +294,7 @@ Who does what, from 17:40 on 30 December:
 | 23:01 | The owner answers about the tilt controller, in two sentences: the right stick could be a complete joystick that also steers, as an alternative to tilting, and one should be able to choose which side the controls are on. Both go to the builder at once. |
 | 23:05 | Sounds in the phone, for the player who holds it: a drink picked up, a hit, a wall, a boost, the drift's spark, a lap. Eight sounds the owner had already approved, 48 kB, no music. Building them, the sound builder finds that games on a home network had been silent since the band went in: that server refused to hand out the sound files. |
 | 23:08 | The track builder's answers to the critics' sentences, one each: a strip of fizz halfway round Highpour's long ring ("the long right drags"), the drink racks moved onto the line through Midnight Pop's long left, and a buoy with an arrow that shows over the crest before the Bay's underwater left. |
+| 23:36 | Both of the owner's changes are live, 35 minutes after he wrote them. The phone's first card now asks "How do you steer?": tilt, or a stick that is a whole joystick, and under which thumb. In the same push a leak is closed that the reviewer had found an hour after the menu went out: a second tap within a sixth of a second of opening the menu went through it, and could throw a drink. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -425,6 +426,12 @@ The first controller, a slider and four pedals, and the one the owner asked for 
 And the garage on the phone, half an hour later:
 
 ![Choosing driver and kart on the phone](media/build/phone-garage.png)
+
+The owner held it and asked for two more things: a stick that also steers, and a choice of side. The first card an hour and a half after the first tilt:
+
+![The phone's first card](media/build/phone-start-card.png)
+
+![The joystick under the left thumb](media/build/phone-joystick-left.png)
 
 ## Bloopers
 
