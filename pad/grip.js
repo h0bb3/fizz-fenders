@@ -21,7 +21,9 @@ const axis = v => {
 // `turn(lean)` asks pad.js to turn the page for a phone whose long edge is
 // up (1 right edge, −1 left edge, 0 upright); it answers through turned().
 // `refresh()` has pad.js rebuild the snapshot after the stick has moved.
-export function grip({$, input, steer, send, toast, driving, turn, refresh}) {
+// `driving()` is true while the controls are on screen and in use, and
+// `racing()` for as long as the race lasts, settings open or not.
+export function grip({$, input, steer, send, toast, driving, racing, turn, refresh}) {
   const now = () => performance.now()
   const zone = $('stick')
   // What the driver chose. A missing or refused sensor is not remembered,
@@ -29,7 +31,7 @@ export function grip({$, input, steer, send, toast, driving, turn, refresh}) {
   let wanted = store.get('grip-steer') === 'stick' ? 'stick' : 'tilt'
   let sense = Number(store.get('grip-sense') ?? 1)
   if (!sensitivities[sense]) sense = 1
-  let tilting = false, listening = false, probe
+  let tilting = false, listening = false, granted = false, probe
   let angle = null, zero = 0, smooth = smoother(), settled = true
   let heard = 0, moved = 0
   let leaning = 0, leaningSince = 0, sideways = 0
@@ -58,17 +60,25 @@ export function grip({$, input, steer, send, toast, driving, turn, refresh}) {
     // a turn back would read full lock as "the phone was put upright".
     const lean = right > .6 ? 1 : right < -.6 ? -1 : top > .8 ? 0 : leaning
     if (lean !== leaning) { leaning = lean; leaningSince = heard }
-    else if (lean !== sideways && heard-leaningSince > 700 && (!driving() || !sideways)) turn(lean)
+    else rest(heard)
     if (!tilting) {
       clearTimeout(probe)
+      // Gravity may be heard without a question (see askMotion), but it
+      // steers only for a driver who chose to tilt and was allowed to.
       // A thumb that is steering with the stick keeps the steering until it
       // lifts: the two would disagree, and the kart would jump between them.
-      if (wanted !== 'tilt' || pointer !== null) return
+      if (wanted !== 'tilt' || !granted || pointer !== null) return
       tilting = true
       label()
     }
     angle = smooth(wheelAngle(inPicture(gravity,rotation,sideways)),heard)
     if (driving()) steer(steering(angle,zero,sensitivities[sense].lock))
+  }
+  // The phone has rested a new way up for long enough: turn the page. A
+  // phone that lies quite still sends one sample and then nothing, so the
+  // clock asks again (see alive).
+  function rest(at) {
+    if (heard && leaning !== sideways && at-leaningSince > 700 && (!racing() || !sideways)) turn(leaning)
   }
   // Is the sensor still alive? Chromium sends an orientation only when it
   // has changed by a tenth of a degree, so a steady hand in a long bend is
@@ -77,6 +87,7 @@ export function grip({$, input, steer, send, toast, driving, turn, refresh}) {
   // sensor is gone, not that the phone is still. Where no motion event
   // exists, only a long silence can tell.
   function alive() {
+    rest(now())
     if (!tilting) return
     // Asleep, nothing arrives and nothing is driven. Judge afresh on waking.
     if (document.hidden) { heard = now(); return }
@@ -106,14 +117,15 @@ export function grip({$, input, steer, send, toast, driving, turn, refresh}) {
   }
   // Call from a tap: iOS shows its motion question only then.
   async function askMotion() {
-    if (wanted !== 'tilt') {
-      // The stick steers, and nobody is asked for anything. Where a sensor
-      // answers without a question, it still says which way the phone lies.
-      if (isSecureContext && window.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) listen()
-      return stickSteers()
-    }
+    // Listening asks nobody anything, and gravity is worth hearing however
+    // the driver steers: it turns the page of a phone locked upright. Some
+    // browsers have the question and answer without it, so do not go by
+    // whether it exists. Where it must be asked first, nothing arrives.
+    if (isSecureContext && window.DeviceOrientationEvent) listen()
+    if (wanted !== 'tilt') return stickSteers()
     // Sensors exist only on a secure page, so a LAN game over http gets the stick.
     if (!isSecureContext || !window.DeviceOrientationEvent) return stickSteers('No tilt here · the stick steers')
+    granted = false
     try {
       // iOS asks before it gives a page its sensors: one dialog for both
       // events, and both must be asked for inside the tap. Motion is only the
@@ -122,7 +134,7 @@ export function grip({$, input, steer, send, toast, driving, turn, refresh}) {
       try { Promise.resolve(ask(window.DeviceMotionEvent)).catch(() => {}) } catch {}
       if (await ask(window.DeviceOrientationEvent) !== 'granted') return stickSteers('Motion is off · the stick steers')
     } catch { return stickSteers('Motion is off · the stick steers') }
-    listen()
+    granted = true
     clearTimeout(probe)
     // Desktop browsers and some tablets have the event and never fire it.
     if (!tilting) probe = setTimeout(() => stickSteers('No tilt sensor · the stick steers'),1500)

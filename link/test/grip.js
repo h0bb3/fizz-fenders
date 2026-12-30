@@ -676,6 +676,10 @@ async function drive(transport){
       await own.evaluate(({beta,gamma})=>hold(beta,gamma),pose(30))
       await joystick(false,'stick-mode-844x390')
       await own.evaluate(()=>clearInterval(sensor))
+      // A knock from another kart shakes the phone, and a drift pop gives a shorter one (above).
+      await own.evaluate(()=>{ rumbles.length=0 })
+      await tv.evaluate(()=>{ cars[0].bump=.33 })
+      await own.waitForFunction(()=>rumbles.includes(120))
       // A second tap right after ☰ lands on the sheet: it neither presses the
       // setting that appeared under the finger nor the Drink button beneath.
       const tapAt=async box=>{ await hands('touchStart',[{id:0,x:box.x+box.width/2,y:box.y+box.height/2}]); await hands('touchEnd',[]) }
@@ -753,6 +757,66 @@ async function drive(transport){
       await own.close()
       await wait(()=>!connectedPads.has(0))
       console.log(transport,'the start card chooses tilt or a whole joystick and which thumb gets it; both are remembered')
+    }
+
+    // ---- A phone locked upright comes back to a running race ----
+    {
+      const locked=await page({width:390,height:844},{asks:'granted'})
+      const back=()=>wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
+      const lie=(wheel,side,lean=35)=>locked.evaluate(({beta,gamma})=>hold(beta,gamma),pose(wheel,lean,side))
+      const turned=side=>locked.waitForFunction(s=>document.body.classList.contains('sideways')&&document.body.classList.contains('counter')===(s<0),side)
+      await tv.evaluate(()=>{ window.peak=0; room.on('change',p=>{ peak=Math.max(peak,Math.abs(p.input.steer)) }) })
+      for(const side of [1,-1]){
+        await locked.goto(url)
+        await locked.reload()
+        await back()
+        await locked.evaluate(()=>{ window.screenAngle=0 })
+        await tv.evaluate(()=>{ peak=0 })
+        // The phone already lies level on its side when Tilt is chosen. Until
+        // the page has turned, the turn card covers the controls, and in the
+        // upright picture that pose is full lock: none of it may be driven.
+        await locked.locator('#go').tap()
+        await lie(0,side)
+        await locked.waitForTimeout(350)
+        assert.ok(await locked.locator('#turn').isVisible())
+        await turned(side)
+        await locked.waitForTimeout(250)
+        assert.equal(await tv.evaluate(()=>peak),0,'steering sent before the page had turned, side '+side)
+        await lie(20,side)
+        await wait(()=>padAxes[0].active&&padAxes[0][3]>.3)
+        await lie(0,side)
+        await wait(()=>padAxes[0][3]===0)
+        if(side>0){
+          // In a race a hard turn of the phone is never "put upright", settings open or not.
+          await locked.locator('#gear').tap()
+          await lie(70,side,12)
+          await locked.waitForTimeout(1200)
+          assert.ok(await locked.evaluate(()=>document.body.classList.contains('sideways'))&&await locked.locator('#turn').isHidden())
+          await lie(0,side)
+          await locked.locator('#done').tap()
+        }
+      }
+      // Whoever steers with the stick is asked nothing, and gravity still
+      // turns the page: from one sample, since a phone at rest sends no more.
+      await locked.reload()
+      await back()
+      await locked.evaluate(()=>{ window.screenAngle=0 })
+      await locked.locator('#goStick').tap()
+      await locked.evaluate(({beta,gamma})=>{
+        steady(true)
+        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta,gamma}))
+      },pose(0,35,-1))
+      await turned(-1)
+      assert.deepEqual(await locked.evaluate(()=>asked),[])
+      await locked.locator('#hint',{hasText:'Stick steers too'}).waitFor()
+      await tv.evaluate(()=>{ peak=0 })
+      await lie(30,-1)
+      await locked.waitForTimeout(300)
+      assert.equal(await tv.evaluate(()=>peak),0)
+      await locked.evaluate(()=>{ steady(false); localStorage.removeItem('grip-steer') })
+      await locked.close()
+      await wait(()=>!connectedPads.has(0))
+      console.log(transport,'a phone locked upright drives nothing before its page has turned, and turns it for a stick driver too')
     }
 
     // ---- Without a sensor the stick steers too; the first layout is one tap away ----

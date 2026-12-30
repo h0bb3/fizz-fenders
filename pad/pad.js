@@ -267,8 +267,9 @@ function turn(next = lean) {
     stage.style.width = document.body.clientHeight-edge('Top')-edge('Bottom')+'px'
     stage.style.height = document.body.clientWidth-edge('Left')-edge('Right')+'px'
   } else stage.style.width = stage.style.height = ''
-  if (direction !== turnedNow) {
-    // Nothing held may survive the picture changing under the thumbs.
+  if (direction !== turnedNow || (upright && !direction)) {
+    // Nothing held may survive the picture changing under the thumbs, or
+    // the turn card lying over them.
     reset()
     send()
   }
@@ -276,8 +277,13 @@ function turn(next = lean) {
   wheelpad?.turned(direction)
 }
 if (!classic) {
+  // An upright page that has not turned itself shows the turn card over the
+  // controls. A phone on its side reads as full lock in that picture, so
+  // nothing is driven until the controls can be seen.
+  const covered = () => innerHeight > innerWidth && !turnedNow
   wheelpad = grip({$, input, steer, toast, turn, send:() => send(), refresh:axes,
-    driving:() => !$('drive').hidden && $('sheet').hidden && !document.hidden})
+    racing:() => !$('drive').hidden,
+    driving:() => !$('drive').hidden && $('sheet').hidden && !document.hidden && !covered()})
   axes()
   side(lefty)
   tap('side', () => side(!lefty))
