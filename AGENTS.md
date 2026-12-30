@@ -1,0 +1,105 @@
+# Fizz Fenders
+
+## Hard rule
+
+Make a game of its own. Only genre mechanics may carry over from Mario Kart or any other game. Every character, silhouette, vehicle, track, drink, name, sound and visual identity must be original. No look-alikes, copied scenes, borrowed items, music, brand references or reskins. Build ideas out of the soda fountain. The driver art direction is original 1930s rubber-hose cartoon mascots with ink lines, pie-cut eyes, gloves and expressive squash and stretch. Keep the existing cast in the game until Tobias approves replacements.
+
+## Working here
+
+- Serve this directory directly. The root and any subdirectory must work without a build, CDN or package installation. Use relative URLs. Keep the canonical link and the single optional GoatCounter tag in the host page. Block the counter in **every** test, including live verification. Add no other external fetches.
+- Use English. Keep model identities, internal assignments, machine paths and private material out of game files and README. Keep licences with distributed dependencies. The producer owns `making-of/` and adds it separately. Leave it untouched. The controller maintainer owns `pad/`, `link/`, `phones.js` and the transition from `tools/relay.py`.
+- On the shared laptop run heavy commands under `nice -n 19`. Use ports 8640–8649. Run the suites sequentially. Limit browsers to two, close what you start and keep temporary work under ignored `.work/`.
+- Files are ordered classic scripts in `index.html`. Export a top-level function or const in this shared lexical scope. Load new code before its first use. The phone page also loads the catalogs, so keep their initialization free of rendering, DOM access and game state. Track, roster, vehicle, mode and item IDs are zero-based array indices. Append entries to preserve saved and transmitted IDs.
+- `engine.js` creates the renderer, shared keyboard state, seeded RNG, storage and Web Audio. `main.js` owns screens, `startRound()`, `endRound()` and `frame(timestamp)`. The frame delta is clamped to 100 ms. Physics runs in 1/120 s steps. Never time a rule by rendered frames. `#seed=5` repeats the field and isolates race records. Use `raceRandom()` for race decisions and `random()` for scenery and particles.
+- `race.js` owns four car states. `p.i` is the seat, `p.id` the driver and `p.model` the kart. Distance `p.s` accumulates in metres across laps, `p.x` is signed lateral offset and `p.v` is m/s. Keep gameplay in the fixed step. `view.js` draws a shared scene with one to four cameras, cached portraits and a HUD per seat. `spray.js` handles surface effects. `finish.js` replays the last crossing using the pose ring buffer. Add replay-visible fields to `poseKeys` in `race.js`.
+- Target 60 fps at 1440×900, including four views. Bake stationary meshes, reuse buffers and update scenery once per frame. Keep the dry and wet cube captures and moving clear-coat highlights in `garage.js`. Profile before and after touching hot paths.
+
+## Seams
+
+### Track
+
+Append a plain entry to `circuits` in `tracks.js`.
+
+```js
+// points is a list of [x,y,z] triples. Supply an original complete loop.
+{name, theme, scenery, firstTurn, tabSide, jump, drinks, points}
+```
+
+- `name` is a short display string. `theme` is 0 for day, 1 for hot or 2 for night. Use an empty string for `scenery` or register a key in `sceneryBuilders` in `landmarks.js`. Its function receives `frame` and adds static geometry there. Add moving groups to `world` and push `seconds => ...` into `landmarks`. The current world and callbacks are cached by `switchCircuit(i)` in `cup.js`.
+- `firstTurn` and `tabSide` are +1 for right or −1 for left. Set `jump` to a fraction of a lap with room for a tab 35 m later and the landing. `drinks` contains one increasing metre position per rack in `items.js`, currently six. The first is normally 37 m.
+- `plotCircuit(spec)` in `bay.js` closes the Catmull–Rom spline automatically. Use Y up, face roughly −Z at the start and avoid repeating the first point. Y below −4 defines a single dive interval from first to last wet sample. `track(s,x=0,y=0)` returns `{p,r,u,f,q,k,angle}` for position, right, up, forward, orientation, signed curvature and bank. `post(parent,s,x,y)` places an aligned group. The road half-width is 9.6 m.
+- Tab selection, cup heats, controller names and per-course saves use the array. Test `ZONE=3 ONLY=coast,flow nice -n 19 node tools/pace.mjs` for the fourth course. Drive both approaches to the rails, inspect the jump and dive, complete the cup, switch away and back and verify the ghost on a reload. Run the extension and race suites.
+
+### Mode
+
+Append to `modes` in `modes.js`. Export named logic from a dedicated script loaded before `race.js`. Wrap calls in arrows so phone catalog loading works without that script.
+
+```js
+{name:'Display name',slug:'lower-case',key:'KeyZ',solo:false,
+ reset:()=>newModeReset(),step:dt=>newModeStep(dt),
+ compare:(a,b)=>b.points-a.points,hud:(p,field)=>newModeHUD(p,field)}
+```
+
+`name`, a unique slug, an unused physical key and `step(dt)` are required for an addition. The rest are optional. `selectMode(id)` and `cycleMode()` handle keyboard toggles, phone cycling and solo seats. Add a visible garage button in `index.html` and `style.css` wired to `screenInput(key)`. Update the help. IDs 0–3 select Race, Grand Prix, Cap Chase and Time Trial.
+
+`reset()` runs after shared car setup, including garage previews. Initialize all mode state on each reset. Only `startRound()` records a start. `step(dt)` owns the simulation after countdown, clock, drink and wake timers. Delegate to `raceStep(dt)` for normal pack and finish rules or call `tickCar(p,dt)` yourself and end once via `endRound(won,{title,detail})`. Set `hero` to the winning seat. `compare(a,b)` sorts best first. `hud(p,field)` runs after the standard HUD and uses `field('score')` etc. Avoid global element IDs for a seat. See `cup.js`, `chase.js` and `trial.js` for scoring and replay examples. Add held-key checks for selection, scoring, pause, win, restart, return to Race and mode events. Check split views and phone cycling.
+
+### Drink
+
+Append `{name:'Drink name',color:0xRRGGBB,use:useDrink}` to `items` in `items.js` using an actual numeric colour. Zero is empty. Export `function useDrink(p)` in that file. `fire(p)` calls it once and clears the slot. Supply its ID in `drinkRacks`, where each row is `[lateralOffsets,itemIds]` of equal lengths. The track sets longitudinal distances. `collectDrink(p)` handles pickups and `rivalDrink(dt)` handles rival attack decisions. Include a tell, counterplay, CPU use and time trial behaviour.
+
+Initialize effect state in `race.js` reset and decay timers in `tickCar`. Add can artwork in `view.js` build, feedback in `drawCar` and `hud`, and the matching pocket style in `style.css`. Check controller labels and cues in `padGauges()` and `pad/index.html`. Extend `tools/duel.sh` for pickup, one-shot use, miss, hit, block, CPU warning and reset. Verify results at different frame rates.
+
+### Driver
+
+Append `{name,number,skin,shade,paint,trim,leaf}` to `roster` in `roster.js`. Use strings for the name and two-digit race number, numeric RGB colours for the rest. The kart uses paint, trim and number. Keep new art in `drivers.js`. It exports two functions.
+
+- `buildDriver(parent,id,vehicle)` attaches a fresh driver to the suspended body, in metres with +Y up and −Z forward. Return `{head,grip,wave,...}`. All three are descendants of the rig. The head must clone cleanly around its own origin for `teamPhoto()`. The normal hand and victory arm are separate groups so the ghost can restore the driving pose. Other returned parts are private to the artist. Current body anchor is (0, 0.96, 0.08) and head centre is 1.34 above it. Use the primitives in `art.js`. Call `finish(group)` separately for rigid parts because it merges child geometry.
+- `poseDriver(pilot,p,dt,title,waving,poseTime,kick)` animates those handles in place. `p` includes turn, slide, air, land, spin and bump. `poseTime` is in seconds and follows the finish replay, where dt can be zero. Keep simulation values intact. Scope the artist's edits to the driver and roster.
+
+Run `tools/extensions.sh`. Cycle every face and kart, check the rear silhouette and front portrait, drive a jump, inspect a victory wave and hold C over a close finish. Check a ghost and all four cameras. Compare the four-view profile.
+
+### Vehicle
+
+Append `{name,tag,heavy,speed,accel,response,grip,turnRate,scrub,bump}` to `vehicles` in `vehicles.js`. The two strings label the menu. `heavy` selects the wide body and tyre tracks. Speed is m/s, acceleration m/s², response and grip are steering and lateral easing rates, turnRate is lateral speed, scrub multiplies wall loss, and bump is lateral collision speed. Each seat's `carChoice` indexes this array. Tune those numbers before changing shared physics.
+
+For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{rig,body,pilot,wheels,jets,wings,dial,tab,lamps,detail}`. Wheels contain `{wheel,fork,d,q}` for side and axle signs. Wings contain `{wing,d}`. Jets are groups. Keep the pressure dial, brake lights, driver attachment and `detail(far)` mesh switch usable by `view.js`, `trial.js` and `finish.js`. Run the extension suite, compare `ONLY=flow,coast,judge MARGIN=1 nice -n 19 node tools/pace.mjs`, and test keyboard and phone selection, drift, impact recovery and ghost playback.
+
+### Phones
+
+`phones.js` exports `connectPads()`, called once after boot. The transport hands current input to `setPad(seat,bits)` in `party.js` even for zero bits and calls `dropPad(seat)` on disconnect or timeout. Seats run from 0 to 3. The bit values in ascending order from 1 through 8192 are gas, brake, left, right, drift, drink, kart, start or resume, rear, driver, track, mode, garage and pause. Menu actions are edge-triggered and the first seat hosts. `padGauges()` returns one row per seat in this order.
+
+```text
+[driver, model, item, chargePercent, phase, rank, inRange, zone, modeId, heat, seats, cue]
+```
+
+Phase 0–4 means garage, racing, paused, results or inactive. Cue 0–5 means none, hold, release, guarded, link left or link right. `connectedPads.size` supplies the count at start. The public static page currently runs without a relay. Keep keyboard play independent of network availability.
+
+## Headless checks
+
+Run from the root with Bash, Python 3, Node 22.4+ with built-in WebSocket and GPU-enabled Chromium. Set `CHROMIUM` to an executable if necessary. No dependency install. The harness binds loopback ports 8640 and 8641, uses one temporary profile and closes its processes. Confirm the printed `UNMASKED_RENDERER_WEBGL` names a hardware GPU. Software rendering cannot establish frame rate.
+
+```sh
+for suite in check extensions visits duel sofa cadence; do
+  nice -n 19 bash "tools/$suite.sh" || exit 1
+done
+nice -n 19 bash tools/profile.sh
+```
+
+The suites cover nested hosting, real held keys, all modes, a temporary catalog expansion, counter failures, battle interactions, photo finish, four touch tabs and identical physics at 12, 24 and 60 Hz. The profile uses wall time for one and four views. The default driver freezes time between instructions. An empty key releases all controls. A second press of the same key requires a release between presses.
+
+```sh
+nice -n 19 env HZ=12 node tools/drive.mjs .work/title Enter:.1 ArrowUp:4 \
+  ArrowUp+ArrowRight+Space:1.55 'assert=player.pressure===1' \
+  ArrowUp+KeyX:.25 .work/bend 'assert=player.boost>0'
+```
+
+`tools/drive.mjs` blocks `gc.zgo.at`, `goatcounter.com` and its subdomains via Chromium host rules and CDP before navigation, including controller tabs. Keep these blocks in every test. Use the harness for live checks too. `visits.js` emits play once, again once and mode and connected pad counts at each start. Resuming a race does not count. Use a stub for event tests. Never send test visits.
+
+## Publishing
+
+The person who does the work also publishes it, without asking for permission at each step. Everyone fetches and rebases their unpublished work on the latest `origin/main` before pushing. Resolve conflicts and run the checks on the rebased result. Once checks pass, push to `main`. Never force-push. If main advances, fetch, rebase and test again.
+
+GitHub Pages deploys the root of `main`. Wait for the deployment of the pushed commit and check [the live game](https://h0bb3.github.io/fizz-fenders/) with `nice -n 19 bash tools/live.sh`. Verify that a race runs and restarts. Report the commit and the live result.
+
+Deleting things, rewriting history or changing this Publishing section requires Tobias's explicit yes.
