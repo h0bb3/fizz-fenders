@@ -318,31 +318,43 @@ function mapHUD($,self){
  // Reserve the bright numbered bottle caps for local players. Put the
  // viewer at the exact position and fan out ties with short pointer lines.
  const spots=[]
- for(let i=cars.length-1;i>=0;i--){
-  const p=cars[i]
-  if(p.human||trial)continue
-  const [x,y]=xy(p.obj.position)
-  c.beginPath();c.arc(x,y,11,0,TAU)
-  c.fillStyle='#'+C(roster[p.id].paint).getHexString();c.fill()
-  c.strokeStyle=p===holder?'#ffcd21':'#fff';c.lineWidth=p===holder?10:4;c.stroke()
+ function dot(p,pos,r){
+  const [u,v]=xy(pos)
+  let x=clamp(u,r,420-r),y=clamp(v,r,350-r)
+  for(let n=0;n<28&&spots.some(q=>(q.x-x)**2+(q.y-y)**2<(q.r+r+2)**2);n++){
+   x=clamp(u+cos(n*2.4)*(r+23+n*2.5),r,420-r)
+   y=clamp(v+sin(n*2.4)*(r+23+n*2.5),r,350-r)
+  }
+  spots.push({x,y,u,v,p,r})
  }
  for(let i=0;i<seats;i++){
-  const p=cars[(self.i+i)%seats],r=seats===1?19:24
-  const [u,v]=xy(p.obj.position)
-  let x=clamp(u,r,420-r),y=clamp(v,r,350-r)
-  for(let n=0;n<16&&spots.some(([a,b])=>(x-a)**2+(y-b)**2<(2*r-2)**2);n++){
-   x=clamp(u+cos(n*2.4)*(r*2.2+n*2.6),r,420-r)
-   y=clamp(v+sin(n*2.4)*(r*2.2+n*2.6),r,350-r)
-  }
-  spots.push([x,y,p])
+  const p=cars[(self.i+i)%seats]
+  dot(p,p.obj.position,seats===1?19:24)
  }
- for(const [x,y,p] of spots){
-  const [u,v]=xy(p.obj.position)
+ if(trial){
+  // The bottled kart may be outside the camera, below it or at the line.
+  if(bottle)dot(null,track(ghostS).p,19)
+ }else for(const p of cars)if(!p.human)dot(p,p.obj.position,12)
+ for(const {x,y,u,v,p} of spots){
+  if(abs(x-u)+abs(y-v)<2)continue
   c.beginPath();c.moveTo(u,v);c.lineTo(x,y)
-  c.strokeStyle='#141232';c.lineWidth=10;c.stroke()
-  c.strokeStyle=seatTint[p.i];c.lineWidth=5;c.stroke()
+  c.strokeStyle='#141232';c.lineWidth=9;c.stroke()
+  c.strokeStyle=!p?'#41ffff':p.human?seatTint[p.i]:'#fff8df';c.lineWidth=4;c.stroke()
  }
- for(const [x,y,p] of spots.reverse()){
+ for(const {x,y,p} of spots.reverse()){
+  if(!p){
+   c.fillStyle='#47f8ff';c.strokeStyle='#151234';c.lineWidth=5
+   c.beginPath();c.arc(x,y,18,0,TAU);c.fill();c.stroke()
+   c.fillStyle='#151234';c.textAlign='center';c.textBaseline='middle'
+   c.font='30px Lilita';c.fillText('G',x,y+2)
+   continue
+  }
+  if(!p.human){
+   c.beginPath();c.arc(x,y,11,0,TAU)
+   c.fillStyle='#'+C(roster[p.id].paint).getHexString();c.fill()
+   c.strokeStyle=p===holder?'#ffcd21':'#fff';c.lineWidth=p===holder?10:4;c.stroke()
+   continue
+  }
   c.beginPath();c.arc(x,y,seats===1?18:22,0,TAU)
   c.fillStyle=seats===1?'#ffcf1c':seatTint[p.i];c.fill()
   c.strokeStyle='#141232';c.lineWidth=5;c.stroke()

@@ -8,20 +8,22 @@ function recordKey(key,i){
 function readRecord(key,i){return FIXED_SEED?null:saved.get(recordKey(key,i),null)}
 let winRecords,bottles
 const classRecords=[]
+function readBest(i){
+ const t=readRecord('best',i)
+ return Number.isFinite(t)&&t>0?t:null
+}
+function readBottle(i){
+ const b=readRecord('bottle',i)
+ if(b?.model==null&&typeof b?.fat==='boolean')b.model=+b.fat
+ if(!Number.isInteger(b?.id)||b.id<0||b.id>=roster.length||!Number.isInteger(b.model)||!vehicles[b.model]||!Number.isFinite(b.time)||b.time<=0)return null
+ if(!Array.isArray(b.samples)||!b.samples.length||b.samples.length>2700||
+    !b.samples.every(row=>Array.isArray(row)&&row.length===6&&row.every(Number.isFinite)))return null
+ return b
+}
 function loadRecords(){
  if(!classRecords[classId]){
-  winRecords=circuits.map((_,i)=>{
-   const t=readRecord('best',i)
-   return Number.isFinite(t)&&t>0?t:null
-  })
-  bottles=circuits.map((_,i)=>{
-   const b=readRecord('bottle',i)
-   if(b?.model==null&&typeof b?.fat==='boolean')b.model=+b.fat
-   if(!Number.isInteger(b?.id)||b.id<0||b.id>=roster.length||!Number.isInteger(b.model)||!vehicles[b.model]||!Number.isFinite(b.time)||b.time<=0)return null
-   if(!Array.isArray(b.samples)||!b.samples.length||b.samples.length>2700||
-      !b.samples.every(row=>Array.isArray(row)&&row.length===6&&row.every(Number.isFinite)))return null
-   return b
-  })
+  winRecords=circuits.map((_,i)=>readBest(i))
+  bottles=circuits.map((_,i)=>readBottle(i))
   classRecords[classId]={winRecords,bottles}
  }else{
   ;({winRecords,bottles}=classRecords[classId])
@@ -62,6 +64,10 @@ function trialReset(){
   if(ghost!==next){
    if(ghost)scene.remove(ghost)
    scene.add(ghost=next)
+   if(!ghost.userData.warmed){
+    warmGarage()
+    ghost.userData.warmed=true
+   }
   }
  }
  trialMenu();chaseMenu();cupMenu()
@@ -85,6 +91,9 @@ function trialStep(dt){
  if(p.s<lengthM)return
  score=time=crossedAt(from,p.s,lengthM,dt)
  cue('finish',p,1)
+ // A different tab may have beaten the ghost we raced against.
+ const other=readBottle(zone)
+ if(other&&(!bottle||other.time<bottle.time))bottles[zone]=bottle=other
  const improved=!p.assisted&&(!bottle||time<bottle.time),change=bottle?time-bottle.time:null
  if(improved&&time<180){
   bottles[zone]=bottle={time,id:p.id,model:p.model,samples:recording,splits:splitTimes}
