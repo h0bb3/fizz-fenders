@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fizz Fenders: three ways to draw the drivers</title>
+<style>
+@font-face{font-family:Lilita;src:url(Lilita.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#fff4da;color:#1c1022;font:17px/1.5 system-ui,-apple-system,'Liberation Sans',sans-serif}
+main{max-width:1240px;margin:auto;padding:28px 18px 70px}h1,h2,h3{font-family:Lilita,sans-serif;font-weight:400;line-height:1.05;margin:0}h1{font-size:clamp(34px,6vw,62px)}h2{font-size:clamp(28px,4vw,42px)}h3{font-size:22px;margin:26px 0 8px}
+p{max-width:68ch;margin:10px 0}img,video{display:block;width:100%;border-radius:10px;background:#1c1022}
+section{margin-top:54px;padding-top:26px;border-top:5px solid #1c1022}figure{margin:0}figcaption{font-size:14px;margin:5px 2px 0;color:#5a4a55}
+.g{display:grid;gap:14px;margin-top:14px}.two{grid-template-columns:repeat(2,1fr)}.three{grid-template-columns:repeat(3,1fr)}
+a.play{display:inline-block;margin:12px 10px 0 0;padding:11px 18px;border-radius:9px;background:#e2263f;color:#fff4da;font-family:Lilita,sans-serif;text-decoration:none;font-size:19px}
+.heads{display:grid;grid-template-columns:repeat(3,1fr);font-family:Lilita,sans-serif;text-align:center;font-size:clamp(14px,2.2vw,21px);margin:18px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}td,th{padding:8px 9px;border-bottom:1px solid #d9c9a6;text-align:right;vertical-align:top}td:not(:first-child){white-space:nowrap}td:first-child,th:first-child{text-align:left}.wide{overflow-x:auto}
+@media(max-width:720px){.two,.three{grid-template-columns:1fr}main{padding:20px 13px 50px}}
+</style><main>
+<p><a href="https://github.com/h0bb3/fizz-fenders/tree/main/making-of">The making of Fizz Fenders</a> · a study for the owner, 30 December 2026. Nothing here is in the game yet.</p>
+<h1>Three ways to draw the drivers</h1>
+<p>Same karts, same track, same animation. What differs is how the characters are drawn. In a race they are mostly seen small and from behind, so the split-screen picture in each set counts for more than the portrait.</p>
+<div class="heads"><span>A · Ink and paint</span><span>B · Silver reel</span><span>C · Lacquered toy</span></div>
+<video src="motion/side-by-side.mp4" controls muted loop playsinline preload="metadata" poster="stills/ink-3-row.jpg"></video>
+
+<section><h2>A · Ink and paint</h2><p>Flat colour, hard shadow, a brush line that varies in weight and breathes a little. The limbs are striped paper straws. The kart keeps its chrome and gets the same pen line, so driver and car belong to one drawing.</p>
+<a class="play" href="study/play/?look=ink">Play it</a>
+<div class="g two" data-look="ink"></div></section>
+
+<section><h2>B · Silver reel</h2><p>Black-and-white film characters in a colour world, with grain and a slight flicker. Each has a few hand-tinted parts, such as leaves, cuffs or a hatband. They move at twelve drawings a second while the game itself stays smooth. Striking up close; from behind, colour no longer helps you find your driver.</p>
+<a class="play" href="study/play/?look=film">Play it</a>
+<div class="g two" data-look="film"></div></section>
+
+<section><h2>C · Lacquered toy</h2><p>The gentle step: today's round, glossy heads and headphones, now with hose limbs, gloves, big shoes and pie-cut eyes. No ink line. It suits the chrome easily, and is the least like an old cartoon.</p>
+<a class="play" href="study/play/?look=toy">Play it</a>
+<div class="g two" data-look="toy"></div></section>
+
+<section><h2>Today, for reference</h2><a class="play" href="study/play/?look=today">Play it</a><div class="g two" data-look="today"></div></section>
+
+<section><h2>The six</h2><div class="g three">
+<p><b>Pip</b>, tangerine. Two good teeth with a gap between them. His scarf is his own peel, cut in one go.</p>
+<p><b>Bram</b>, blackberry. The hairdo is most of him. The comb stays in.</p>
+<p><b>Zing</b>, lime. Exactly one leaf, enormous, and it works as a wind vane.</p>
+<p><b>Lulu</b>, strawberry. Wears her 99 on a paper bib on the back of her head, where rivals can read it.</p>
+<p><b>Nubbs</b>, ginger root. <i>New.</i> A retired music-hall dancer in a straw boater, all knobs and moustache.</p>
+<p><b>Mo &amp; Jo</b>, cherries on one stem. <i>New.</i> Mo steers. Jo faces backwards, so the camera behind the kart always sees a face.</p></div>
+<p>In a drift the driver raises a soda can and shakes it. The can swells as the pressure builds, so you can read the charge from behind without looking at the gauge.</p></section>
+
+<section><h2>Extras between races</h2><p>An iris that closes on the driver, a title card per track, and a slight tremble and grain on the menus. Each has its own switch, and none of them runs during a race.</p>
+<div class="g two"><figure><video src="motion/ink-extras.mp4" controls muted loop playsinline preload="metadata" poster="stills/extras-card-ink.jpg"></video><figcaption>With A</figcaption></figure><figure><video src="motion/film-extras.mp4" controls muted loop playsinline preload="metadata" poster="stills/extras-card-film.jpg"></video><figcaption>With B</figcaption></figure></div></section>
+
+<section><h2>What they cost</h2><div class="wide"><table><tr><th></th><th>Today</th><th>A · Ink</th><th>B · Reel</th><th>C · Toy</th></tr>
+<tr><td>Draw calls per driver</td><td>15</td><td>2 + 1*</td><td>2</td><td>1</td></tr>
+<tr><td>Triangles per driver, near</td><td>18–26 k</td><td>27–36 k</td><td>27–36 k</td><td>14–18 k</td></tr>
+<tr><td>Triangles per driver, far or in split screen</td><td>10–15 k</td><td>9–12 k</td><td>9–12 k</td><td>5–6 k</td></tr>
+<tr><td>Four views, four karts: draw calls</td><td>662</td><td>532</td><td>521</td><td>509</td></tr>
+<tr><td>Four views, four karts: triangles</td><td>810 k</td><td>851 k</td><td>769 k</td><td>703 k</td></tr>
+<tr><td>Frame time against today's, four views</td><td>1.00</td><td>0.87</td><td>0.92</td><td>0.90</td></tr></table></div>
+<p>* One more for the pen line round the kart. Measured at 1440 × 900 on an AMD Radeon 8060S, which is faster than an ordinary computer. The counts are from the same instant of the same race. The frame time is the median of 24 alternating pairs. All three come out level with today's drivers or slightly cheaper. Four views with six karts have not been measured, because the prototype races four.</p></section>
+</main><script>
+const caps={'1-close':'Up close','2-chase':'From the chase camera, on the bank','3-row':'In a row','4-behind':'From behind','5-quarters':'Four players on one screen'}
+for(const g of document.querySelectorAll('[data-look]')){const l=g.dataset.look;for(const [k,c] of Object.entries(caps))g.insertAdjacentHTML('beforeend',`<figure><a href="stills/${l}-${k}.jpg"><img loading="lazy" src="stills/${l}-${k}.jpg" alt="${c}"></a><figcaption>${c}</figcaption></figure>`)
+if(l!=='today')g.insertAdjacentHTML('beforeend',`<figure><a href="motion/${l}-strip.jpg"><img loading="lazy" src="motion/${l}-strip.jpg" alt="Film strip"></a><figcaption>The animation, frame by frame</figcaption></figure>`)}
+</script></html>

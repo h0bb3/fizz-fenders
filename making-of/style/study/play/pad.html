@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Fizz Fenders • Remote</title><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Lilita;src:url('Lilita.ttf')}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#141331;color:#fff4d8;font:4.7vmin Lilita;display:grid;grid-template-rows:16% 1fr;height:100vh;height:100dvh;padding:1.9vmin max(env(safe-area-inset-left),3vmin) max(env(safe-area-inset-bottom),4vmin) max(env(safe-area-inset-right),3vmin)}
+button{border:0;font:inherit;color:inherit;background:#39396b;border-radius:4vmin;box-shadow:0 1.4vmin #080823,inset 0 1vmin #ffffff29}
+button.live{filter:brightness(1.3);transform:translateY(.85vmin);box-shadow:0 .45vmin #080823,inset 0 0 0 1.1vmin white}
+header,section{display:flex;gap:2vmin;align-items:center}
+header{justify-content:space-between;font-size:4vmin}
+header b{font-weight:normal;font-size:5.2vmin;color:#ffcf22;transform:skew(-10deg)}
+header button{padding:1vmin 3vmin;border-radius:2.5vmin}
+#status{color:#55ffda;text-align:center;line-height:1.04}
+button:disabled{background:transparent;color:#fce277;box-shadow:none;padding-inline:0}
+#start:not(:disabled),#next{background:#ffc31f;color:#141331}
+#number{white-space:nowrap}
+main{display:grid;gap:3vmin;padding-top:3vmin;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1.36fr;
+ grid-template-areas:"throttle brake drink gas" "left right drift drift"}
+main button{font-size:6.5vmin}
+main small{display:block;font:4vmin Lilita;line-height:1.3}
+#auto{grid-area:throttle}
+#drink{grid-area:drink}
+#drink.pink{background:#ff235c}
+#drink.blue{background:#0082da}
+#drift{grid-area:drift;background:#ffbc13;color:#1b1740;position:relative;overflow:hidden;font-size:9vmin}
+#drift:before{content:'';position:absolute;inset:auto 0 0;height:var(--charge,0%);background:var(--fill);transition:height .095s linear}
+#drift span{position:relative}
+[data-bit="2"]{grid-area:brake}
+[data-bit="1"]{grid-area:gas;background:#16e8bd;color:#121736}
+[data-bit="4"],[data-bit="8"]{font:900 16vmin sans-serif}
+[data-bit="4"]{grid-area:left}
+[data-bit="8"]{grid-area:right}
+#seats{position:fixed;inset:0;background:#141331;display:flex;flex-direction:column;justify-content:center;gap:7vmin}
+#seats[hidden]{display:none}
+#seats strong{font:10vmin Lilita;letter-spacing:-.04em;color:#ffdb34;transform:skew(-12deg) rotate(-5deg)}
+#seats button{font-size:7vmin;color:#171437;width:20vmin;height:20vmin;background:#41ffda}
+#seats button:nth-child(2){background:#ffc718}
+#seats button:nth-child(3){background:#ff5370}
+#seats button:nth-child(4){background:#a491ff}
+aside{display:grid;grid-template-columns:repeat(2,1fr);gap:3vmin;padding-top:3vmin}
+aside button{font-size:7vmin}
+aside small{display:block;color:#ffde72;font-size:4vmin;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6vmin}
+#driver{background:#d72451}
+#kart{background:#007eb9}
+#goHome{background:#6354c4}
+#lobby button:disabled{background:#29254d;color:#dccef0}
+#lobby button:disabled small{color:#b8a7e4}
+#pause{color:#ffdc71}
+[hidden]{display:none!important}
+@media (max-aspect-ratio:17/10){header b{display:none}}
+@media (orientation:portrait){
+header{font-size:3.7vmin;gap:1vmin}
+header button{padding-inline:1.7vmin}
+aside{grid-template-columns:1fr}
+#lobby{grid-template-rows:repeat(4,1fr)}
+#pit{grid-template-rows:1fr 1fr}
+main{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1.1fr 1.1fr 1.4fr;
+ grid-template-areas:"throttle gas" "brake drink" "drift drift" "left right"}
+}
+</style>
+<body>
+<header><b>FIZZ FENDERS</b><button id="number">P1</button><span id="status">Joining…</span><button data-bit="256" id="rear" hidden>Rear</button><button data-bit="8192" id="pause" hidden>Pause</button><button data-bit="128" id="start" hidden>Race!</button></header>
+<aside id="lobby" hidden><button data-bit="512" id="driver"><small>Swap driver</small><span></span></button><button data-bit="64" id="kart"><small>Change kart</small><span></span></button><button data-bit="1024" id="track"><small>Track</small><span></span></button><button data-bit="2048" id="mode"><small>Mode</small><span></span></button></aside>
+<aside id="pit" hidden><button data-bit="4096" id="goHome">Garage</button><button data-bit="128" id="next">Resume</button></aside>
+<main id="drive"><button id="auto">Auto gas</button><button data-bit="32" id="drink">Drink</button><button data-bit="16" id="drift"><span id="pressure">Drift</span></button><button data-bit="1">Gas</button><button data-bit="4">←</button><button data-bit="8">→</button><button data-bit="2">Brake</button></main>
+<section id="seats"><strong>FIZZ FENDERS</strong><span id="prompt">Choose your player number</span><section><button>P1</button><button>P2</button><button>P3</button><button>P4</button></section><span>Turn sideways for two-thumb steering</span></section>
+<script>
+const $=id=>document.getElementById(id),device=Math.random().toString(36).slice(2),pressed=new Map()
+let seat=-1,busy=false,auto=false,queue=[]
+let charge=0,drink=0
+function gauges(row){
+ if(!row||seat<0)return
+ const [driver,model,item,level,phase,rank,count,zone,mode,heat,seats,cue]=row
+ const live=phase===1,host=seat===0,name=['Pip','Bram','Zing','Lulu'][driver]
+ $('number').textContent='P'+(seat+1)+' · '+name
+ $('lobby').hidden=phase!==0
+ $('drive').hidden=phase===0||host&&(phase===2||phase===3)
+ $('pit').hidden=!host||phase!==2&&phase!==3
+ const film=phase===3&&mode<2
+ $('rear').hidden=!live&&!film
+ $('rear').textContent=film?'Hold · Finish cam':'Rear'
+ $('pause').hidden=!host||!live
+ $('start').hidden=!host||phase!==0
+ $('next').textContent=phase===2?'Resume':mode===1?heat<2?'Next heat':'New cup':'Again!'
+ $('status').textContent=[seats===1?'Ready':seats+' racers',rank?['','1ST','2ND','3RD','4TH'][rank]:'Trial','Paused','Finish','Join next race'][phase]
+ if(phase===0){
+  $('driver').lastChild.textContent=name
+  $('kart').lastChild.textContent=['Pop Rocket','Chunk GT'][model]
+  $('track').lastChild.textContent=mode===1?'All three':['Splashcap Bay','Boilworks','Moonjuice Marina'][zone]
+  $('mode').lastChild.textContent=['Race','Fizz Cup','Cap Chase','Time Trial'][mode]
+  $('track').disabled=!host||mode===1
+  $('mode').disabled=!host
+ }
+ $('drink').classList.toggle('pink',live&&item===1)
+ $('drink').classList.toggle('blue',live&&item===2)
+ $('drink').innerHTML=live&&item?item===1?'Cap Quake<small>'+((cue===1||cue===2)&&count?'Counter!':count+' in range')+'</small>':'Straw Jets':'Drink'
+ $('drift').style.setProperty('--charge',level+'%')
+ $('drift').style.setProperty('--fill',level===100?'#ffeb52':level>=38?'#25f2c6':'#fff4d8')
+ $('pressure').textContent=cue?['','Hold drift','Pop now!','Guard up','← Link','Link →'][cue]:level===100?'POP NOW!':level>=38?'Release!':level?'Hold…':'Drift'
+ if(live&&navigator.vibrate&&navigator.userActivation?.hasBeenActive){
+  if(charge<100&&level===100)navigator.vibrate([22,30,30])
+  else if(charge<38&&level>=38||!drink&&item)navigator.vibrate(15)
+ }
+ charge=level;drink=item
+}
+function join(i){
+ seat=i;auto=true;$('seats').hidden=true;$('number').textContent='P'+(i+1)
+ $('status').textContent='Joining…';send()
+}
+function release(){
+ auto=false;pressed.clear();queue=[];send()
+}
+function leave(reason){
+ release();seat=-1;$('prompt').textContent=reason;$('seats').hidden=false
+}
+async function pump(){
+ if(busy||!queue.length)return
+ busy=true
+ const packet=queue.shift()
+ try{
+  const res=await fetch('pad'+location.search,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(packet),signal:AbortSignal.timeout(900)})
+  if(seat!==packet.seat)return
+  if(res.status===409)leave('Taken! Pick another player.')
+  else if(res.ok)gauges(await res.json())
+  else $('status').textContent=res.status===503?'Waiting for TV':'Check room'
+ }catch{$('status').textContent='Reconnecting…'}
+ finally{busy=false;pump()}
+}
+function send(keepalive=false){
+ $('auto').textContent=auto?'Auto ON':'Auto OFF'
+ const active=[...pressed.values()]
+ let bits=auto?1:0
+ for(const entry of active)bits|=+entry.el.dataset.bit|entry.extra
+ document.querySelectorAll('[data-bit]').forEach(el=>el.classList.toggle('live',active.some(a=>a.el===el)))
+ $('auto').classList.toggle('live',auto)
+ if(seat<0||keepalive&&(busy||queue.length))return
+ if(queue.length>5)queue.length=0
+ queue.push({seat,bits,device});pump()
+}
+for(const [i,el] of [...$('seats').querySelectorAll('button')].entries())el.onclick=()=>join(i)
+$('number').onclick=()=>leave('Choose your player number')
+$('auto').onclick=()=>{auto=!auto;send()}
+for(const el of document.querySelectorAll('[data-bit]')){
+ el.onpointerdown=e=>{
+  e.preventDefault();el.setPointerCapture(e.pointerId);pressed.set(e.pointerId,{el,extra:0});send()
+ }
+ el.onpointermove=e=>{
+  if(!pressed.has(e.pointerId))return
+  const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
+  if(!to||!to.matches('main [data-bit]')||to===pressed.get(e.pointerId).el)return
+  const from=+el.dataset.bit,next=+to.dataset.bit
+  // Only slide between a pair of arrows, or from gas into drift and back.
+  // Never spend a drink, brake, or start a round with a stray thumb.
+  if(!(from&12&&next&12)&&!(from===1&&next&17))return
+  pressed.set(e.pointerId,{el:to,extra:from===1?1:0});send()
+ }
+ el.onpointerup=el.onlostpointercapture=el.onpointercancel=e=>{if(pressed.delete(e.pointerId))send()}
+}
+addEventListener('blur',release)
+addEventListener('contextmenu',e=>e.preventDefault())
+document.onvisibilitychange=()=>{if(document.hidden)release()}
+setInterval(()=>{if(!document.hidden)send(true)},100)
+</script></body></html>

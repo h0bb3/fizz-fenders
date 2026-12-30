@@ -1,0 +1,142 @@
+// Cap Chase. Follow someone's *line* instead of trying to hit the kart.
+// The tail of gold foam records their actual path, including changes of lane.
+const chaseLength=45,capStart=57,capGrace=1.95
+let chase=false,holder=null,lock=0,stalled=0
+function chaseReset(){
+ holder=null;lock=stalled=0
+ for(const p of cars)Object.assign(p,{kept:0,takes:0,follow:0})
+}
+function capGap(p){return holder?mod(holder.s-p.s+lengthM/2,lengthM)-lengthM/2:0}
+function takeCap(p){
+ const last=holder
+ if(!p||last===p||p.spin||p.v<9)return
+ holder=p;lock=capGrace;stalled=0;p.takes++
+ for(let o of cars)o.follow=0
+ for(let w of wakes)if(w.gold){w.gold=false;w.life=min(.24,w.life)}
+ burst(p,gold,28)
+ if(p.human){
+  alertHUD(p,last?'STOLEN!':'YOUR CAP!',.79)
+  sound(470,.32,'triangle',1660);noise(.16,.11,3850)
+ }
+ if(last?.human){
+  alertHUD(last,roster[p.id].name.toUpperCase()+' TOOK IT!',.82)
+  sound(590,.3,'triangle',170)
+ }
+}
+function tag(p,o,quake=false){
+ if(holder&&o===holder&&(quake||lock<=0))takeCap(p)
+}
+function chaseStep(dt){
+ const first=cars.reduce((a,b)=>a.s>b.s?a:b)
+ if(!holder){
+  if(first.s>=capStart)takeCap(first)
+ }else{
+  if(holder.v>10){holder.kept+=dt;stalled=0}
+  else if((stalled+=dt)>.8){
+   // A parked kart cannot squirrel the cap away from the pack.
+   const moving=cars.filter(p=>p.v>12&&!p.spin)
+   moving.sort((a,b)=>abs(capGap(a))-abs(capGap(b)))
+   takeCap(moving[0])
+  }
+  if(!lock&&first.s-holder.s>=50)takeCap(first)
+  lock=max(0,lock-dt)
+  if(!lock){
+   let claim=null
+   for(const p of cars){
+    if(p===holder||p.spin||p.v<12){p.follow=0;continue}
+    const inFoam=wakes.some(w=>w.gold&&abs(p.s-w.s)<2.5&&abs(p.x-w.x)<2.41)
+    const duration=p.human?.21:.39
+    p.follow=clamp(p.follow+dt*(inFoam?1:-1.6)/duration)
+    if(p.follow>=1&&(!claim||abs(capGap(p))<abs(capGap(claim))))claim=p
+   }
+   if(claim)takeCap(claim)
+  }
+ }
+ if(time+1e-8<chaseLength)return
+ const winner=sortedCars()[0],results=standings()
+ hero=winner.i;winner.s=winner.x=0;shake=pool.length=wakes.length=0
+ for(const p of cars)p.turn=p.air=p.drift=p.slide=p.jet=p.pulse=p.boost=p.spin=p.surf=p.land=p.hop=p.kick=p.braking=p.pressure=0
+ sound(winner.human?590:280,.6,'triangle',1250)
+ endRound(winner.human,{title:roster[winner.id].name.toUpperCase()+' WINS!',detail:''})
+ $('over-detail').innerHTML=results
+}
+// Rivals pace the carrier. When out in front they try to block a pass,
+// when trailing they turn into the line the cap took a moment ago.
+function chaseLine(p,x){
+ if(!holder)return x
+ const gap=capGap(p)
+ if(holder===p)return clamp(x+2*sin(p.s*.053),-6.1,6.1)
+ if(gap>2&&gap<92){
+  const column=wakes.find(w=>w.gold&&w.s>p.s+5&&w.s<p.s+22)
+  if(column)return column.x
+ }
+ if(abs(gap)<18)return holder.x
+ return x
+}
+function chaseSpeed(p,top){
+ if(!holder)return top
+ if(holder===p)return top*.935
+ const gap=capGap(p)
+ if(p.human)return top+clamp((gap-30)*.22,0,20)
+ if(gap<-7)return min(top,max(42,top+gap*.095))
+ return clamp(max(top,holder.v+gap*.15),38,71)
+}
+
+function chaseMenu(){
+ $('chase').innerHTML='<kbd>G</kbd> '+(chase?'Back to race':'Cap Chase')
+ $('chase').onclick=()=>screenInput('KeyG')
+ $('chaseInfo').hidden=!chase
+ $('chaseTips').hidden=!chase
+ if(chase){
+  $('go').innerHTML='<kbd>ENTER</kbd> PLAY <em>❯❯</em>'
+ }
+}
+function chaseHUD(p,$){
+ const t=$('ticker')
+ t.hidden=!chase
+ if(!chase)return
+ const gap=capGap(p),mine=holder===p
+ const front=Math.max(...cars.map(o=>o.s))
+ $('lap').textContent=p.kept.toFixed(1)+' s HELD'
+ $('score').textContent=views>1?'P'+(p.i+1)+' · '+roster[p.id].name:p.takes+(p.takes===1?' GRAB':' GRABS')
+ t.children[0].textContent=Math.ceil(chaseLength-time)+'s'
+ t.children[1].textContent=!holder?'RACE FOR THE CAP':mine?(lock?'YOUR CAP':front>p.s+28?'CATCH UP!':'DEFEND!'):
+   gap<-7&&p.s===front?(gap<=-50?'HOLD THE LEAD':'SPRINT '+Math.ceil(50+gap)+' m'):
+   roster[holder.id].name.toUpperCase()+' · '+Math.round(abs(gap))+' m '+(gap>=0?'AHEAD':'BACK')
+ t.className=mine?'mine':''
+ t.children[2].style.width=(lock?lock/capGrace:p.follow)*100+'%'
+
+}
+
+let crown
+function buildCrown(){
+ crown=group(scene)
+ const cap=group(crown)
+ // A brass crimped skirt around a cherry-red seal.
+ cyl(cap,shiny(0xff9710),0,0,0,.81,.3,.93,32)
+ for(let i=0;i<20;i++){
+  const a=i/20*TAU
+  box(cap,shiny(gold),.871*sin(a),-.061,.871*cos(a),.184,.36,.19).rotation.y=a
+ }
+ cyl(cap,light(0xffdf21),0,.154,0,.86,.12,.87,40)
+ cyl(cap,light(punch),0,.23,0,.658,.05,.658,40)
+ ring(cap,light(vanilla),0,.265,0,.68,.054,32).rotation.x=PI/2
+ orb(cap,light(vanilla),0,.28,.09,.295,.06,.27)
+ cyl(cap,light(vanilla),0,.29,-.13,.02,.46,.294,16).rotation.x=-PI/2
+ cap.rotation.x=1.22
+ bake(crown)
+ crown.visible=false
+}
+function showCap(p,racing,back){
+ crown.visible=false
+ if(!chase||!racing)return
+ const s=holder?holder.s:capStart,delta=mod(s-p.s+lengthM/2,lengthM)-lengthM/2
+ if(holder!==p&&((back?-1:1)*delta<-3||abs(delta)>174))return
+ const height=holder?4.13+4.65*sin(holder.air/1.12*PI):3.1
+ const a=track(s,holder?holder.x:0,height+sin(clock*6)*.17)
+ crown.position.copy(a.p);crown.quaternion.copy(a.q)
+ crown.rotateY((back?PI:0)+sin(clock*4)*.43)
+ crown.rotateZ(.24*sin(clock*4.4))
+ crown.scale.setScalar(!holder?1.9:holder===p?.63:1.04+clamp(abs(delta)*.021,0,1.8))
+ crown.visible=true
+}

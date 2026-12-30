@@ -1,0 +1,75 @@
+// The Cup uses three one-lap sprints. Build the later courses on first
+// entry. Returning to the garage or replaying never creates another copy.
+let cup=false,heat=0,selected=0
+const totals=[0,0,0,0],prizes=[7,4,2,1],worlds=[]
+function switchCircuit(i){
+ if(zone===i)return
+ worlds[zone]={frames,lengthM,diveIn,diveOut,jumpS,world,sky,sea,bubbles,fishShoals,reefWorld,eruption,tabs,landmarks,roadMap}
+ world.removeFromParent()
+ zone=i
+ if(worlds[i]){
+  ;({frames,lengthM,diveIn,diveOut,jumpS,world,sky,sea,bubbles,fishShoals,reefWorld,eruption,tabs,landmarks,roadMap}=worlds[i])
+  scene.add(world)
+ }else{
+  ;({frames,lengthM,diveIn,diveOut,jumpS}=plotCircuit(circuits[i]))
+  tabs=[];landmarks=[];roadMap=bubbles=null;fishShoals=[]
+  buildBay()
+  tabS=jumpS+35;buildTab()
+ }
+ tabS=jumpS+35
+ const stations=circuits[i].drinks
+ for(let j=0,k=0;j<drinkRacks.length;j++)for(const x of drinkRacks[j][1]){
+  const d=drinks[k++];d.s=stations[j]
+  const pose=track(d.s,x)
+  d.base.position.copy(pose.p);d.base.quaternion.copy(pose.q)
+ }
+ // Only the scenery belongs in the chrome, even on a rematch.
+ const hide=scene.children.filter(g=>g!==world&&!g.isLight&&g.visible)
+ for(const o of hide)o.visible=false
+ captureBay()
+ for(const o of hide)o.visible=true
+}
+function cupReset(){
+ if(!cup||state==='title'){heat=0;totals.fill(0)}
+ else if(state==='won'||state==='over'){
+  heat=(heat+1)%3
+  if(!heat)totals.fill(0)
+ }
+ switchCircuit(cup?heat:selected)
+ laps=cup?1:2;finishLine=laps*lengthM
+}
+function cupMenu(){
+ $('prix').onclick=()=>screenInput('KeyP')
+ $('prix').innerHTML='<kbd>P</kbd> '+(cup?'Back to race':'Grand Prix')
+ $('cupInfo').hidden=!cup
+ $('course').onclick=cup?null:()=>screenInput('Tab')
+ $('course').classList.toggle('selectable',!cup)
+ if(!cup){
+  const suffix=trial?bottle?'TT '+formatScore(bottle.time):'TRIAL':chase?'CHASE':'2 LAPS'
+  $('course').innerHTML='<b></b> <kbd>TAB</kbd> '+circuits[zone].name.toUpperCase()+' <i>/</i> '+suffix+' <b></b>'
+ }
+ if(cup){
+  $('course').innerHTML='<b></b> FIZZ CUP &nbsp; / &nbsp; 3 SPRINTS <b></b>'
+  $('go').innerHTML='<kbd>ENTER</kbd> RACE <em>❯❯</em>'
+ }
+ const next=cup&&heat<2?'Next heat':cup?'New cup':'Race again'
+ $('rematch').innerHTML='<kbd>ENTER</kbd> '+next+
+  (trial||chase?'':' &nbsp; Hold <kbd>C</kbd> Finish cam')+' &nbsp; <kbd>Q</kbd> Garage'
+}
+function awardCup(){
+ const order=sortedCars(),final=heat===2
+ for(let i=0;i<4;i++)totals[order[i].i]+=prizes[i]
+ // A tie goes to the kart that placed higher in the latest sprint.
+ const table=order.slice().sort((a,b)=>totals[b.i]-totals[a.i])
+ const winner=final?table[0]:order[0]
+ hero=winner.i;winner.x=0;winner.s=lengthM
+ const rows=table.map((p,i)=>{
+  const label=p.human?'<small>P'+(p.i+1)+'</small>':''
+  const pos=order.indexOf(p)
+  return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+roster[p.id].name+'</span>'+label+
+   '<em>'+['1st','2nd','3rd','4th'][pos]+' &nbsp; +'+prizes[pos]+'</em><span>'+totals[p.i]+(totals[p.i]===1?' pt':' pts')+'</span></div>'
+ }).join('')
+ endRound(winner.human,{title:final?roster[winner.id].name.toUpperCase()+' WINS!':'FIZZ CUP',detail:''})
+ $('over-detail').innerHTML='<div class="roundLabel">HEAT '+(heat+1)+' · '+circuits[heat].name.toUpperCase()+' · 1ST '+formatScore(order[0].finish)+'</div><div class="order">'+rows+'</div>'
+ $('over-best').textContent=final?'Cup champion · '+totals[winner.i]+' points':'Up next · '+circuits[heat+1].name
+}
