@@ -12,8 +12,13 @@ for n in ${VIEWS:-1 4}; do
   4) base=ArrowUp+KeyW+KeyI+Numpad8 ;;
   *) echo "Choose one to four views" >&2; exit 2 ;;
  esac
+ # Circuit IDs are permanent. Tab skips arenas in Race, so use the
+ # catalog ID directly and enter Cap Chase for a battle-only course.
  course=()
- for ((i=0;i<${ZONE:-0};i++)); do course+=(Tab:.15 :.1); done
+ if [[ ${ZONE:-0} != 0 ]];then
+  [[ $ZONE =~ ^[1-9][0-9]*$ ]] || exit 2
+  course+=("=if(circuits[$ZONE].arena)selectMode(2);selected=$ZONE;reset();true" :.3)
+ fi
  nice -n 19 node tools/drive.mjs "Digit$n:.15" "${course[@]}" \
  "assert=seats===$n&&zone===${ZONE:-0}" \
  '=const profile=[],main=frame
