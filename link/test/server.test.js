@@ -6,6 +6,10 @@ import {WebSocket} from 'ws'
 import {createServer} from '../server/server.js'
 import {pack,unpack} from '../../pad/transport.js'
 
+// Each case starts a different server on this port. Avoid reusing a
+// previous case's pooled connection while that server is closing.
+const localGet = path=>fetch('http://127.0.0.1:8644'+path,{headers:{Connection:'close'}})
+
 async function roomServer(t,options={}) {
   const origin = 'https://h0bb3.github.io'
   const server = createServer({origins:[origin],...options})
@@ -30,7 +34,7 @@ async function roomServer(t,options={}) {
 }
 test('health, static boundaries and origin check',async t=>{
   await roomServer(t)
-  const get = path=>fetch('http://127.0.0.1:8644'+path)
+  const get = localGet
   assert.equal(await (await get('/health')).text(),'ok\n')
   assert.equal((await get('/link/demo/')).status,200)
   for (const path of ['/pad/', '/pad/vendor/qrcode.js', '/pad/padlink-host.js'])
@@ -43,7 +47,7 @@ test('health, static boundaries and origin check',async t=>{
 })
 test('local deployment probe works without proxy headers',async t=>{
   await roomServer(t,{cloudflare:true,lan:false,serveStatic:false})
-  const response=await fetch('http://127.0.0.1:8644/health')
+  const response=await localGet('/health')
   assert.equal(await response.text(),'ok\n')
 })
 test('production listener accepts its assigned hostname only',async t=>{
@@ -295,7 +299,7 @@ test('rejected upgrade releases on flush, error or timeout and leaves HTTP healt
     server.emit('upgrade',{url:'/ws',headers:{},socket},socket,Buffer.alloc(0))
     await closed
     assert.ok(socket.destroyed)
-    const response = await fetch('http://127.0.0.1:8644/health')
+    const response = await localGet('/health')
     assert.equal(await response.text(),'ok\n')
   }
 })
@@ -316,7 +320,7 @@ test('all signal payload types enforce the nesting boundary', {timeout:5000}, as
     sender.post({type,data,id})
     assert.equal(await sender.closed,4000)
     if (sender === pad) assert.deepEqual(await host.next(),{type:'leave',id})
-    const response = await fetch('http://127.0.0.1:8644/health')
+    const response = await localGet('/health')
     assert.equal(await response.text(),'ok\n')
   }
 })
