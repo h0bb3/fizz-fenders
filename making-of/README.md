@@ -370,6 +370,7 @@ Who does what, from 17:40 on 30 December:
 | 23:25 | The GPT reader reads Garage by keyboard ([its report](review/garage-keys.md)) within a quarter of an hour of its going out and finds that it broke the mouse: with Garage chosen by an arrow, a click on "Race again" or "Next heat" opens the Garage, and after a cup's third heat that wiped all six scores. Enter and an arrow inside one frame also press a button nobody has seen light up. The reviewer who built it mends both. |
 | 23:50 | The mend is out, half an hour after the fault was found: a click on "Race again" always races and a cup keeps its points; Enter and an arrow inside one frame only choose; the word ENTER stands on the button it presses. The reader's own proposal for the click, tried as written, made a double click start and count the race twice, so the builder did it another way and says so. The reader reads it again. |
 | 23:55 | The GPT reader accepts the mend: its three are closed, a cup's next heat keeps all its points, two clicks count one start. Left, and no worse than before: two presses of R a tenth of a second apart still count two starts, and the words "ENTER Garage" stand for a moment after R has been pressed. |
+| 00:25 | 1 January. The Marina's second fix is out. The track builder, redoing the reader's count, finds that its own figures of the evening were wrong: it had counted four seconds into a race, where the same camera shows in full a rival that a chain hides in a race just begun, and it does not know why. Two anchor chains hid rivals, not one, and are gone; a test of every triangle against every pile finds two lamps, two of the course's own divers and a pier standing in piles, all moved. The claim is now written with its limit: nothing 40 to 115 m ahead or behind shows less than nine tenths of what it does without the harbour, and beyond that the left row of piles still hides a far rival. The artist tries the reader's one-line change for the twins' elbow over fifty races instead of one and finds it no better, so it is dropped. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -554,6 +555,10 @@ Moonjuice Marina's dive, before and after:
 A mooring pile in that dive hid a can and a rival from the outside lane, and was moved:
 
 ![The Marina's piles, before and after](media/build/marina-piles.jpg)
+
+Two anchor chains fewer along the deep straight, for the same reason:
+
+![The Marina's chains, before and after](media/build/marina-chains.jpg)
 
 The inside of Highpour Falls's last bend, where a blind critic saw a kart under the water:
 
