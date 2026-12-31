@@ -170,9 +170,10 @@ function marina(frame){
     bar(g,vanilla,V(end.x,sea+1,end.z),V(to.x,1.9,to.z),.09,.09,4)
    }
   }
-  // Two jetties stand on piles along the outside of the bends, with boats moored on their far side.
+  // Two jetties stand on piles along the outside of the bends, with boats moored on their far side. The first pile
+  // of the first one stood in the look back from the way into the dive, so that jetty begins further out.
   for(const [from,d] of [[222,-1],[374,1]]){
-   const jetty=group(world),piles=Array.from({length:9},(_,i)=>beside(from+i*9,d*18))
+   const jetty=group(world),piles=Array.from({length:9},(_,i)=>beside(from+i*9,d*(i||d>0?18:24)))
    for(const [i,p] of piles.entries()){
     pile(jetty,p,i)
     if(i){
@@ -184,13 +185,17 @@ function marina(frame){
    for(const [i,s] of [from+12,from+38,from+64].entries()){const n=i+(d>0?5:1);moor(jetty,hull(jetty,n,s,d*(20.4+size(n)[1])),piles)}
    bake(jetty)
   }
-  // Two rows of piles line the deep straight, with a boat tied up outside every other gap.
-  const rows=group(world)
+  // Two rows of piles line the deep straight, with a boat tied up outside every other gap. A driver looks across
+  // the inside of a bend at whoever is ahead, and a pile at 17.5 m stood in that line: the first two on the right
+  // hid a can and a rival at 330 m from the way into the dive. So each row opens out towards the bend it would
+  // stand inside of, the right one at its beginning and the left one at its end.
+  const rows=group(world),out=i=>[17.5,17.5,17.5,20,24,30][i]
   for(let i=0;i<6;i++)for(const d of [-1,1]){
-   pile(rows,beside(303+i*12,d*17.5),i+(d>0))
+   const at=j=>beside(303+j*12,d*out(d>0?5-j:j))
+   pile(rows,at(i),i+(d>0))
    if(i%2===(d>0?1:0)&&i<5){
-    const n=i+10+(d>0)
-    moor(rows,hull(rows,n,309+i*12,d*(19.8+size(n)[1])),[beside(303+i*12,d*17.5),beside(315+i*12,d*17.5)])
+    const n=i+10+(d>0),far=max(out(d>0?5-i:i),out(d>0?4-i:i+1))
+    moor(rows,hull(rows,n,309+i*12,d*(far+2.3+size(n)[1])),[at(i),at(i+1)])
    }
   }
   // Three boats ride at anchor over the road, a chain from the stern to the left and one from the bow to the right:

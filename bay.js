@@ -27,8 +27,8 @@ function plotCircuit(spec){
  }
  const roll=rawFrames.map((_,i)=>smoothed(i,'angle',46)*1.066*(spec.bank||1))
  // A road that is not diving keeps its lower edge out of the water. Where the bank would put it under, the roll is
- // held back and eased in over 15 m to either side. The first 16 m beside a dive are left alone: there the road
- // comes up through the surface.
+ // held back. The first 16 m beside a dive are excluded when that limit is computed: there the road comes up
+ // through the surface. The limit is then eased in over 15 m to either side, which does reach into those 16 m.
  const metre=sampleCount/lengthM,near=Math.round(16*metre),ease=Math.round(15*metre)
  const dives=rawFrames.map(t=>t.p.y<seaLevel)
  let dry=rawFrames.map(({p},i)=>{
