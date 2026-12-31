@@ -265,3 +265,82 @@ Four line-ups, 60 races each, on the five race courses in all three classes:
 - Pass: line, review, cues, extensions, drinks, duel, fenders, seams, visits, check, reel, cadence, profile (four views), host, and the phone tests race, recovery and fx.
 - **sound:** failed once at the end of my series, at the `warn6` check, which allows 50 ms after a pause. All eight parts passed when run again. This is the fragility described under ccec4bf; the commit does not touch the sound.
 - **phone grip:** my first run hit my own 200 s limit (it needs 345 s). The second timed out at line 1187 while I ran the sound suite beside it. After that it passed on both the parent and this commit, run side by side. The commit does not touch the phone layer. This test is also sensitive to load.
+
+# Fifth commit: 750184b against 3a59f66 (pink bubbles as the default)
+
+31 December 2026, same reader and same rules. The machine was shared: simulations in node, then one browser at a time at low priority and in short runs. I ran only the `seams` and `fenders` suites, no sound and no real-time profile.
+
+**Result: correct. No saved record is lost or mixed, Easy Pop is unchanged, and the finish allowances still hold. Six minor points (N1-N6), none of which needs the default taken back.**
+
+## Findings
+
+### N1 (minor): a returning player's times and ghosts disappear without a word
+- **See it:** saved stock wins and ghosts on Full Fizz and Geyser, then open the game as usual: no best time and no ghost, and Time Trial offers the first-time target again. Easy Pop still shows its own. Everything is still stored and comes back with `#seams=0`.
+- **Why it matters:** only the README says so. In the game it looks as if the records were deleted.
+- **Suggestion:** one line in the garage when a stock record exists and the new book is empty, for example "New handling, new records".
+
+### N2 (minor): two marks lie in the yellow run-up to the ramp
+- **Where:** `seams.js`: Moonjuice Marina 551 m (the run-up starts at 523 m) and Twist-Off 342 m (it starts at 341 m). The ramps themselves are clear.
+- **See it:** pink paint under the yellow lines and arrows. On Marina the player sees "DRIFT ON BUBBLES" while the yellow lane shows where to take off.
+- **Suggestion:** move or drop them, or accept them on purpose; a matter of taste. The placement check in `tools/seams.sh` covers strips, gaps, the midnight numerals and the side of the bend, but not the run-up, the drink racks or the start.
+
+### N3 (minor): the hint never gives up on a player who misses the paint
+- **Where:** `seamHint()`: it stops after two touches or two bonuses, not after a number of showings.
+- **See it:** a player who only holds gas gets "DRIFT ON BUBBLES" 16 times in two laps of Highpour Falls (9 s in all) and 12 times on Midnight Pop.
+- **Suggestion:** stop after about six showings.
+
+### N4 (minor): the tip uses words that are explained after it
+- "Drift over them on the inside for faster charge or a longer pop at gold" comes before "Shake it", which explains drift, pop and gold. A new player reads it in the wrong order.
+- **Suggestion:** move Pink bubbles below Shake it. "CLOSE!" and "APEX!" are not explained anywhere; "CLOSE! Touch the bubbles" would explain itself.
+- "CLOSE!" also takes the place of "RELEASE" at gold for up to 0.4 s. `fenders.sh` shows that on the very first bend. In my 20 runs it hid the release cue for 0.5 s in all, in one run.
+
+### N5 (minor): an unknown value gives the old handling
+- `#seams=3` and `#seams=` select 0, with the stock records. For a default of 2, a mistyped value should give 2.
+
+### N6 (minor, rare): the paint is reflected in the karts after the graphics restart
+- `main.js`, `webglcontextrestored`, calls `captureScenery()` with the paint on the road. I lost and restored the context: the paint was in that capture. In course and class switches it is not, as intended.
+- **Suggestion:** detach it in `captureScenery()` instead of in `cupReset()`.
+
+## Records and ghosts
+Saved values were put in by hand, then read back on each page (win / ghost, seconds):
+
+| Saved | Page | Easy Pop | Full Fizz | Geyser |
+|---|---|---|---|---|
+| Stock only | default | 90 / 24 | none | none |
+| Stock only | `#seams=0` | 90 / 24 | 70 / 20 | 60 / 17 |
+| `seams2` only | default | none | 72 / 21 | 64 / 18 |
+| `seams2` only | `#seams=0` | none | none | none |
+| Both | default and `#seams=2` | 90 / 24 | 72 / 21 | 64 / 18 |
+| Both | `#seams=0` | 90 / 24 | 70 / 20 | 60 / 17 |
+| Both | `#seams=1` | 90 / 24 | 71 / 20.5 | none |
+
+- Loading, and changing class on, any of these pages changed no saved value. Two-lap wins and `-v3` race wins are left alone and never shown.
+- As a stock player on the default page I drove a full Time Trial and won a race (the race staged near the line). Only `clean-lap-seams2-v3` and `best-seams2-v4` were written; every older key kept its value.
+- A ghost cannot be played back under another rule: the rule is part of the key and is fixed for the page. The separate books matter: with the same inputs the default is up to 1.95 s a lap faster, and up to 0.99 s slower.
+
+## Handling over the new distances
+Default against `#seams=0`, same seeds, 30 solo races per cell (all five race courses, all karts):
+
+| Driver | Full Fizz: wins | Full Fizz: mean time | Geyser: wins | Geyser: mean time |
+|---|---|---|---|---|
+| Apex | 100 to 100 % | 74.0 to 71.5 s | 100 to 100 % | 63.2 to 61.4 s |
+| Drifting beginner | **37 to 60 %** | 86.2 to 84.4 s | 7 to 7 % | 72.9 to 72.1 s |
+| Always drifting ("flow") | 17 to 27 % | 86.2 to 85.6 s | 0 to 3 % | 72.8 to 72.4 s |
+| Gas only | 0, always sixth | 125.5 to 122.9 s | 0, always sixth | 109.1 to 107.8 s |
+
+- **Easy Pop:** the same with both settings in every figure, solo, four seats and Time Trial.
+- **Running away:** the apex driver's largest lead, median, grows from 116 to 142 m on Full Fizz and from 86 to 106 m on Geyser. That takes back most of what the 55 m recovery limit gained. No CPU was timed out in any solo race.
+- **Allowances:** in 240 four-seat races per setting, only the gas-only driver is timed out, as before. The tightest are those who only steer: 31.9 of 35 s on Full Fizz and 27.5 of 30 s on Geyser.
+- **For the owner:** Full Fizz gets clearly easier for a beginner who drifts. That may be welcome; it is the largest change in the numbers.
+
+## The paint and the other modes
+- All 29 marks are clear of the start, ramps, drink racks, gaps, full-width strips and midnight numerals, and on the inside of a bend. The run-ups are N2.
+- Visible and readable under water, at night and in four views. The player's own driver can cover part of a mark at the last moment.
+- **Cost confirmed:** eight draws and 1,344 triangles in four views. I did not measure frame times.
+- Race, Cup, Cap Chase and Time Trial: the right paint after class change, course change, start and restart, none on Easy Pop, never two sets. All five Cup heats and the new cup after them show the marks of their own course only.
+- **Cap Chase:** 108 simulated rounds per driver and setting on three courses. The gas-only driver still almost never wins (1 %), the drifting beginner goes from 29 to 32 %, and the apex driver holds the cap for 21.5 s instead of 18.2.
+- **Pit Tips** fit in all four modes at 1920x1080, 1280x720, 1366x650, 1024x768 and 1280x600. The bubble tip is hidden on Easy Pop and with `#seams=0`.
+- No page errors in any run.
+
+## Tests
+`seams` and `fenders` pass here. Each of these faults makes `seams.sh` fail: the default silently back to stock, the default set to 1, Easy Pop given the bubbles and the lift, the default writing to the stock record keys, and the paint not taken off before a class change. `live.sh` also asserts the default on the published page (read, not run).
