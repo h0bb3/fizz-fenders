@@ -57,3 +57,83 @@ Read by «Granskare fizz-mobiler» (Claude), 31 December 2026, for the producer.
 ## Not checked
 - Real speakers, a real gamepad, Safari, the live server, and a real phone.
 - e420cef (the drivers' arms), which is not part of this commit.
+
+# Second commit: 2266cd5 against 39df8c5 (three to five laps)
+
+31 December 2026, same reader and same rules. Ports 8680-8689, muted, no game code changed, nothing pushed. The driving figures come from the game's own scripts run by scripted drivers, not by people: **apex** (`line`: aims for the inside, full pops), **loose** (`novice`: steers, drifts and fires on a rhythm), **flow** (holds the drift through every bend), **steer only** (`nudge`: gas and short taps, no drift) and **gas only**.
+
+**Result: laps, drinks, tabs, cues, phones and records are right. One major finding: the ten-second cutoff did not grow with the race, so slower players at the same screen are now often timed out.**
+
+## Findings
+
+### L1 (major): slower local players get DNF
+- **Where:** `race.js:465`, `finishTimer=10` from the first local finish. The line is unchanged, but the race is now 1.5 to 2.5 times as long (3 to 5 times in the Cup), and so are the gaps between people.
+- **Seen in the real game:** two seats, Splashcap Bay, Full Fizz, P1 apex and P2 loose. P1 finishes in 69.7 s with P2 605 m behind. Ten seconds later the race is cut with P2 27 m from the line: "DNF". On the parent the same two finish 4.1 s apart in Race and 3.1 s apart in the Cup.
+- **How often:** 60 four-seat races per line-up (five courses, three classes, four seeds):
+
+| Line-up | Seat | DNF, parent 2 laps | DNF now | Seconds behind the first player if allowed to finish: median / max |
+|---|---|---|---|---|
+| apex, flow, loose, gas only | flow | 0 | 49 | 12.5 / 18.7 |
+| | loose | 0 | 37 | 10.8 / 19.7 |
+| apex, loose, apex, loose | loose (P2 / P4) | 0 / 0 | 33 / 36 | 12.0 / 19.9 and 11.3 / 19.1 |
+| loose, steer only, loose, steer only | steer only (P2 / P4) | 42 / 55 | 60 / 60 | 23.2 / 36.4 and 27.4 / 38.7 |
+| four similar drivers | any | 0 | 10 seats in 9 races | about 7 / 12 |
+
+- With one lap (the parent's Cup) only the gas-only driver was ever timed out.
+- **Should:** everyone who drives the course gets to finish. **Suggestion:** let the allowance follow the distance. 20 s covers every loose and flow driver above. About 30 s covers most who only steer. The race ends as soon as the last local player is home, so equal players wait no longer than now. Show the seconds left to those still driving. `tools/line.sh` and `AGENTS.md` state the ten seconds and must follow.
+
+### L2 (minor, a matter of taste): a good driver races alone
+- **Where:** `race.js:307-311`. The new recovery starts 100 m behind the first local seat.
+- **Seen, solo, apex driver:** share of the race with no kart within 80 m, parent two laps against now: Easy Pop 58 -> 79 %, Full Fizz 24 -> 57 %, Geyser 7 -> 26 %. The largest lead averages 197, 156 and 115 m.
+- **Suggestion:** if the pack should stay in sight, start the recovery at 50 to 60 m. Try it by hand first: too much of it punishes good driving.
+
+### L3 (minor): no test guards the new recovery
+- With the recovery set to zero, cues, drinks, extensions and line all pass. The other suites were not run with that fault. It matters: without it 42 of 45 apex races on Easy Pop end with timed-out CPUs, in 7 of them the whole field.
+- **Suggestion:** one assertion on `tools/pace.mjs`: apex driver, Easy Pop, no DNF.
+
+## What was asked
+
+**Laps and time.** The rule is applied to the measured centre line. Mean race time in seconds, solo, loose driver (apex to gas only in brackets):
+
+| Course | Metres | Laps | Easy Pop | Full Fizz | Geyser |
+|---|---|---|---|---|---|
+| Splashcap Bay | 1,108 | 4 | 97 (83-149) | 81 (69-122) | 68 (60-107) |
+| Boilworks | 1,156 | 4 | 100 (88-151) | 86 (73-125) | 72 (63-111) |
+| Moonjuice Marina | 1,048 | 5 | 118 (99-171) | 96 (83-143) | 82 (71-124) |
+| Highpour Falls | 1,239 | 3 | 83 (74-118) | 67 (61-99) | 57 (52-85) |
+| Midnight Pop | 1,032 | 5 | 121 (101-163) | 100 (83-137) | 85 (71-119) |
+| **Cup, driving only** | | 21 | **8:39** (7:25-12:32) | **7:12** (6:10-10:27) | **6:06** (5:16-9:05) |
+
+The Cup was about 2:10, 1:49 and 1:33 for the loose driver, so it is now four times as long, before cards, films and results. Worth telling the owner.
+
+**Cap Chase** is unaffected. `laps=2` is only a number there; every reader of it is behind a "not Chase" check. The Chase runs of `pace.mjs`, including the late-start one, are identical to the parent's to the last digit.
+
+**Drinks.** Can on the road = drink in the hand, every time: five full races in the browser, two with one seat and three with four, 294 pickups on every lap, with a rewind forced straight after each new lap. No mismatch. A rewound kart keeps its lap, gets no second cue, and cannot collect a rack twice. CPUs take from the same table through the same function. No cans are drawn beyond the finish. The gold tab was hit on every lap by every seat.
+
+**Last lap.** `lastLap` comes once, on the real last lap, after three, four or five laps, and not again after a rewind. The music follows it, in the Cup too.
+
+**Text.** Title card, garage, tips and HUD give the right numbers. "HEAT 5/5 · LAP 5 / 5" fits with one to four views at three window sizes.
+
+**Phones.** The lap goes into the existing `place` text, so an older pad page shows it without knowing about it. The event in a race is about 250 bytes; the limit is 2,048. "1ST · Lap 5/5" fits the pad header at seven screen sizes, the smallest 568x320.
+
+**The finish.** `finishField` still runs the CPUs through the ordinary steps, so none can be placed better than it drove. The recovery adds speed only beyond 100 m behind the first local seat, and the highest CPU speed did not rise (66, 78 and 90 m/s before and after). In 540 solo races every CPU finished. A DNF is shown as DNF. The replay buffer and finish film record only the last stretch, so race length does not matter.
+
+**The pack and the classes, solo.**
+- Gas only: last in all 135 races, 33, 36 and 39 s behind on average.
+- Easy Pop, loose driver: wins 96 % (89 % on the parent's two laps). Steer only: 5.5th, 8 s behind (4.7th and 3 s).
+- Full Fizz, loose driver: 2.8th on average, a kart within 30 m for 90 % of the race. Steer only is now 23 s behind (10 s).
+- Geyser, loose driver: 5.0th, 3 s behind (5.3rd, 2 s).
+
+**Records.** Race wins use `-v4`. Trial ghosts keep `-v3`, and so do the `#seams` ghosts under their own names. A saved `best-v3` stays in storage and is not read as a new best.
+
+## The 15 test files
+I found no weaker assertion and none that cannot fail. Most changes are longer drives plus a lap count.
+- **Proof by fault:** I put eleven faults into copies of the game. Ten were caught: tab side, last-lap cue on lap two, cans drawn by the old lap, cans beyond the finish, no rotation, wins under the old key, wrong lap rule, replay started a lap early, no lap on the phone, and the last-lap tune from lap two. The eleventh is L3.
+- `sound.sh`: the old check that the Cup's band turned at 60 % of its single lap is gone with that rule, and a check that lap two does *not* turn it is new.
+- `live.sh` now asserts that the first race on the public site is finished with `player.lap===laps` and `laps===4`. That is stricter, and it fails until this commit is deployed. I read it only; it drives the public site.
+- `line.sh` now fixes the ten-second DNF of a late seat as intended behaviour: see L1.
+- All passed at 2266cd5: the 14 suites and the phone tests host, race, recovery, fx and grip.
+
+## Not checked
+- How the longer races feel to people, real phones, real speakers, the live server.
+- The commits between d6d4d96 and 39df8c5 (drivers' arms, `#drinks=1`).
