@@ -37,6 +37,16 @@ try{
   assert.ok(box.y+box.height<qr.y)
  }
  const tap=id=>phone.locator('#'+id).tap()
+ // Finish through the normal scoring and film in each mode.
+ const finish=()=>tv.evaluate(()=>{
+  countdown=0
+  time=chase?chaseLength-.1:42
+  player.s=finishLine-2
+  player.v=50
+  player.next=99
+ })
+ const frames=()=>tv.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+ const chosen=()=>tv.evaluate(()=>document.activeElement.closest('#rematch button')?.id||'')
  const home=phone.locator('#goHome')
  for(const action of ['phone','Q','click','burst']){
   for(let mode=0;mode<4;mode++){
@@ -59,14 +69,7 @@ try{
     })
     await label.filter({hasText:'Lap '+total+'/'+total}).waitFor()
    }
-   // Finish through the normal scoring and film in each mode.
-   await tv.evaluate(()=>{
-    countdown=0
-    time=chase?chaseLength-.1:42
-    player.s=finishLine-2
-    player.v=50
-    player.next=99
-   })
+   await finish()
    if(action==='phone'){
     await home.waitFor()
     assert.ok(await home.isDisabled())
@@ -75,6 +78,13 @@ try{
     await touch()
     await phone.waitForFunction(()=>!document.getElementById('goHome').disabled)
     assert.equal(await tv.evaluate(()=>phaseName()),'results')
+    // A phone steers its kart, never the choice on the result screen.
+    await tv.locator('#rematch').waitFor()
+    for(let i=0;i<3;i++){
+     await tv.evaluate(()=>{phones[0].pad.input.steer=1;phone[0]|=8})
+     await frames()
+    }
+    assert.equal(await chosen(),'','The phone chose a button')
     await touch()
     await phone.locator('#ready').waitFor()
     await touch()
@@ -97,7 +107,7 @@ try{
      if(burst)await click()
     }
    }
-   await tv.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+   await frames()
    assert.ok(await tv.evaluate(id=>state==='title'&&modeId===id&&!heat&&!reelBusy()&&player.model===0,mode))
   }
   if(action==='phone'){
@@ -114,6 +124,46 @@ try{
   }
   console.log('Garage via',action,'passed in all four modes')
  }
+ // Choose between the two buttons with the keyboard alone.
+ await tv.mouse.move(5,5)
+ const press=async key=>{await tv.keyboard.press(key);await frames()}
+ for(let mode=0;mode<4;mode++){
+  await tv.evaluate(id=>selectMode(id),mode)
+  await press('Enter')
+  await tv.waitForFunction(()=>state==='playing')
+  // Steering held over the line repeats, but chooses nothing. Enter still races.
+  await tv.keyboard.down('ArrowRight')
+  await finish()
+  await tv.locator('#rematch').waitFor()
+  for(let i=0;i<3;i++){
+   await tv.keyboard.down('ArrowRight')
+   await frames()
+   assert.equal(await chosen(),'','Steering held over the line chose a button')
+  }
+  await tv.keyboard.up('ArrowRight')
+  await frames()
+  assert.equal(await chosen(),'')
+  await press('Enter')
+  await tv.waitForFunction(()=>state==='playing')
+  assert.equal(await tv.evaluate(()=>heat),mode===1?1:0)
+  await finish()
+  await tv.locator('#rematch').waitFor()
+  for(const [key,id] of [['ArrowRight','toGarage'],['ArrowLeft','again'],['Tab','toGarage'],['Tab','again'],['ArrowRight','toGarage']]){
+   await press(key)
+   assert.equal(await chosen(),id,key+' on the result screen')
+   assert.ok(await tv.evaluate(id=>$(id).matches(':focus-visible')&&getComputedStyle($(id)).backgroundColor===getComputedStyle($('over').firstElementChild).borderBottomColor,id))
+  }
+  // Tips swallow the key that closes them.
+  await press('Slash')
+  assert.equal(await tv.evaluate(()=>state),'help')
+  await press('ArrowRight')
+  assert.ok(await tv.evaluate(()=>state==='over'||state==='won'))
+  assert.equal(await chosen(),'')
+  await press('ArrowRight')
+  await press('Enter')
+  assert.ok(await tv.evaluate(id=>state==='title'&&modeId===id&&!heat&&!reelBusy(),mode),'Enter on Garage did not open the garage')
+ }
+ console.log('Garage via arrows, Tab and Enter passed in all four modes')
  if(!garageOnly){
   // Hit-test the actual slider through the pause overlay.
   await tv.keyboard.press('Enter')

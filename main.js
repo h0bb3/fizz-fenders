@@ -67,6 +67,15 @@ function frame(timestamp) {
 
   readGamepads()
   const waiting = runReel(dt);
+  if (!waiting && (state === 'over' || state === 'won')) {
+    // The page keeps Tab and Enter from the browser, so the choice between
+    // the two buttons is made here. A key held over the line isn't a press.
+    const garage = $('toGarage'), chosen = () => document.activeElement === garage;
+    if (_pressed.has('Tab')) (chosen() ? $('again') : garage).focus();
+    if (_pressed.has('ArrowLeft')) $('again').focus();
+    if (_pressed.has('ArrowRight')) garage.focus();
+    if (chosen() && _pressed.delete('Enter')) _pressed.add('KeyQ');
+  }
   if (waiting) {                       // an iris or a title card: any key only skips it
     _stepPressed.clear();
   } else if (state === 'help') {
