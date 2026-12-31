@@ -11,7 +11,7 @@
 body {position:fixed; inset:0; margin:0; overflow:hidden; display:grid; grid-template:minmax(0,1fr)/minmax(0,1fr);
  padding:max(2vmin,env(safe-area-inset-top)) max(26px,4vmin,env(safe-area-inset-right)) max(4vmin,env(safe-area-inset-bottom)) max(26px,4vmin,env(safe-area-inset-left))}
 #stage {position:relative; display:grid; grid-template-rows:auto 1fr; gap:3vmin; min-width:0; min-height:0}
-header,.info,.options,.track,.actions,button,aside {display:flex; align-items:center; gap:2vmin}
+header,.info,.track,.actions,button,aside {display:flex; align-items:center; gap:2vmin}
 header {gap:1.55vmin;border-bottom:1px solid #ffffff20; padding-bottom:2vmin}
 #number {font-size:10vmin; background:var(--accent); color:var(--bg); border-radius:3vmin; text-align:center; width:15vmin; line-height:14vmin; font-weight:400}
 .info {min-width:0;margin-right:auto; align-items:start; gap:1vmin; flex-direction:column}
@@ -20,23 +20,11 @@ header {gap:1.55vmin;border-bottom:1px solid #ffffff20; padding-bottom:2vmin}
 #quality.good {color:var(--accent)}
 button {justify-content:center; font:inherit; border:1px solid #ffffff17; background:var(--surface); color:inherit;
  border-radius:3vmin; padding:0 2vmin; min-width:44px;height:max(44px,12vmin); cursor:pointer; box-shadow:inset 0 .8vmin #ffffff20,0 1.1vmin #080823}
-button[aria-pressed=true],[data-key=ok],[data-key=gas] {color:var(--bg); background:var(--accent)}
+button[aria-pressed=true],[data-key=ok] {color:var(--bg); background:var(--accent)}
 #full {font-size:6vmin}
 main {display:grid; grid-template-columns:45fr 55fr; gap:5vw; min-height:0}
-.steer {display:grid; grid-template-rows:auto 1fr auto; text-align:center; padding:0 1.5vw 3vmin}
-.options {justify-content:center}
-#wheel {display:grid; align-items:center}
-.track {position:relative; border:1px solid #ffffff22; background:var(--surface); height:24vmin; border-radius:14vmin;
- justify-content:space-between; padding:0 3vmin; color:var(--muted); font-size:11vmin}
-.track em {position:absolute; left:50%; height:130%; width:2px; background:#ffffff40}
-.track i {position:absolute; left:var(--position,50%); transform:translateX(-50%); border-radius:50%; background:var(--accent);
- width:min(21vmin,13vw); aspect-ratio:1; box-shadow:inset 0 -1.5vmin #0002,0 1vmin 4vmin #0004}
-.pedals,.arrows {display:grid; gap:2.5vmin; min-height:0}
-.pedals {grid-template-columns:45fr 55fr; grid-template-rows:41fr 59fr}
+.arrows {display:grid; gap:2.5vmin; min-height:0}
 main [data-key] {height:100%; min-height:0; font-size:6vmin; font-weight:400; border-radius:var(--radius); padding:0}
-main [data-key=gas] {font-size:10vmin}
-
-[data-key=brake] {color:var(--danger); background:#422b33}
 button.held,button:active {filter:brightness(1.35); box-shadow:inset 0 0 0 .8vmin #fff9}
 .arrows {grid-template:repeat(3,1fr)/repeat(3,1fr)}
 .arrows [data-key] {font-size:9vmin}
@@ -73,7 +61,7 @@ button:disabled {background:#2b2851!important;color:#c5bedf!important;box-shadow
 #pit {text-align:center;align-items:center}
 #result,#waiting {grid-column:span 2;margin:0;font:9vmin Lilita;color:#ffca16}
 #waiting {font-size:5vmin;color:var(--muted)}
-#drink,#drift {position:relative;overflow:hidden;flex-direction:column;gap:0;font-size:5.5vmin}
+#drink,#drift {position:relative;overflow:hidden;flex-direction:column;gap:0;font-size:7vmin}
 #drink{background:var(--flavor,var(--surface));background:color-mix(in srgb,var(--flavor,var(--surface)) 70%,#090424);text-shadow:0 .07em .12em #0007}
 #icon{max-width:95%;overflow-wrap:anywhere}
 #drift {background:#ffbf16;color:var(--bg)}
@@ -85,26 +73,17 @@ button:disabled {background:#2b2851!important;color:#c5bedf!important;box-shadow
 #end b {font-weight:400}
 form {display:flex;gap:2vmin}
 input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text;background:#fff8df;color:#161437}
-@media (orientation:portrait){
- body:not(.grip) header {flex-wrap:wrap;justify-content:center}
- body:not(.grip) header button {padding:0 2vmin}
- body:not(.grip) .info b,body:not(.grip) #place {font-size:5.5vmin}
- body:not(.grip) header button{min-width:44px}
- body:not(.grip) #drive {grid-template-columns:1fr;grid-template-rows:2fr 3fr;gap:2vmin}
- body:not(.grip) .steer {padding:0}
- body:not(.grip) #lobby {grid-template-columns:1fr}
- body:not(.grip) #lobby button {font-size:8vmin}
- body:not(.grip) .track i {width:20vmin}
-}
 #gear {font-size:6vmin}
 #sheet {position:absolute; z-index:2; inset:0; box-shadow:0 0 0 100vmax var(--bg); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3vmin; align-content:center; font-size:inherit}
 #sheet button {flex-direction:column; height:max(44px,19vmin); font-size:6vmin}
 #sheet small {text-transform:uppercase; letter-spacing:.13em; color:#fff4c4; font-size:3.4vmin}
 #sheet button:disabled small {color:inherit}
 #done {grid-column:span 2; background:var(--accent); color:var(--bg)}
-#stick,#recentre,#gate,#turn,#mine,#picks,#klass {display:none}
+/* Where the screen can be filled there are five settings, and Done takes the sixth place. */
+#full:not([hidden]) ~ #done {grid-column:auto}
+#turn,#mine,#picks,#klass {display:none}
 
-/* The garage of the tilt pad: what you drive on the left, every driver and
+/* The garage: what you drive on the left, every driver and
    kart to choose from in the middle, by the pictures baked from the game's
    own models (pad/cast/), and the first phone's race settings on the right.
    The pictures have a dark ink line, so they stand on light cards. */
@@ -142,22 +121,23 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
  #picks small {display:none}
 }
 
-/* The tilt pad: the phone is held sideways with both hands. Drink and Drift
-   sit under the left thumb, the stick fills the right, and the middle, which
-   no thumb reaches, shows the tilt. Sizes follow the shorter side (vmin), so
-   the same rules hold when the page is turned a quarter (.sideways). */
-.grip #drive {grid-template:42fr 58fr/31fr 22fr 47fr; gap:2.5vmin 3vmin}
-.grip .pedals {display:contents}
-.grip #drink {grid-area:1/1}
-.grip #drift {grid-area:2/1}
-.grip #drift,.grip #drink {font-size:7vmin}
-.grip [data-key=gas],.grip [data-key=brake],.grip #tilt,.grip #center,.grip #auto {display:none}
-.grip .steer {grid-area:1/2/3/3; padding:0; min-width:0; gap:2vmin}
-.grip #recentre {display:flex; width:100%}
-.grip #wheel {pointer-events:none}
-.grip .track {height:11vmin; font-size:7vmin; padding:0 1.5vmin}
-.grip .track i {width:9vmin}
-.grip #stick {display:block; grid-area:1/3/3/4; position:relative; overflow:hidden; border-radius:var(--radius);
+/* Driving: the phone is held sideways with both hands. Drink and Drift sit
+   under the left thumb, the stick fills the right, and the middle, which no
+   thumb reaches, shows the steering. Sizes follow the shorter side (vmin),
+   so the same rules hold when the page is turned a quarter (.sideways). */
+#drive {grid-template:42fr 58fr/31fr 22fr 47fr; gap:2.5vmin 3vmin}
+#drink {grid-area:1/1}
+#drift {grid-area:2/1}
+.steer {display:grid; grid-template-rows:auto 1fr auto; gap:2vmin; grid-area:1/2/3/3; min-width:0; text-align:center}
+#recentre {width:100%}
+#recentre:disabled {visibility:hidden}
+#wheel {display:grid; align-items:center; pointer-events:none}
+.track {position:relative; border:1px solid #ffffff22; background:var(--surface); height:11vmin; border-radius:14vmin;
+ justify-content:space-between; padding:0 1.5vmin; color:var(--muted); font-size:7vmin}
+.track em {position:absolute; left:50%; height:130%; width:2px; background:#ffffff40}
+.track i {position:absolute; left:var(--position,50%); transform:translateX(-50%); border-radius:50%; background:var(--accent);
+ width:9vmin; aspect-ratio:1; box-shadow:inset 0 -1.5vmin #0002,0 1vmin 4vmin #0004}
+#stick {grid-area:1/3/3/4; position:relative; overflow:hidden; border-radius:var(--radius);
  border:1px solid #ffffff22; background:linear-gradient(#40ffce24,#383469 42%,#383469 58%,#ff6f8f2b); --knob:max(44px,17vmin)}
 #stick span {position:absolute; left:0; right:0; text-align:center; font-size:6vmin; pointer-events:none}
 #stick .gas {top:2.5vmin; color:var(--accent)}
@@ -168,12 +148,11 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #stick.both b {width:calc(var(--reach,56px)*2 + var(--knob) + 10px)}
 #stick.both b:before,#stick.both b:after {content:'‹'; position:absolute; top:50%; left:1.2vmin; transform:translateY(-55%); font-size:8vmin; opacity:.45}
 #stick.both b:after {content:'›'; left:auto; right:1.2vmin}
-.grip #recentre:disabled {visibility:hidden}
 /* The stick under the left thumb: the same pad, mirrored. */
-.grip.lefty #drive {grid-template-columns:47fr 22fr 31fr}
-.grip.lefty #drink {grid-area:1/3}
-.grip.lefty #drift {grid-area:2/3}
-.grip.lefty #stick {grid-area:1/1/3/2}
+.lefty #drive {grid-template-columns:47fr 22fr 31fr}
+.lefty #drink {grid-area:1/3}
+.lefty #drift {grid-area:2/3}
+.lefty #stick {grid-area:1/1/3/2}
 #stick i {position:absolute; left:50%; top:50%; width:var(--knob); height:var(--knob); border-radius:50%; background:var(--ink);
  transform:translate(calc(-50% + var(--kx,0px)),calc(-50% + var(--ky,0px))); box-shadow:inset 0 -1.2vmin #0003,0 1vmin 3vmin #0006}
 #stick.held i {background:var(--accent)}
@@ -182,12 +161,12 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 .sideways #stage {place-self:center; transform:rotate(90deg)}
 .sideways.counter #stage {transform:rotate(-90deg)}
 
-.grip #gate:not([hidden]) {display:flex; z-index:4; gap:4vmin; padding:6vmin; text-align:center}
+#gate {z-index:4; gap:4vmin; padding:6vmin; text-align:center}
 #gate strong {font:10vmin Lilita;transform:skew(-10deg) rotate(-4deg);color:#ffca16;text-shadow:0 .06em #e53145}
 #gate b {font-weight:400; font-size:7vmin}
 #gate p {margin:0; font:4.2vmin Barlow,sans-serif; color:var(--muted)}
 #gate small {font-size:3.6vmin}
-@media (max-height:340px) { .grip #gate:not([hidden]) {gap:2.5vmin; padding:3vmin} }
+@media (max-height:340px) { #gate {gap:2.5vmin; padding:3vmin} }
 #gate .ways {display:flex; gap:3vmin}
 #go,#goStick {flex-direction:column; font-size:7vmin; line-height:1.1; height:max(44px,21vmin); min-width:44vmin; padding:0 4vmin}
 #go small,#goStick small {font:3.4vmin Barlow,sans-serif; font-weight:700; opacity:.8}
@@ -197,7 +176,7 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #goSide {gap:2.5vmin; height:max(44px,12vmin); padding:0 5vmin; font-size:5.5vmin}
 #goSide small {text-transform:uppercase; letter-spacing:.13em; color:#fff4c4}
 @media (orientation:portrait){
- .grip:not(.sideways) #turn {display:flex; z-index:3; gap:6vmin; padding:8vmin; text-align:center}
+ body:not(.sideways) #turn {display:flex; z-index:3; gap:6vmin; padding:8vmin; text-align:center}
 }
 #turn b {font-weight:400; font-size:8vmin; color:#ffca16}
 #turn i {width:22vmin; height:40vmin; border:1.6vmin solid var(--ink); border-radius:5vmin; animation:turn 2.4s ease-in-out infinite}

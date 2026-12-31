@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Fizz Fenders</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="pad.css?5">
+<link rel="stylesheet" href="pad.css?6">
 </head>
 <body>
 <div id="stage">
@@ -40,22 +40,14 @@
 </main>
 <main id="drive">
   <section class="steer">
-    <div class="options">
-      <button id="tilt" aria-pressed="false">Tilt</button><button id="center" hidden>Centre</button>
-      <button id="auto" aria-pressed="false" hidden>Auto gas</button>
-      <button id="recentre">Centre</button>
-    </div>
-    <div id="wheel" role="slider" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100">
+    <button id="recentre">Centre</button>
+    <div id="wheel" role="meter" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
       <div class="track"><span>‹</span><em></em><span>›</span><i></i></div>
     </div>
-    <small id="hint">Slide to steer</small>
+    <small id="hint"></small>
   </section>
-  <section class="pedals">
-    <button data-key="drift" id="drift"><span id="pressure">Drift</span><small id="charge"></small></button>
-    <button data-key="item" id="drink"><span id="icon"></span><small id="range"></small></button>
-    <button data-key="brake">Brake</button>
-    <button data-key="gas">Gas</button>
-  </section>
+  <button data-key="drift" id="drift"><span id="pressure">Drift</span><small id="charge"></small></button>
+  <button data-key="item" id="drink"><span id="icon"></span><small id="range"></small></button>
   <div id="stick" role="slider" aria-label="Gas and brake" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
     <span class="gas">Gas</span><b><i></i></b><span class="brake">Brake</span>
   </div>
@@ -77,7 +69,6 @@
   <button id="steerBy"><small>Steering</small><span></span></button>
   <button id="sense"><small>Tilt</small><span></span></button>
   <button id="side"><small>Stick under</small><span></span></button>
-  <button id="swap"><small>Controls</small><span></span></button>
   <button id="full"><small>Screen</small><span>Fullscreen</span></button>
   <button id="volume"><small>Sound</small><span></span></button>
   <button id="done">Done</button>
@@ -93,7 +84,6 @@
   </div>
   <button id="goSide"><small>Stick under</small><span></span></button>
   <p id="how"></p>
-  <small>First layout: ☰ › Controls</small>
 </aside>
 <aside id="turn">
   <i aria-hidden="true"></i>
@@ -105,6 +95,6 @@
   <b></b>
   <form><input id="room" aria-label="Room code" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="6" pattern="[a-hjkmnp-zA-HJKMNP-Z2-9]{6}"><button>Join</button></form>
 </aside>
-<script type="module" src="pad.js?8"></script>
+<script type="module" src="pad.js?9"></script>
 </body>
 </html>

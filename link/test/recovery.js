@@ -4,7 +4,7 @@ import {chromium} from 'playwright-core'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {createServer} from '../server/server.js'
-import {blockAnalytics,firstLayout} from './network.js'
+import {blockAnalytics,enter,stick} from './network.js'
 
 const port=Number(process.env.PORT||8646)
 const root='http://127.0.0.1:'+port+'/'
@@ -24,8 +24,9 @@ try{
   const errors=[]
   for(const page of [tv,pad]){
     await blockAnalytics(page)
-    await firstLayout(page)
     await page.addInitScript(()=>{
+      // A headless browser has no screen for the pad to fill.
+      if(location.pathname.includes('/pad/'))Element.prototype.requestFullscreen=async()=>{}
       const schedule=window.setTimeout
       window.setTimeout=(fn,ms,...args)=>schedule(fn,fn.name==='open'&&window.delayRetry ? 12000 : ms,...args)
       window.WebSocket=class extends WebSocket {
@@ -42,7 +43,9 @@ try{
   const join=async()=>{
     await pad.goto(url)
     await tv.waitForFunction(()=>room.pads[0]?.transport==='rtc' && connectedPads.size===1)
-    await pad.locator('#driver').waitFor()
+    // The start card. This phone has no motion sensor, so its stick steers.
+    await enter(pad)
+    await pad.locator('#cast .pick').first().waitFor()
   }
   await join()
   await tv.locator('#peers button').first().click()
@@ -52,7 +55,6 @@ try{
   await join()
   const second=await browser.newPage()
   await blockAnalytics(second)
-  await firstLayout(second)
   const tips=async()=>{
     await tv.keyboard.press('/')
     await tv.waitForFunction(()=>state==='help'&&_helpFrom==='title')
@@ -64,6 +66,7 @@ try{
   await second.goto(url)
   await tv.waitForFunction(()=>connectedPads.size===2 && seats===2)
   await second.getByText('Tips on TV').waitFor()
+  await enter(second,'stick',false)
   await second.locator('#ready').click()
   await tv.waitForFunction(()=>phones[1].ready)
   const driver=await tv.evaluate(()=>crew[1])
@@ -136,8 +139,9 @@ try{
   await tv.waitForTimeout(620)
   assert.ok(await tv.evaluate(()=>state==='playing'&&!reelBusy()))
   await pad.getByText('Pause',{exact:true}).waitFor()
-  await pad.locator('#auto').tap()
-  await tv.waitForFunction(()=>player.throttle)
+  // The thumb stays on the stick, pushed up, through everything below.
+  await stick(pad)
+  await tv.waitForFunction(()=>player.throttle&&padAxes[0].active&&padAxes[0][0]===1)
   // The direct data channels stay up while signalling is unavailable.
   await tv.evaluate(()=>{window.original=room.pads[0]})
   for(const pages of [[pad],[pad,tv]]){
@@ -157,9 +161,9 @@ try{
   await tv.waitForTimeout(1400)
   await start()
   await tv.waitForFunction(()=>document.querySelector('#openPhones').textContent.includes('Direct only'))
-  await pad.locator('#auto').tap()
+  await pad.mouse.up()
   await tv.waitForFunction(()=>!player.throttle)
-  await pad.locator('#auto').tap()
+  await stick(pad)
   await tv.waitForFunction(()=>player.throttle && !player.autopilot && room.pads[0].transport==='rtc')
   await pad.locator('#pause').tap()
   await pad.locator('#goHome').tap()

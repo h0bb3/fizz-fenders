@@ -33,6 +33,7 @@ async function sounds(transport){
     await blockAnalytics(p)
     await p.addInitScript(([relay,layout])=>{
       if(relay)window.RTCPeerConnection=undefined
+      // What a phone kept that last used the first layout, which is gone.
       if(layout)try{localStorage.setItem('layout',layout)}catch{}
       Element.prototype.requestFullscreen=async()=>{}
       // Write down what starts, with the wall clock.
@@ -89,7 +90,8 @@ async function sounds(transport){
       await wait(([i,t])=>room.pads[i]?.transport===t&&connectedPads.has(i),[i,transport])
       // Nothing is fetched and no sound is opened before the first tap.
       assert.deepEqual([files.length,await pads[i].evaluate(()=>contexts)],[0,0])
-      if(!i)await pads[0].locator('#go').tap()
+      // The first tap is the start card's: one phone tilts, the other lets the stick steer.
+      await pads[i].locator(i?'#goStick':'#go').tap()
       await pads[i].locator('#ready').tap()
       if(i){
         await until(pads[i],c=>c.state==='running')

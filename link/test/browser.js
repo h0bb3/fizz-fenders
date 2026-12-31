@@ -1,14 +1,15 @@
 import {chromium,webkit} from 'playwright-core'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
-import {blockAnalytics,firstLayout} from './network.js'
+import {blockAnalytics,fakeSensor,pose,enter,stick} from './network.js'
 import {createServer} from '../server/server.js'
 
+const port = Number(process.env.PORT||8642)
 const server = createServer()
 const errors = []
 let browser, safari
 try {
-  server.listen(8642,'127.0.0.1')
+  server.listen(port,'127.0.0.1')
   await once(server,'listening')
   browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
     args:['--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
@@ -17,7 +18,11 @@ try {
     const p = await engine.newPage({viewport:mobile ? {width:844,height:390} : {width:1366,height:768},
       hasTouch:mobile, isMobile:mobile})
     await blockAnalytics(p)
-    await firstLayout(p)
+    if (mobile) {
+      await fakeSensor(p)
+      // A headless browser has no screen to fill.
+      await p.addInitScript(()=>{ Element.prototype.requestFullscreen = async ()=>{} })
+    }
     p.on('pageerror', e=>{ errors.push(e); console.error(e) })
     p.setDefaultTimeout(11000)
     return p
@@ -30,7 +35,7 @@ try {
       constructor(...args) { super(...args); window.signal = this }
     }
   })
-  await host.goto('http://127.0.0.1:8642/link/demo/')
+  await host.goto('http://127.0.0.1:'+port+'/link/demo/')
   await host.waitForFunction(()=>window.link)
   const join = await host.evaluate(()=>link.joinUrl)
   await host.evaluate(()=>{
@@ -42,7 +47,6 @@ try {
     })
   })
   const wait = (fn,arg) => host.waitForFunction(fn,arg)
-  const gas = a.locator('[data-key=gas]')
   const item = b.locator('[data-key=item]')
   await a.addInitScript(()=>{
     const rtcSend = RTCDataChannel.prototype.send
@@ -59,28 +63,45 @@ try {
   await b.goto(join)
   await wait(()=>link.pads[1]?.connected)
   if (!safari) await wait(()=>link.pads[1]?.transport === 'rtc')
+  // The start card. The first phone means to tilt and has a sensor that
+  // says nothing yet, so its stick steers. The second chooses the stick.
+  await enter(a)
+  await enter(b,'stick')
+  await a.getByText('Stick steers too').waitFor()
   if (process.env.SHOTS) {
     await host.screenshot({path:'../.work/host.png'})
     await a.screenshot({path:'../.work/controller.png'})
     await host.locator('canvas').screenshot({path:'../.work/code.png'})
   }
   console.log('Initial transports',await host.evaluate(()=>link.pads.map(p=>p.transport)))
-  // Real simultaneous touch contacts on the phone DOM.
+  // Real touch contacts on the phone DOM. One thumb pushes the stick into
+  // its corner: gas and full left lock. This host has not said that it reads
+  // levels, so gas arrives as a plain key.
   const cdp = await a.context().newCDPSession(a)
-  const box = await gas.boundingBox(), wheel = await a.locator('#wheel').boundingBox()
-  const points = [{x:box.x+box.width/2,y:box.y+box.height/2,id:0},
-    {x:wheel.x+wheel.width*.18,y:wheel.y+wheel.height/2,id:1}]
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points})
-  await wait(()=>link.pads[0].input.gas && link.pads[0].input.steer < -.85 && !link.pads[1].input.gas)
+  const touch = (type,touchPoints) => cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
+  const zone = await a.locator('#stick').boundingBox()
+  const rest = {x:zone.x+zone.width/2,y:zone.y+zone.height/2,id:0}
+  await touch('touchStart',[rest])
+  const reach = await a.evaluate(()=>parseFloat(document.querySelector('#stick').style.getPropertyValue('--reach')))
+  const points = [{x:rest.x-reach*1.1,y:rest.y-reach*1.1,id:0}]
+  await touch('touchMove',points)
+  await wait(()=>link.pads[0].input.gas && !link.pads[0].input.axes && link.pads[0].input.steer < -.85 && !link.pads[1].input.gas)
   await host.evaluate(()=>{times[0]=[]})
   await wait(()=>times[0].length>=90)
   const hz = await host.evaluate(()=>1000*(times[0].length-1)/(times[0].at(-1)-times[0][0]))
   console.log('Held input Hz',hz.toFixed(1))
   assert.ok(hz>45 && hz<72)
-  const drift = await a.locator('[data-key=drift]').boundingBox()
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[
-    {x:drift.x+drift.width/2,y:drift.y+drift.height/2,id:0},points[1]]})
+  // The other thumb comes down on Drift, rolls onto Drink and back.
+  const middle = async key => {
+    const box = await a.locator('[data-key='+key+']').boundingBox()
+    return {x:box.x+box.width/2,y:box.y+box.height/2,id:1}
+  }
+  await touch('touchStart',[points[0],await middle('drift')])
   await wait(()=>link.pads[0].input.gas && link.pads[0].input.drift && link.pads[0].input.steer < -.85)
+  await touch('touchMove',[points[0],await middle('item')])
+  await wait(()=>link.pads[0].input.gas && link.pads[0].input.drift && link.pads[0].input.item)
+  await touch('touchMove',[points[0],await middle('drift')])
+  await wait(()=>link.pads[0].input.gas && link.pads[0].input.drift && !link.pads[0].input.item && link.pads[0].input.steer < -.85)
   // Stop input while leaving the channel, heartbeat and pressed pointers intact.
   await a.evaluate(()=>{ window.dropInput = true })
   await wait(()=>link.pads[0].connected && link.pads[0].age > 350 &&
@@ -100,23 +121,28 @@ try {
   await wait(()=>link.pads[0].input.ok)
   await a.mouse.up()
   await a.locator('#menu').tap()
-  // Simulate the iOS permission gesture and a landscape sensor, then calibrate.
-  await a.evaluate(()=>{
-    Object.defineProperty(screen.orientation,'angle',{value:90})
-    window.mockOrientation = beta=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta,gamma:0}))
-    DeviceOrientationEvent.requestPermission = async ()=>'granted'
-  })
-  await a.locator('#tilt').tap()
-  await a.locator('#center').waitFor()
-  await a.evaluate(()=>mockOrientation(180))
+  // The sensor of the first phone comes to life, held sideways: tilting
+  // steers, Centre takes a new neutral, and the settings give the steering
+  // back to the stick.
+  const tilt = wheel => a.evaluate(({beta,gamma})=>hold(beta,gamma),pose(wheel))
+  await tilt(0)
+  await a.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
   await wait(()=>link.pads[0].input.steer === 0)
-  await a.evaluate(()=>mockOrientation(170))
-  await wait(()=>link.pads[0].input.steer > .25 && link.pads[0].input.steer < .32)
-  await a.evaluate(()=>mockOrientation(34))
-  await wait(()=>link.pads[0].input.steer === 1)
-  await a.locator('#center').tap()
+  await tilt(15)
+  await wait(()=>link.pads[0].input.steer > .33 && link.pads[0].input.steer < .39)
+  await tilt(-40)
+  await wait(()=>link.pads[0].input.steer === -1)
+  await tilt(10)
+  await wait(()=>link.pads[0].input.steer > .18 && link.pads[0].input.steer < .24)
+  await a.locator('#recentre').tap()
   await wait(()=>link.pads[0].input.steer === 0)
-  await a.locator('#tilt').tap()
+  await a.locator('#gear').tap()
+  // The settings rest for a moment after they open.
+  await a.waitForTimeout(450)
+  await a.locator('#steerBy').tap()
+  await a.locator('#done').tap()
+  await a.getByText('Stick steers too').waitFor()
+  await a.evaluate(()=>steady(false))
   await wait(()=>samples[0].length>=6)
   // Stall negotiation, preserving the real fallback timer and the same storage.
   await b.addInitScript(()=>{
@@ -131,6 +157,9 @@ try {
   await b.reload()
   await wait(()=>link.pads[1] && link.pads[1] !== oldPad && !oldPad.connected && link.pads[1].transport === 'relay')
   console.log('Resumed slot 1, relay after',Date.now()-started,'ms')
+  // The start card again, with the stick lit as last time.
+  assert.deepEqual(await b.evaluate(()=>[...document.querySelectorAll('#gate .chosen')].map(el=>el.id)),['goStick'])
+  await enter(b,'stick')
   await item.hover()
   await b.mouse.down()
   await wait(()=>link.pads[1].input.item && !link.pads[0].input.item)
@@ -146,8 +175,7 @@ try {
     console.log(i?'Relay':'RTC','RTT ms, n='+list.length,'p50='+q(.5),'p95='+q(.95))
   }
   await host.evaluate(()=>{ window.original = link.pads[0] })
-  await gas.hover()
-  await a.mouse.down()
+  await stick(a)
   await wait(()=>original.input.gas)
   await a.evaluate(()=>{ window.oldSocket=padSocket; padSocket.close() })
   await a.waitForFunction(()=>padSocket !== oldSocket && padSocket.readyState === 1)

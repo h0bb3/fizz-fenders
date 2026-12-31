@@ -98,9 +98,11 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   // answers. In the second case the next sample brings tilt back by itself.
   function stickSteers(message) {
     clearTimeout(probe)
+    // Only a lock that came from the tilt is taken back. A thumb that
+    // already steers with the stick keeps its own.
+    if (tilting && driving()) { steer(0); send() }
     tilting = false
     angle = null
-    if (driving()) { steer(0); send() }
     label()
     if (message) toast(message)
   }

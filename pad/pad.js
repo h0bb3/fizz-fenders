@@ -6,16 +6,13 @@ import {play, follow, volume, nextVolume} from './sound.js'
 
 const $ = id => document.getElementById(id)
 const input = neutral()
-let phase, auto = false, waking = false, resultTimer
-let send = () => {}, lock, toastTimer, tilting = false, zero, angle, sampleTimer
-let remembered = false
-try { remembered = localStorage.getItem('steering') === 'tilt' } catch {}
-// The tilt pad (grip.js) is the layout a phone gets. The first layout, with
-// a slider and four pedals, stays one tap away under ☰ and is what `classic`
-// means below. Everything in this file that the two share is unmarked.
-let classic = false, wheelpad, hostAxes = false
-try { classic = localStorage.getItem('layout') === 'classic' } catch {}
-document.body.classList.toggle('grip',!classic)
+let phase, waking = false, resultTimer
+let send = () => {}, lock, toastTimer
+// The pad is held sideways: tilting steers, one thumb has Drift and Drink
+// and the other a stick (grip.js, `wheelpad` below). There is one layout.
+// A phone that still has the first one in its storage (`layout`,
+// `steering`) gets this one: those keys are no longer read.
+let hostAxes = false
 $('title').textContent = document.title = skin.title
 $('icon').textContent = skin.item
 
@@ -56,59 +53,50 @@ function event(data) {
 
 const pointers = new Map()
 const chords = new Map()
-// A gas press can slide onto drift or item without lifting off the throttle.
+// A thumb can roll from one button onto its neighbour without lifting.
 // Recompute the union so releasing one pointer never releases another's key.
 function buttons() {
   const held = new Set([...pointers.values(),...chords.values()])
   for (const el of document.querySelectorAll('[data-key]')) {
-    input[el.dataset.key] = [...held].some(button => button.dataset.key === el.dataset.key) || (el === gas && auto)
+    input[el.dataset.key] = [...held].some(button => button.dataset.key === el.dataset.key)
     el.classList.toggle('held',held.has(el))
   }
   axes()
 }
-// On the tilt pad gas and brake come from the stick, and the snapshot says
-// so (`axes`) to a host that has announced it reads levels.
+// Gas and brake come from the stick, and the snapshot says so (`axes`) to
+// a host that has announced it reads levels. Any other host gets them as
+// plain keys.
 function axes() {
-  if (!wheelpad) return
   wheelpad.apply()
   input.axes = hostAxes
 }
+// The bar in the middle shows the steering. Nothing is pressed there.
 const wheel = $('wheel')
 function steer(value) {
   input.steer = Math.min(1,Math.max(-1,value))
   wheel.style.setProperty('--position',(50+input.steer*34)+'%')
   wheel.setAttribute('aria-valuenow',Math.round(input.steer*100))
 }
-function slide(e) {
-  const box = wheel.getBoundingClientRect()
-  steer(((e.clientX-box.left)/box.width-.5)/.34)
-}
 function release(e) {
-  const el = pointers.get(e.pointerId)
-  if (!el) return
-  pointers.delete(e.pointerId)
+  if (!pointers.delete(e.pointerId)) return
   chords.delete(e.pointerId)
-  if (el === wheel) steer(0)
-  else buttons()
+  buttons()
   send()
 }
-for (const el of [wheel,...document.querySelectorAll('[data-key]')]) {
+for (const el of document.querySelectorAll('[data-key]')) {
   el.onpointerdown = e => {
     e.preventDefault()
-    if (el === wheel && (tilting || [...pointers.values()].includes(wheel))) return
     el.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,el)
-    if (el === wheel) slide(e)
-    else buttons()
+    buttons()
     send()
   }
   el.onlostpointercapture = el.onpointerup = el.onpointercancel = release
 }
-const gas = document.querySelector('[data-key=gas]')
-// The same goes for the left thumb of the tilt pad: holding Drift, it rolls
-// onto Drink to throw and back, without ever letting the drift go.
-const reachable = {gas:['item','drift'],drift:['item'],item:['drift']}
-for (const el of [gas,$('drift'),$('drink')]) el.onpointermove = e => {
+// The thumb that holds Drift rolls onto Drink to throw and back, without
+// ever letting the drift go.
+const reachable = {drift:['item'],item:['drift']}
+for (const el of [$('drift'),$('drink')]) el.onpointermove = e => {
   if (pointers.get(e.pointerId) !== el) return
   const over = document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]')
   const extra = reachable[el.dataset.key].includes(over?.dataset.key) ? over : undefined
@@ -118,14 +106,11 @@ for (const el of [gas,$('drift'),$('drink')]) el.onpointermove = e => {
   buttons()
   send()
 }
-wheel.onpointermove = e => { if (pointers.get(e.pointerId) === wheel) { slide(e); send() } }
 function reset() {
-  auto = false
-  $('auto').setAttribute('aria-pressed',false)
   pointers.clear()
   chords.clear()
   document.querySelectorAll('.held').forEach(el => el.classList.remove('held'))
-  wheelpad?.release()
+  wheelpad.release()
   Object.assign(input,neutral(),{ready:input.ready})
   steer(0)
   axes()
@@ -165,49 +150,7 @@ tap('ready', () => {
   send()
 })
 
-function orient(e) {
-  if (!tilting || !Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return
-  clearTimeout(sampleTimer)
-  sampleTimer = setTimeout(() => { steer(0); send() },1200)
-  const rotation = screen.orientation?.angle ?? window.orientation ?? 90
-  // Euler beta flips at upright. Elevation is continuous in either orientation.
-  const elevation = Math.asin(Math.sin(e.beta*Math.PI/180))*180/Math.PI
-  angle = rotation === 90 ? elevation : rotation === 270 || rotation === -90 ? -elevation : e.gamma
-  zero ??= 0
-  if ($('drive').hidden || document.hidden) return
-  const diff = (angle-zero+540)%360-180
-  steer(Math.sign(diff)*Math.max(0,Math.abs(diff)-2)/28)
-}
-function setMode(active, save = true) {
-  reset()
-  tilting = active
-  zero = angle = undefined
-  clearTimeout(sampleTimer)
-  $('tilt').setAttribute('aria-pressed',active)
-  $('tilt').textContent = active ? 'Use slider' : 'Tilt'
-  $('center').hidden = !active
-  $('hint').textContent = active ? 'Tilt to steer' : 'Slide to steer'
-  if (active) {
-    window.addEventListener('deviceorientation',orient)
-    sampleTimer = setTimeout(() => { setMode(false,false); toast('No motion data · use slider') },2500)
-  } else window.removeEventListener('deviceorientation',orient)
-  if (save) try { localStorage.setItem('steering',active ? 'tilt' : 'slider') } catch {}
-}
-async function enableTilt() {
-  if (!isSecureContext || !window.DeviceOrientationEvent) return toast('Tilt needs HTTPS and motion sensors')
-  try {
-    if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted')
-      return toast('Motion permission required')
-    setMode(true)
-  } catch { toast('Motion permission required') }
-}
-$('tilt').onclick = () => tilting ? setMode(false) : enableTilt()
-tap('center', () => { zero = angle; steer(0); send(); toast('Centred') })
-window.addEventListener('orientationchange', () => { zero = undefined; reset(); send() })
-if (classic && remembered && isSecureContext && window.DeviceOrientationEvent) {
-  if (DeviceOrientationEvent.requestPermission) $('tilt').textContent = 'Enable tilt'
-  else setMode(true,false)
-}
+window.addEventListener('orientationchange', () => { reset(); send() })
 
 const root = document.documentElement
 const stage = $('stage')
@@ -227,15 +170,8 @@ tap('gear', () => sheet($('sheet').hidden))
 tap('done', () => sheet(false))
 $('volume').lastElementChild.textContent = volume()
 tap('volume', () => { $('volume').lastElementChild.textContent = nextVolume() })
-$('swap').lastElementChild.textContent = classic ? 'Slider and pedals' : 'Tilt and stick'
-// These three belong to the tilt pad.
-for (const id of ['steerBy','sense','side']) $(id).hidden = classic
-tap('swap', () => {
-  try { localStorage.setItem('layout',classic ? 'grip' : 'classic') } catch {}
-  location.reload()
-})
 
-// ---- The tilt pad's own page furniture ----
+// ---- Sideways, the start card and the thumbs ----
 // Sideways: plenty of phones are locked to portrait by their owner, and an
 // iPhone cannot be turned by a page. Rather than leave such a driver at a
 // "turn your phone" card for ever, turn the picture a quarter inside the
@@ -254,12 +190,12 @@ function side(left) {
   document.body.classList.toggle('lefty',lefty)
   $('side').lastElementChild.textContent = $('goSide').lastElementChild.textContent = lefty ? 'Left thumb' : 'Right thumb'
   $('how').textContent = 'Drift and Drink are under the '+(lefty ? 'right' : 'left')+' thumb'
-  wheelpad?.measure()
+  wheelpad.measure()
 }
 function turn(next = lean) {
   lean = next
   const upright = innerHeight > innerWidth
-  const direction = classic || !upright ? 0 : lean || (insist ? turnedNow || 1 : 0)
+  const direction = !upright ? 0 : lean || (insist ? turnedNow || 1 : 0)
   document.body.classList.toggle('sideways',direction !== 0)
   document.body.classList.toggle('counter',direction < 0)
   if (direction) {
@@ -275,41 +211,39 @@ function turn(next = lean) {
     send()
   }
   turnedNow = direction
-  wheelpad?.turned(direction)
+  wheelpad.turned(direction)
 }
-if (!classic) {
-  // An upright page that has not turned itself shows the turn card over the
-  // controls. A phone on its side reads as full lock in that picture, so
-  // nothing is driven until the controls can be seen.
-  const covered = () => innerHeight > innerWidth && !turnedNow
-  wheelpad = grip({$, input, steer, toast, turn, send:() => send(), refresh:axes,
-    racing:() => !$('drive').hidden,
-    driving:() => !$('drive').hidden && $('sheet').hidden && !document.hidden && !covered()})
-  axes()
-  side(lefty)
-  tap('side', () => side(!lefty))
-  tap('recentre', () => { wheelpad.centre(); send() })
-  tap('upright', () => { insist = true; turn() })
-  window.addEventListener('resize', () => turn())
-  // One tap opens everything a page may only do from a tap: the motion
-  // question on iOS (only for a driver who tilts), fullscreen with the
-  // screen locked sideways where the platform has it (not on iPhone), and
-  // the screen staying awake. The same tap says how this driver steers.
-  $(wheelpad.wanted === 'stick' ? 'goStick' : 'go').classList.add('chosen')
-  $('goSide').onclick = () => side(!lefty)
-  const begin = way => {
-    $('gate').hidden = true
-    wheelpad.steerBy(way)
-    const request = root.requestFullscreen || root.webkitRequestFullscreen
-    if (request && !(document.fullscreenElement || document.webkitFullscreenElement))
-      Promise.resolve(request.call(root)).then(() => screen.orientation?.lock?.('landscape')).catch(() => {})
-    wake()
-  }
-  $('go').onclick = () => begin('tilt')
-  $('goStick').onclick = () => begin('stick')
-  // On iOS a swipe from the screen edge under the thumb would leave the page.
-  $('drive').addEventListener('touchstart', e => e.preventDefault(), {passive:false})
+// An upright page that has not turned itself shows the turn card over the
+// controls. A phone on its side reads as full lock in that picture, so
+// nothing is driven until the controls can be seen.
+const covered = () => innerHeight > innerWidth && !turnedNow
+const wheelpad = grip({$, input, steer, toast, turn, send:() => send(), refresh:axes,
+  racing:() => !$('drive').hidden,
+  driving:() => !$('drive').hidden && $('sheet').hidden && !document.hidden && !covered()})
+axes()
+side(lefty)
+tap('side', () => side(!lefty))
+tap('recentre', () => { wheelpad.centre(); send() })
+tap('upright', () => { insist = true; turn() })
+window.addEventListener('resize', () => turn())
+// One tap opens everything a page may only do from a tap: the motion
+// question on iOS (only for a driver who tilts), fullscreen with the
+// screen locked sideways where the platform has it (not on iPhone), and
+// the screen staying awake. The same tap says how this driver steers.
+$(wheelpad.wanted === 'stick' ? 'goStick' : 'go').classList.add('chosen')
+$('goSide').onclick = () => side(!lefty)
+const begin = way => {
+  $('gate').hidden = true
+  wheelpad.steerBy(way)
+  const request = root.requestFullscreen || root.webkitRequestFullscreen
+  if (request && !(document.fullscreenElement || document.webkitFullscreenElement))
+    Promise.resolve(request.call(root)).then(() => screen.orientation?.lock?.('landscape')).catch(() => {})
+  wake()
 }
+$('go').onclick = () => begin('tilt')
+$('goStick').onclick = () => begin('stick')
+// On iOS a swipe from the screen edge under the thumb would leave the page.
+$('drive').addEventListener('touchstart', e => e.preventDefault(), {passive:false})
 $('full').hidden = !(root.requestFullscreen || root.webkitRequestFullscreen)
 $('full').onclick = async () => {
   try {
@@ -318,7 +252,7 @@ $('full').onclick = async () => {
     else {
       await (root.requestFullscreen || root.webkitRequestFullscreen).call(root)
       // Leaving fullscreen drops the lock the start card took. Take it again.
-      if (!classic) await screen.orientation?.lock?.('landscape').catch(() => {})
+      await screen.orientation?.lock?.('landscape').catch(() => {})
     }
   } catch { toast('Fullscreen unavailable') }
 }
@@ -334,19 +268,13 @@ document.addEventListener('visibilitychange',wake)
 document.addEventListener('pointerdown',wake)
 window.addEventListener('pageshow',wake)
 window.addEventListener('hashchange', () => location.reload())
-tap('auto', () => {
-  auto = !auto
-  $('auto').setAttribute('aria-pressed',auto)
-  buttons()
-  send()
-})
 function command(action) {
   if (!send.action?.(action,phase)) toast('Waiting for the big screen')
 }
 for (const el of document.querySelectorAll('[data-action]'))
   tap(el.id,()=>{ if (!el.disabled) command(el.dataset.action) })
 
-// ---- The garage of the tilt pad: choose by picture ----
+// ---- The garage: choose by picture ----
 // The host sends its catalogs as data (names of `cast` and `karts`, `tags`),
 // what this seat has (`id`, `model`) and who holds each driver (`held`: a
 // seat number, negative when that seat is ready and keeps it). The pictures
@@ -375,7 +303,7 @@ function pickers(g) {
     }))
 }
 function garage(g) {
-  const pictured = !classic && Array.isArray(g.cast) && Array.isArray(g.karts) &&
+  const pictured = Array.isArray(g.cast) && Array.isArray(g.karts) &&
     Number.isInteger(g.id) && Number.isInteger(g.model)
   document.body.classList.toggle('pictured',pictured)
   if (!pictured) return
@@ -421,7 +349,7 @@ function gauges(g) {
     const earlyReady = !phase && input.ready && title && !g.ready
     input.ready = false
     // From the garage or a result, not a resume and not a phone that woke.
-    if (live && (phase === 'title' || phase === 'results')) wheelpad?.newRace()
+    if (live && (phase === 'title' || phase === 'results')) wheelpad.newRace()
     phase = g.phase
     // A final pedal tap must never accept a result behind it.
     clearTimeout(resultTimer)
@@ -452,7 +380,6 @@ function gauges(g) {
   $('ready').setAttribute('aria-pressed',!!g.ready)
   $('start').hidden = !title || !g.leader
   $('start').disabled = g.tips || !g.canStart
-  $('auto').hidden = !live
   $('rear').hidden = !live && !(finished && g.film)
   $('rear').textContent = finished ? 'Finish cam' : 'Rear'
   startCorner(live && g.leader ? (g.card ? 'skip' : 'pause') : null)
@@ -494,7 +421,7 @@ $('end').querySelector('form').onsubmit = e => {
 }
 const code = location.hash.slice(1).toUpperCase()
 if (/^[A-HJKMNP-Z2-9]{6}$/.test(code)) {
-  $('gate').hidden = classic
+  $('gate').hidden = false
   send = connect({code,input,status,event,reset})
 }
 else status({text:'Enter the room code',ended:true})

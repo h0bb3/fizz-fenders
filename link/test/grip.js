@@ -4,7 +4,7 @@ import {chromium} from 'playwright-core'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {createServer} from '../server/server.js'
-import {blockAnalytics} from './network.js'
+import {blockAnalytics,fakeSensor,pose} from './network.js'
 
 const port=Number(process.env.SOFA_PORT||8646)
 const root='http://127.0.0.1:'+port+'/'
@@ -24,18 +24,6 @@ try {
   server.shutdown()
 }
 
-// Beta and gamma, as the W3C event reports them, for a phone held sideways:
-// `wheel` degrees clockwise, its screen leaning `back` degrees from upright,
-// its top edge to the left (`side` 1, screen angle 90) or right (−1, 270).
-function pose(wheel,back=35,side=1){
-  const rad=Math.PI/180
-  const right=-Math.sin(wheel*rad)*Math.cos(back*rad), top=Math.cos(wheel*rad)*Math.cos(back*rad), out=Math.sin(back*rad)
-  const [x,y]=side>0?[top,-right]:[-top,right]
-  const b=Math.asin(y)/rad
-  // Past upright the screen faces down and the Euler angles flip, as on a real phone.
-  return out>=0?{beta:b,gamma:Math.atan2(-x,out)/rad}:{beta:(b>=0?180:-180)-b,gamma:Math.atan2(x,-out)/rad}
-}
-
 async function drive(transport){
   const errors=[],pages=[]
   const shots=process.env.SHOTS
@@ -50,6 +38,7 @@ async function drive(transport){
     p.setDefaultTimeout(15000)
     p.on('pageerror',e=>{errors.push(e);console.error(e)})
     await blockAnalytics(p)
+    await fakeSensor(p)
     await p.addInitScript(([relay,sensor,layout,asks])=>{
       if(relay)window.RTCPeerConnection=undefined
       if(asks){
@@ -59,39 +48,25 @@ async function drive(transport){
         DeviceOrientationEvent.requestPermission=async()=>{asked.push(['orientation',inTap()]);return asks}
         DeviceMotionEvent.requestPermission=()=>{asked.push(['motion',inTap()]);return Promise.reject(new Error('NotAllowedError'))}
       }
-      if(layout)try{localStorage.setItem('layout',layout)}catch{}
+      // A phone that last used the first layout, which is gone, and its tilt.
+      if(layout)try{
+        localStorage.setItem('layout',layout)
+        localStorage.setItem('steering','tilt')
+        localStorage.removeItem('grip-steer')
+        localStorage.removeItem('grip-side')
+      }catch{}
       window.rumbles=[]
       window.fullscreens=0
       window.locks=[]
-      window.screenAngle=90
       Object.defineProperty(navigator,'vibrate',{value:n=>rumbles.push(n)})
       Object.defineProperty(navigator,'wakeLock',{value:{async request(){
         return {released:false,async release(){this.released=true}}
       }}})
       // A headless browser has no screen to fill. Count the requests instead.
       Element.prototype.requestFullscreen=async()=>{fullscreens++}
-      if(screen.orientation){
-        Object.defineProperty(screen.orientation,'angle',{get:()=>screenAngle})
-        screen.orientation.lock=async type=>{locks.push(type)}
-      }
+      if(screen.orientation)screen.orientation.lock=async type=>{locks.push(type)}
       // A page served over http on a LAN has no motion sensor at all.
       if(!sensor)delete window.DeviceOrientationEvent
-      // The sensor: repeats the last pose at 60 Hz, like a phone at rest.
-      window.hold=(beta,gamma)=>{
-        clearInterval(window.sensor)
-        const fire=()=>window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta,gamma}))
-        window.sensor=setInterval(fire,1000/60)
-        window.tiltAt=performance.timeOrigin+performance.now()
-        fire()
-      }
-      // Chromium reports an orientation only when it changes, so a steady
-      // hand is silent there while the raw motion event keeps coming.
-      window.steady=on=>{
-        clearInterval(window.sensor)
-        clearInterval(window.pulse)
-        const reading=on==='empty'?{}:{accelerationIncludingGravity:{x:0,y:0,z:9.81}}
-        if(on)window.pulse=setInterval(()=>window.dispatchEvent(new DeviceMotionEvent('devicemotion',reading)),1000/60)
-      }
       window.wall=()=>performance.timeOrigin+performance.now()
       // Count the input frames that leave the phone, on either path.
       window.frames={count:0,bytes:0}
@@ -697,15 +672,28 @@ async function drive(transport){
       const quickTaps=async()=>{
         await tv.evaluate(()=>{ cars[0].item=1; pressed=[0,0] })
         const gear=await own.locator('#gear').boundingBox(),set=await settings()
+        // Where the settings will lie, to tap a spot that has both a
+        // setting and the button beneath it.
+        await own.locator('#gear').tap()
+        await own.waitForTimeout(450)
+        const lie=await own.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(b=>b.offsetWidth).map(b=>{
+          const r=b.getBoundingClientRect()
+          return [r.left,r.top,r.right,r.bottom]
+        }))
+        await own.locator('#done').tap()
         for(const id of ['#drink','#drift']){
-          const under=await own.locator(id).boundingBox()
+          const box=await own.locator(id).boundingBox()
+          const spots=lie.map(([l,t,r,b])=>[Math.max(l,box.x),Math.max(t,box.y),Math.min(r,box.x+box.width),Math.min(b,box.y+box.height)])
+            .filter(([l,t,r,b])=>r-l>24&&b-t>24)
+          assert.ok(spots.length,'no setting lies over '+id)
+          const [l,t,r,b]=spots[0],under={x:(l+r)/2,y:(t+b)/2,width:0,height:0}
           await tapAt(gear)
           await own.waitForTimeout(60)
           await tapAt(under)
           await own.waitForTimeout(450)
           assert.ok(await own.locator('#sheet').isVisible(),'the tap over '+id+' closed or left the sheet')
           // A setting does lie there, and it was not pressed.
-          assert.ok(await own.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('#sheet button'),[under.x+under.width/2,under.y+under.height/2]))
+          assert.ok(await own.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('#sheet button'),[under.x,under.y]))
           assert.equal(await settings(),set)
           await own.locator('#done').tap()
         }
@@ -828,7 +816,7 @@ async function drive(transport){
       console.log(transport,'a phone locked upright drives nothing before its page has turned, and turns it for a stick driver too')
     }
 
-    // ---- Without a sensor the stick steers too; the first layout is one tap away ----
+    // ---- Without a sensor the stick steers too ----
     for(const kind of ['refused','absent','silent']){
       const plain=await page({width:844,height:390},{sensor:kind!=='absent',asks:kind==='refused'?'denied':undefined})
       const touch=await plain.context().newCDPSession(plain)
@@ -836,7 +824,7 @@ async function drive(transport){
       await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
       if(kind==='absent'){
         await shot(plain,'start-card')
-        await plain.getByText('First layout: ☰ › Controls').waitFor()
+        assert.ok(!(await plain.locator('#gate').textContent()).includes('First layout'))
         await plain.setViewportSize({width:568,height:320})
         const outside=await plain.evaluate(()=>[...document.querySelector('#gate').children].filter(el=>{
           const r=el.getBoundingClientRect()
@@ -847,6 +835,19 @@ async function drive(transport){
         await plain.setViewportSize({width:844,height:390})
       }
       await plain.locator('#go').tap()
+      if(kind==='silent'){
+        // The pad waits a moment for the sensor before it says the stick
+        // steers. A thumb that is steering with it by then keeps its lock.
+        const zone=await plain.locator('#stick').boundingBox()
+        const at=(type,dx,dy)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:[{id:0,x:zone.x+zone.width/2+dx,y:zone.y+zone.height/2+dy}]})
+        await at('touchStart',0,0)
+        await at('touchMove',80,-80)
+        await wait(()=>padAxes[0].active&&padAxes[0][0]===1&&padAxes[0][3]===1)
+        await plain.getByText('No tilt sensor · the stick steers').waitFor()
+        await plain.waitForTimeout(200)
+        assert.deepEqual(await axesOf(),[1,0,1])
+        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      }
       await plain.getByText(kind==='refused'?'Motion is off · the stick steers':'the stick steers').waitFor()
       // A refused sensor stays refused, whatever it sends.
       if(kind==='refused')await plain.evaluate(({beta,gamma})=>hold(beta,gamma),pose(30))
@@ -896,45 +897,89 @@ async function drive(transport){
         await plain.waitForTimeout(300)
         assert.equal(await steerOf(),0)
         console.log(transport,'the driver can choose the stick with a working sensor, and it is remembered')
-        // The first layout: slider and four pedals, no axes, as before.
-        await plain.locator('#gear').tap()
-        await plain.getByText('Tilt and stick').waitFor()
-        await plain.locator('#swap').tap()
-        await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
-        await plain.locator('[data-key=gas]').waitFor()
-        assert.ok(await plain.locator('#gate').isHidden()&&await plain.locator('#stick').isHidden())
-        const wheel=await plain.locator('#wheel').boundingBox(), gas=await plain.locator('[data-key=gas]').boundingBox()
-        await tv.evaluate(()=>{padMarks.length=0})
-        await plain.evaluate(()=>{
-          window.touched=[]
-          addEventListener('pointerdown',()=>touched.push(wall()),true)
-        })
-        const before=[]
-        for(let i=0;i<15;i++){
-          await plain.waitForTimeout(90+i*7)
-          await tv.evaluate(()=>{padMarks.length=0})
-          await plain.evaluate(()=>{touched.length=0})
-          await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:0,x:wheel.x+wheel.width*.8,y:wheel.y+wheel.height/2}]})
-          await wait(()=>padMarks.some(m=>m[1]>.3))
-          before.push(await tv.evaluate(()=>padMarks.find(m=>m[1]>.3)[0])-await plain.evaluate(()=>touched[0]))
-          await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
-        }
-        console.log(transport,'first layout, slider to host: median '+median(before).toFixed(1)+' ms, worst '+Math.max(...before).toFixed(1))
-        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
-          {id:0,x:wheel.x+wheel.width*.8,y:wheel.y+wheel.height/2},{id:1,x:gas.x+gas.width/2,y:gas.y+gas.height/2}]})
-        await wait(()=>!padAxes[0].active&&phone[0]===9&&cars[0].throttle&&cars[0].turn>.2)
-        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
-        await shot(plain,'first-layout')
-        await plain.locator('#pause').tap()
-        await wait(()=>state==='paused')
-        await plain.locator('#gear').tap()
-        await plain.getByText('Slider and pedals').waitFor()
-        for(const id of ['#steerBy','#sense','#side'])assert.ok(await plain.locator(id).isHidden(),id+' in the first layout')
-        await plain.locator('#swap').tap()
-        await plain.locator('#go').waitFor()
-        console.log(transport,'the first layout is one tap away and drives as before')
       }
       await plain.close()
+      await wait(()=>!connectedPads.has(0))
+    }
+
+    // ---- The first layout is gone: a phone that had chosen it gets this pad ----
+    {
+      const old=await page({width:844,height:390},{layout:'classic'})
+      const touch=await old.context().newCDPSession(old)
+      await old.goto(url)
+      await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
+      // It lands on the start card as a new phone does: tilt lit, the stick
+      // on the right, and nothing of the first layout on the page.
+      await old.locator('#go').waitFor()
+      assert.deepEqual(await old.evaluate(()=>[localStorage.getItem('layout'),localStorage.getItem('steering'),
+        [...document.querySelectorAll('#gate .chosen')].map(b=>b.id),document.body.className,
+        document.querySelectorAll('#swap,#tilt,#center,#auto,[data-key=gas],[data-key=brake],.pedals').length,
+        document.querySelector('#gate').textContent.includes('First layout')]),
+        ['classic','tilt',['go'],'',0,false])
+      await old.locator('#go').tap()
+      await old.evaluate(({beta,gamma})=>hold(beta,gamma),pose(18))
+      await old.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
+      const zone=await old.locator('#stick').boundingBox()
+      assert.ok(zone.x>422,'stick on the right')
+      const x=zone.x+zone.width/2,y=zone.y+zone.height/2
+      const thumb=(type,dy,more=[])=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:[{id:0,x,y:y+dy},...more]})
+      await thumb('touchStart',0)
+      await thumb('touchMove',-80)
+      await wait(()=>padAxes[0].active&&padAxes[0][0]===1&&padAxes[0][3]>.4&&padAxes[0][3]<.6)
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      // The settings have no Controls any more, and nothing is clipped.
+      await old.locator('#gear').tap()
+      await old.waitForTimeout(450)
+      for(const [width,height] of [[844,390],[740,360],[568,320]]){
+        await old.setViewportSize({width,height})
+        assert.deepEqual(await old.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(el=>el.offsetWidth).map(el=>{
+          const r=el.getBoundingClientRect()
+          return el.id+(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||r.height<44||r.width<44?' clipped':'')
+        })),['steerBy','sense','side','full','volume','done'],'settings at '+width+'×'+height)
+      }
+      await old.setViewportSize({width:844,height:390})
+      await shot(old,'settings-844x390')
+      await old.locator('#done').tap()
+      console.log(transport,'a phone with the first layout in its storage gets the start card and tilts; the settings have no Controls')
+
+      // ---- A pad of plain keys still drives ----
+      // The five spare bits stay 0 for a host that has not said it reads
+      // levels: that is the frame the first layout sent, and an older pad
+      // page still open on a phone sends it. Here the big screen stops
+      // saying so to this phone, and the same pad answers with keys.
+      await tv.evaluate(()=>{
+        const pad=phones[0].pad,send=pad.send
+        window.sayAxes=()=>{pad.send=send}
+        pad.send=data=>send(data.race?{...data,race:{...data.race,axes:undefined}}:data)
+      })
+      await wait(()=>phones[0].pad.input.axes===false)
+      const drift=await old.locator('#drift').boundingBox(),drink=await old.locator('#drink').boundingBox()
+      const mid=box=>({x:box.x+box.width/2,y:box.y+box.height/2})
+      await thumb('touchStart',0)
+      // Half gas is a whole key, with the tilt as the steering.
+      await thumb('touchMove',-35)
+      await wait(()=>!padAxes[0].active&&phone[0]===9&&cars[0].throttle&&cars[0].turn>.2)
+      assert.deepEqual(await tv.evaluate(()=>{const b=phones[0].pad.input;return [b.axes,b.level,b.gas,b.brake,b.steer>.4&&b.steer<.6]}),[false,0,true,false,true])
+      // The other thumb comes down on Drift and rolls onto Drink.
+      await thumb('touchStart',-35,[{id:1,...mid(drift)}])
+      await wait(()=>!padAxes[0].active&&phone[0]===25)
+      await thumb('touchMove',-35,[{id:1,...mid(drink)}])
+      await wait(()=>!padAxes[0].active&&phone[0]===57)
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await thumb('touchStart',0)
+      await thumb('touchMove',35)
+      await wait(()=>!padAxes[0].active&&phone[0]===10&&phones[0].pad.input.level===0)
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await wait(()=>phone[0]===8)
+      // Said again, the levels come back.
+      await tv.evaluate(()=>sayAxes())
+      await wait(()=>phones[0].pad.input.axes===true)
+      await thumb('touchStart',0)
+      await thumb('touchMove',-35)
+      await wait(()=>padAxes[0].active&&padAxes[0][0]>.2&&padAxes[0][0]<.8)
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      console.log(transport,'a pad of plain keys (spare bits 0) drives: gas, brake, steering, Drift and Drink')
+      await old.close()
       await wait(()=>!connectedPads.has(0))
     }
     assert.deepEqual(errors,[])
