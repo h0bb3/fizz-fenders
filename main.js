@@ -1,4 +1,5 @@
 soundHint()
+$('enableSound').onclick=()=>setMuted(false)
 $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
@@ -63,7 +64,6 @@ function frame(timestamp) {
   const dt = Math.min(Math.max(0,(now-(_last??now))/1000), .1);_last=now;       // a hidden window must not leap ahead
 
   readGamepads()
-  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); soundHint(); }
   const waiting = runReel(dt);
   if (waiting) {                       // an iris or a title card: any key only skips it
     _stepPressed.clear();
@@ -116,8 +116,8 @@ function frame(timestamp) {
 // enable sound without also accepting a rematch.
 $('go').onclick=()=>{startRound(); $('go').blur()}
 $('again').onclick=()=>_pressed.add('Enter')
-// The second half of a double click can land on Play (or a picker)
-// where Garage stood. Only swallow a repeat at that spot.
+// A burst of clicks can land on Play or a picker where Garage stood.
+// Keep the guard until the clicks move away or the burst stops.
 let garageClick
 $('toGarage').onclick=event=>{
  garageClick={x:event.clientX,y:event.clientY,time:event.timeStamp}
@@ -125,11 +125,11 @@ $('toGarage').onclick=event=>{
 }
 $('title').addEventListener('click',event=>{
  const last=garageClick
- garageClick=null
  if(last && event.timeStamp-last.time<450 && Math.hypot(event.clientX-last.x,event.clientY-last.y)<24){
+  last.time=event.timeStamp
   event.preventDefault()
   event.stopPropagation()
- }
+ }else garageClick=null
 },true)
 function watchGraphics(){
  const notice=$('graphicsHelp')

@@ -54,8 +54,8 @@ let again=0,tries=0
 function load(names=[]){
  for(const name of names)asked.add(name)
  const queue=[...asked].filter(name=>!buffers[name])
- return loading=fetchAll(queue).then(()=>{failed='';tries=0;return true},e=>{
-  failed=e.message;again=performance.now()+min(30000,1000*2**tries++);return false
+ return loading=fetchAll(queue).then(()=>{failed='';tries=0;soundHint();return true},e=>{
+  failed=e.message;again=performance.now()+min(30000,1000*2**tries++);soundHint();return false
  })
 }
 async function fetchAll(queue){
@@ -359,6 +359,12 @@ addEventListener('keydown',event=>{
  const step={Minus:-.1,NumpadSubtract:-.1,Equal:.1,NumpadAdd:.1}[event.code]
  if(step&&!event.ctrlKey&&!event.metaKey)setVolume(volume+step)
 })
+// One missing effect needn't interrupt a working soundtrack.
+soundFrame.notice=()=>!volume?'Volume 0 · Press M':failed&&!Object.keys(buffers).length?'Sound failed · Retry':''
+soundFrame.restore=()=>{
+ if(!volume)setVolume(.8)
+ if(again)again=1
+}
 // The band plays the last lap a tone up. The phones follow the key.
 soundFrame.raised=()=>!!tune&&inLast()
 addEventListener('online',()=>{if(again)again=1})

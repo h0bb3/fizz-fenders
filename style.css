@@ -329,13 +329,12 @@ h2{font-size:5vw;color:var(--sun)}
 
 button#enableSound{position:fixed;z-index:91;top:1.6%;left:2%;margin:0;padding:.32em .68em .39em 2.15em;border-radius:.56em;background:var(--ink);color:var(--cream);font:1.91vw/1.1 Lilita;box-shadow:0 .14em var(--sun);text-decoration:none;white-space:nowrap}
 #enableSound svg{position:absolute;left:.45em;top:50%;transform:translateY(-50%);width:1.35em;color:var(--sun)}
-#enableSound span{color:var(--sun)}
 #hud:not([hidden])~#enableSound{top:auto;bottom:3.5%;left:27%;transform:translateX(-50%);font-size:1.58vw}
-#hud:not([hidden])~#enableSound span{display:block}
-#hud.split:not([hidden])~#enableSound{left:50%;top:47%;bottom:auto}
-#hud.quad:not([hidden])~#enableSound{top:50%;transform:translate(-50%,-50%);font-size:min(1.5vw,2vh)}
-#hud.quad:not([hidden])~#enableSound span{display:inline}
+/* Above the lower-left map, clear of the divider and the other lanes. */
+#hud.split:not([hidden])~#enableSound{left:1.25%;bottom:calc(4% + 9.6vw);transform:none;font-size:min(1.45vw,2.4vh)}
+#hud.quad:not([hidden])~#enableSound{bottom:calc(2.5% + 7.1vw);font-size:min(1.4vw,2vh)}
 #over.show~#enableSound{left:auto;right:2%}
+#review:not([hidden])~#enableSound{top:12%}
 /* #drinks=1: the drink you hold as a big picture */
 [data-field="pocket"].big{right:3%;top:3.2%;display:flex;flex-direction:column;align-items:center;padding:0;background:none;border:0;box-shadow:none;transform:none;font-size:1.5vw;white-space:nowrap}
 [data-field="pocket"].big img{position:static;width:12.4vw;height:auto;transform:none;animation:served .34s cubic-bezier(.3,1.7,.5,1)}

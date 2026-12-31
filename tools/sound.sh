@@ -11,6 +11,15 @@ meter='=(()=>{const c=soundFrame.check();window.peak=0;window.power={trim:[],duc
 levels='=(()=>{const db=a=>(10*Math.log10(a.reduce((x,y)=>x+y,0)/a.length+1e-12)).toFixed(1);return "peak "+peak.toFixed(3)+", output "+db(power.trim)+" dB, music "+db(power.duck)+" dB, effects "+db(power.effects)+" dB"})()'
 drive() { nice -n 19 node tools/drive.mjs "$@"; }
 race() {
+# M as the first gesture enables sound. Muting and turning the slider
+# all the way down both leave a way back after a reload.
+drive 'assert=$("enableSound").innerText==="Click for sound"' KeyM:.2 "$ready" \
+ 'assert=!_muted&&!saved.get("muted")&&_audio.state==="running"&&$("enableSound").hidden&&state==="title"' \
+ :.1 KeyM:.1 reload 'assert=_muted&&!$("enableSound").hidden&&$("enableSound").innerText.includes("Muted")' \
+ KeyM:.2 'assert=!_muted&&$("enableSound").hidden' \
+ '=const v=$("volume").querySelector("input");v.value=0;v.oninput();true' reload \
+ 'assert=!$("enableSound").hidden&&$("enableSound").innerText.includes("Volume 0")' \
+ KeyM:.2 'assert=!_muted&&soundFrame.check().volume===.8&&$("enableSound").hidden'
 drive 'assert=!$("enableSound").hidden&&!_audio&&!performance.getEntriesByType("resource").some(r=>r.name.includes("/sound/"))' \
  KeyV:.2 "$ready" "$whole" 'assert=$("enableSound").hidden' "$meter" :.6 "$(is 'c.tune==="menu"')" KeyV:.2 :.1 KeyV:.2 "$(is 'h("select:-1")>1&&player.vehicle===vehicles[0]')" \
  Enter:.1 ArrowUp:2.2 "$(is 'h("tick:-1")===3&&h("go:-1")===1&&c.tune==="race"')" '=window.raceAt=soundFrame.check().started' \
@@ -99,14 +108,14 @@ drive KeyV:.2 "$ready" Enter:.1 ArrowUp:2.6 \
 fallback() {
 # One file gone must not take the others with it: Ogg missing brings the MP3, both missing only that sound.
 drive '=window.net=fetch;window.fetch=(u,...a)=>net(/tick.ogg|(go|lap)[.]/.test(u)?"sound/none":u,...a);1' KeyV:.2 '=(async()=>{for(let i=0;i<80&&Object.keys(soundFrame.check().buffers).length<soundFrame.check().names.length-2;i++)await new Promise(r=>setTimeout(r,100));return 1})()' \
- "$(is 'c.names.filter(n=>!c.buffers[n]).sort().join()==="go,lap"&&!!c.failed&&c.format==="ogg"')"
+ "$(is 'c.names.filter(n=>!c.buffers[n]).sort().join()==="go,lap"&&!!c.failed&&c.format==="ogg"&&$("enableSound").hidden')"
 # A tab nobody sees is silent and goes on when it shows again, with the band and with the old oscillators.
 rest='=(async()=>{const see=async h=>{Object.defineProperty(document,"hidden",{value:h,configurable:true});document.dispatchEvent(new Event("visibilitychange"));await new Promise(r=>setTimeout(r,100));return _audio.state};window.rested=[await see(true),(_unlockSound(),await see(true)),await see(false)].join();dispatchEvent(new Event("pagehide"));await new Promise(r=>setTimeout(r,100));rested+=","+_audio.state;dispatchEvent(new Event("pageshow"));await new Promise(r=>setTimeout(r,100));return rested+=","+_audio.state})()'
 # MP3 stands in where a browser cannot read Ogg Opus. Without any files the race is whole and silent.
 drive '=(()=>{const d=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=function(b,y,n){if(new Uint8Array(b)[0]===79)return Promise.reject(Error("no Opus"));return d.call(this,b,y,n)};return 1})()' KeyV:.2 "$ready" "$whole" 'assert=soundFrame.check().format==="mp3"' "$rest" 'assert=rested==="suspended,suspended,running,suspended,running"'
 # When the network is back the band comes in, also in the middle of a race.
-drive '=window.net=fetch;window.fetch=()=>Promise.reject(Error("offline"));1' KeyV:.2 Enter:.1 ArrowUp:5 'assert=player.v>25&&state==="playing"&&!synth&&!Object.keys(soundFrame.check().buffers).length&&!!soundFrame.check().failed' \
- '=fetch=net;dispatchEvent(new Event("online"));1' ArrowUp:2.5 "$ready" "$whole" ArrowUp:.3 "$(is 'c.tune==="race"')"
+drive '=window.net=fetch;window.fetch=()=>Promise.reject(Error("offline"));1' KeyV:.2 Enter:.1 ArrowUp:5 'assert=player.v>25&&state==="playing"&&!synth&&!Object.keys(soundFrame.check().buffers).length&&!!soundFrame.check().failed&&!$("enableSound").hidden&&$("enableSound").innerText.includes("Retry")' \
+ '=fetch=net;dispatchEvent(new Event("online"));1' ArrowUp:2.5 "$ready" "$whole" ArrowUp:.3 "$(is 'c.tune==="race"&&$("enableSound").hidden')"
 HASH='#seed=5&sound=synth' drive KeyV:.2 Enter:.1 ArrowUp:3 'assert=synth&&onCue===null&&typeof soundFrame==="undefined"&&!!motor' "$rest" 'assert=rested==="suspended,suspended,running,suspended,running"'
 }
 if [ $# = 0 ]; then race; drinks; shutter; midnight; four; modes; turns; fallback; else "$1"; fi

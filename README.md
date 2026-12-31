@@ -45,7 +45,7 @@ Press **1–4** in the garage to reserve keyboard seats before adding phones or 
 
 **Gamepad** · Press **A** to join. Pick a driver with left or right and a kart with **X**. Steer with the stick or D-pad. Use **A** or **RT** for gas, **LT** to brake, **X** to drift, **B** for a drink and **Y** to look back. P1 uses **Start** to race, pause or resume.
 
-**Sound** · Click, tap or press a key on the big screen for sound. A phone can only start its own audio. **M** toggles the records, pit band and effects. **−** and **+** adjust volume. There’s also a slider on pause.
+**Sound** · Click or tap the big screen for sound. A phone can only start its own audio. **M** enables sound if it is locked, muted or at zero volume. Press **M** again to mute. Other keys keep their usual actions, including **Enter** and **Space** to start. **−** and **+** adjust volume. There’s also a slider on pause.
 
 ## Four phones, one screen
 

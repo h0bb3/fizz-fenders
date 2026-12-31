@@ -136,10 +136,28 @@ function hushFountain(hush){
 let _audio = null, _muted = saved.get('muted', false);
 // Listen across the whole tab, including controls outside the canvas. Touch
 // can grant activation only on release. A resume request can still be blocked.
-function soundHint(){
-  $('enableSound').hidden=_muted||_audio?.state==='running'
+function soundMessage(){
+  if(_muted)return 'Muted · Press M'
+  return window.soundFrame?.notice?.()||(_audio?.state==='running'?'':'Click for sound')
 }
-for(const event of ['keydown','click'])addEventListener(event,_unlockSound,true)
+function soundHint(){
+  const button=$('enableSound'),message=soundMessage()
+  button.hidden=!message
+  if(message)button.querySelector('span').textContent=message
+}
+function setMuted(muted){
+  _muted=muted
+  saved.set('muted',muted)
+  if(!muted)window.soundFrame?.restore?.()
+  soundHint()
+}
+addEventListener('keydown',event=>{
+  // Decide before resume can change the context state. A first M enables sound.
+  if(ACTIONS.mute.includes(event.code)&&!event.repeat&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&!graphicsLost)
+    setMuted(!soundMessage())
+  _unlockSound()
+},true)
+addEventListener('click',_unlockSound,true)
 addEventListener('pointerup',event=>{if(event.pointerType!=='mouse')_unlockSound()},true)
 function _unlockSound() {
   if(document.hidden||_audio?.state==='running')return

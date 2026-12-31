@@ -184,7 +184,6 @@ function publishPhones(){
   const label=waiting.length?'Ready up · '+waiting.join(' '):readyToRace()?'':'Pairing…'
   if($('phoneWait').textContent!==label)$('phoneWait').textContent=label
   $('phoneHint').hidden=!waiting.length
-  $('enableSound').hidden=_muted||_audio?.state==='running'
  }
  const readyCount=players.filter(entry=>entry.ready).length
  const phase=phaseName()
@@ -276,7 +275,6 @@ async function connectPads(){
    if(!room || document.hidden)await wake.release()
   }catch{}finally{waking=false}
  }
- $('enableSound').onclick=_unlockSound
  const badges=[...$('peers').children]
  badges.forEach((button,i)=>{
   button.onclick=()=>{
