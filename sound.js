@@ -97,7 +97,7 @@ const crowd=()=>[0,2,3.5,4.5][seats-1]
 function shot(name,p,{db=0,at=0,rate=1,side=null}={}){
  const spec=shots[name];if(!spec||!buffers[name])return
  const i=spec.room||!p?-1:p.i,key=name+':'+i,now=ctx.currentTime,since=now-(last[key]??-9)
- if(since<(spec.gap||.04)||voices.size>=28)return
+ if(since<(spec.gap||.04)||voices.size-(bell?.pending.length||0)>=28)return
  if(spec.gap){
   // A pack rubs shoulders all the time. No two knocks are alike, and a row of them gets quieter.
   worn[key]=max(0,(worn[key]||0)-since/1.2)+1
@@ -152,6 +152,7 @@ function direct(){
  if(state==='won'||state==='over'){
   const sting=state==='won'?'win':'lose'
   if(raced){
+   stopClock()
    // The shot of the line belongs to the bell and the crowd. The music of the results comes with the podium.
    if(lineFilm.duration){
     if(!called){
@@ -257,16 +258,50 @@ function burst(at){
  lastBurst=now;volley++
  shot('burst'+(1+volley%3),null,{db:h.db-(volley%2?2:0),side:h.side,rate:.94+.12*mod(volley*.618,1)})
 }
-// Twelve strokes on the beat of the band. Each one knows how far the clock is by then.
+// Keep enough of the twelve strokes on the audio clock to span a slow
+// frame. Set distance and pan again in the original 60 ms window when
+// possible. A stalled frame leaves the earlier estimate in place.
+function placeStroke(v){
+ const h=hearing(bell.at,60)
+ v.g.gain.value=level(shots.twelve.db+max(h.db,-9))
+ v.place.pan.value=h.side*.75
+}
+function stopClock(hold=false){
+ if(!bell)return
+ for(const v of bell.pending)if(v.at>ctx.currentTime){
+  v.s.stop();voices.delete(v.s);bell.left++;heard['twelve:-1']--
+ }
+ bell.pending.length=0;bell.next=0
+ if(!hold)bell=null
+}
 function toll(){
  if(!bell)return
- if(!partying()){if(state!=='paused')bell=null;return}
- const now=ctx.currentTime,loop=tune&&loops[tune.name],beat=loop?.[1]?loop[0]/loop[1]/4:.27
- if(bell.next<now)bell.next=loop?.[1]&&!freeze?tune.started+Math.ceil((now+.02-tune.started)/beat)*beat:now+.02
- if(bell.next>now+.06)return
- const h=hearing(bell.at,60)
- shot('twelve',null,{db:max(h.db,-9),side:h.side*.75,at:bell.next})
- bell.next+=beat;if(--bell.left<=0)bell=null
+ const paused=state==='paused'||state==='help'&&_helpFrom==='paused'
+ if(!partying())return stopClock(paused)
+ if(freeze)return stopClock(true)
+ const now=ctx.currentTime
+ while(bell.pending.length&&bell.pending[0].at<=now)bell.pending.shift()
+ for(const v of bell.pending)if(!v.placed&&v.at<=now+.06){placeStroke(v);v.placed=true}
+ if(!bell.left){if(!bell.pending.length)bell=null;return}
+ if(!buffers.twelve)return
+ // The last-lap change is announced at least .6 s ahead. Finish the
+ // old bar on its own beat, then strike in the new key at the change.
+ while(bell.left){
+  const next=bell.next<now?now+.02:bell.next
+  const old=tune?.name==='last'&&leaving?.name==='race'&&next<tune.started-.001
+  const band=old?leaving:tune,loop=band&&loops[band.name]
+  const beat=loop?.[1]?loop[0]/loop[1]/4:.27
+  let at=next
+  if(loop?.[1])at=band.started+Math.ceil((next-band.started)/beat-1e-6)*beat
+  if(old&&at>=tune.started-.001){bell.next=tune.started;continue}
+  bell.next=at
+  if(at>now+.6)return
+  const place=ctx.createStereoPanner();place.connect(room)
+  const v=source('twelve',place,shots.twelve.db,{at,rate:inLast(at)?2**(2/12):1})
+  v.at=at;v.place=place;v.placed=at<=now+.06;placeStroke(v)
+  voices.set(v.s,v);bell.pending.push(v);count('twelve:-1')
+  bell.left--;bell.next=at+beat
+ }
 }
 // Gates passed since the start. A rewind does not count one twice.
 const gatesBy=s=>10*Math.floor(s/lengthM)+clamp(Math.floor((mod(s,lengthM)-lengthM+204)/20)+1,0,10)
@@ -287,8 +322,8 @@ function watchPlace(p,dt){
 onCue=(name,p,x)=>{
  if(!ctx)return
  if(name==='burst'){burst(x);return}
- if(name==='midnight'){if(partying())bell={left:12,next:0,at:x};return}
- if(name==='start'){hushVoices();bell=null;counting=false;held=countdown;return}
+ if(name==='midnight'){stopClock();if(partying())bell={left:12,next:0,at:x,pending:[]};return}
+ if(name==='start'){stopClock();hushVoices();counting=false;held=countdown;return}
  if(name==='tick'||name==='go'){shot(name);return}
  if(name==='select'){
   // With several players each pick is heard from where that kart stands in the garage.
@@ -337,7 +372,7 @@ function soundFrame(dt,mix){
   festive??=loading.then(()=>load(newYear))
   for(let i=0;i<4;i++)gates(cars[i],active)
   toll()
- }else bell=null
+ }else stopClock()
  const racing=cars.slice(0,seats).filter(p=>!p.finish)
  const under=active&&racing.length?racing.filter(p=>musicState(p).underwater).length/racing.length:0
  // One of four under water takes a quarter of the way down. The tune drops into the sea with the last of them.

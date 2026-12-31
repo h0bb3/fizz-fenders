@@ -67,16 +67,58 @@ midnight() {
 # The New Year course: its files come when it is chosen, the garage is silent, and the race counts down.
 party="$(is 'c.newYear.every(n=>c.buffers[n])')"
 log='=window.c0=n=>soundFrame.check().buffers[n];window.said=[];window.heardOf=(n)=>said.filter(x=>x[0].startsWith(n));1'
-watch='=(()=>{const c=soundFrame.check(),s=c.ctx.createBufferSource.bind(c.ctx);c.ctx.createBufferSource=()=>{const n=s(),go=n.start.bind(n);n.start=(at=0,o)=>{const c=soundFrame.check(),name=[...c.newYear].find(k=>c.buffers[k]===n.buffer);if(name)said.push([name,Math.max(at,c.ctx.currentTime)]);return go(at,o)};return n};return 1})()'
+watch='=(()=>{
+ const c=soundFrame.check(),s=c.ctx.createBufferSource.bind(c.ctx)
+ window.strokes=[]
+ c.ctx.createBufferSource=()=>{
+  const n=s(),go=n.start.bind(n),stop=n.stop.bind(n)
+  n.start=(at=0,o)=>{
+   const name=c.newYear.find(k=>c.buffers[k]===n.buffer),now=c.ctx.currentTime
+   if(name)said.push([name,Math.max(at,now)])
+   if(name==="twelve"){
+    const stroke={at,lead:at-now,rate:n.playbackRate.value}
+    strokes.push(stroke);n.stop=t=>{stroke.cancelled=true;stop(t)}
+   }
+   return go(at,o)
+  }
+  return n
+ }
+ return 1
+})()'
+# Follow the actual sources through a pause, a Still Soda and a switch to the last lap.
+interrupt='=(()=>{
+ const ctx=soundFrame.check().ctx,queue=()=>strokes.filter(v=>!v.cancelled&&v.at>ctx.currentTime)
+ const tick=options=>soundFrame(0,{...musicState(),...options})
+ cue("midnight",null,player.obj.position);tick()
+ const before=queue()
+ show("paused");tick()
+ if(before.length<2||queue().length)throw Error("clock during pause")
+ show("playing");tick()
+ if(!queue().length)throw Error("no clock on resume")
+ player.threat={id:6,left:1};tick()
+ if(queue().length)throw Error("clock while slowing")
+ player.threat=null;tick({hush:true})
+ if(queue().length)throw Error("clock in silence")
+ tick()
+ const back=queue()
+ tick({muted:true})
+ if(!back.length||back.some(v=>v.cancelled))throw Error("mute changed clock phase")
+ player.lap=laps;tick()
+ window.change=soundFrame.check().started
+ return true
+})()'
 drive KeyV: "$ready" "$log" "$watch" 'assert=!soundFrame.check().newYear.some(c0)&&!performance.getEntriesByType("resource").some(r=>/burst|twelve|gate\d/.test(r.name))' \
  Tab: : Tab: : Tab: : Tab: 'assert=circuits[zone].midnight' '=clock=18.5;1' "$party" 'until=clock>=21.1' 'assert=said.length===0' "$meter" \
  Enter: ArrowUp: 'until=time>.6' '=said.length=0;botReady=Infinity;for(const p of cars){p.safe=99;p.s=p.i*9;p.x=p.i%2*8-4}clock=19.4;1' 'until=clock>=24.8&&heardOf("twelve").length>=12' \
  '=JSON.stringify(said.map(x=>[x[0],+(x[1]-said[0][1]).toFixed(2)]))' \
+ 'assert=strokes.length===12&&strokes.every(v=>!v.cancelled&&v.rate===1)&&strokes.some(v=>v.lead>.45)' \
  'assert=(()=>{const t=heardOf("twelve").map(x=>x[1]),b=36.923083/128;return t.length===12&&t.every((x,i)=>!i||Math.abs(x-t[i-1]-b)<.005)&&Math.abs((t[0]-soundFrame.check().started)/b%1-.5)>.48})()' \
  'assert=(()=>{const b=heardOf("burst").map(x=>x[1]);return b.length>4&&b.every((x,i)=>!i||x-b[i-1]>.2)&&new Set(heardOf("burst").map(x=>x[0])).size===3})()' "$levels" 'assert=peak<1' \
  '=said.length=0;player.s=lengthM-225;player.v=46;player.x=0;1' 'until=player.s>=lengthM' '=heardOf("gate").map(x=>x[0]).join()' \
  'assert=heardOf("gate").map(x=>x[0]).join()==="gate10,gate9,gate8,gate7,gate6,gate5,gate4,gate3,gate2,gate1"' "$levels" 'assert=peak<1&&!soundFrame.check().failed' \
- Escape: KeyQ: 'assert=state==="title"' '=said.length=0;clock=18.9;1' 'until=clock>=21.4' 'assert=said.length===0'
+ "$interrupt" 'until=strokes.some(v=>!v.cancelled&&v.at>change+.2)' \
+ 'assert=strokes.filter(v=>!v.cancelled&&v.at>=change-.001).every(v=>Math.abs(v.rate-2**(2/12))<.001)&&strokes.some(v=>!v.cancelled&&Math.abs(v.at-change)<.001)' \
+ Escape: KeyQ: 'assert=state==="title"&&strokes.every(v=>v.cancelled||v.at<=soundFrame.check().ctx.currentTime)' '=said.length=0;clock=18.9;1' 'until=clock>=21.4' 'assert=said.length===0'
 }
 four() {
 drive Digit4: "$ready" "$meter" KeyB: KeyN: KeyH: \
