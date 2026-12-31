@@ -676,9 +676,18 @@ async function drive(transport){
       await own.evaluate(({beta,gamma})=>hold(beta,gamma),pose(30))
       await joystick(false,'stick-mode-844x390')
       await own.evaluate(()=>clearInterval(sensor))
-      // A knock from another kart shakes the phone, and a drift pop gives a shorter one (above).
+      // The full-lock drift can leave a wall hit active. Rumble fires on the
+      // rising edge, so publish neutral and the new knock in one host turn.
       await own.evaluate(()=>{ rumbles.length=0 })
-      await tv.evaluate(()=>{ cars[0].bump=.33 })
+      await wait(()=>{
+        const p=cars[0],entry=phones[0]
+        if(!fresh(entry?.pad)||entry.hits!==p.hitCount)return false
+        p.spin=p.wall=p.bump=0
+        publishPhones()
+        p.bump=.33
+        publishPhones()
+        return true
+      })
       await own.waitForFunction(()=>rumbles.includes(120))
       // A second tap right after ☰ lands on the sheet: it neither presses the
       // setting that appeared under the finger nor the Drink button beneath.
