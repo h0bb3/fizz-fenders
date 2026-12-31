@@ -361,6 +361,7 @@ Who does what, from 17:40 on 30 December:
 | 19:55 | The Claude Opus reviewer's eighth and last read of the day ([round four](review/game-round-4.md)): both commits correct, nothing that must be fixed. A phone left tilted ends the wait at 12.9 s; gas tapped every few seconds cannot hold the others past the first deadline; a Still Soda thrown at each of the twelve strokes in turn gives 28,872 strokes with no difference from the version the owner heard. That makes eight reads of this builder's work in a day, each answered by a fix that was read in the next. |
 | 20:40 | The GPT reader's last two verdicts of the day. Moonjuice Marina's dive is accepted ([its report](review/marina-dive.md)), with two mooring piles to move: from the outside lane they hide a can and a rival at the entry of the bend. The plain sum is held a third time ([its report](review/phone-round-8.md)), on one case: a thumb that lands while the screen still reports the wrong angle takes a neutral that survives when the screen is put right, and five seconds later a turn to the left steers to the right. The game that is out does not do that, so by the rule set at 19:25 the sum does not go out tonight. The fix is one line, tried by the reader; it gets its own read. |
 | 20:50 | The producer reports the day to the owner: his seven points and his four yeses are out, each read by another model family and each fix read again; thirty commits to the game since ten in the morning. Not out: the steering as a plain sum. Not tried by anybody: a real phone in a hand after today's changes, an iPhone, a television, a gamepad. |
+| 21:20 | The two mooring piles are moved, and the builder, measuring the way out of the bend and the look back as the reader had measured the way in, finds that the row on the left did the same: from the lane a kart drives on, a rival ahead was hidden at 13 places of 38. Both rows now open out towards their bends, and at no place measured is less than 96 per cent of a can or a rival to be seen, counted against the course without the harbour. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -541,6 +542,10 @@ Both ways of steering at once, here with the stick in charge:
 Moonjuice Marina's dive, before and after:
 
 ![The Marina's dive, before and after](media/build/marina-dive-before-after.jpg)
+
+A mooring pile in that dive hid a can and a rival from the outside lane, and was moved:
+
+![The Marina's piles, before and after](media/build/marina-piles.jpg)
 
 The inside of Highpour Falls's last bend, where a blind critic saw a kart under the water:
 
