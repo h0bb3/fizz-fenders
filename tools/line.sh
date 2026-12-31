@@ -81,9 +81,28 @@ browser Digit3:.1 Enter:.1 ArrowUp+KeyW:4 \
  '=player.s=finishLine-2;player.lap=laps;botReady=Infinity;true' ArrowUp:.2 \
  KeyI:9 'assert=finishTimer>25&&!cars[1].v&&cars[2].v>0' \
  :8 'assert=finishTimer>17&&!cars[2].v' \
- KeyA:.2 :7.6 'assert=finishTimer>9&&state==="playing"' \
+ KeyW:.1 :7.6 'assert=finishTimer>9&&state==="playing"' \
  :.6 'assert=finishTimer>4&&finishTimer<=5&&huds[2]("cutoff").innerText==="5 s LEFT"' \
  :5 'assert=state!=="playing"&&!cars[1].finish&&!cars[2].finish&&lineFilm.duration'
+# Tilt alone must let the clock drop. Pedals or drift on a remaining
+# seat restore the original deadline, even on a second or third cut.
+browser Digit2:.1 KeyP:.1 Enter:.1 ArrowUp:4 \
+ '=player.s=finishLine-2;player.lap=laps;botReady=Infinity;setPad(1,0,{steer:.2});true' ArrowUp:.2 \
+ '=const deadline=time+finishTimer,restored=()=>abs(time+finishTimer-deadline)<.00001
+ const tilt=()=>setPad(1,0,{steer:-1});true' :7.5 \
+ 'assert=player.finish&&restored()&&cars[1].turn>.19&&!cars[1].v' :1.4 \
+ 'assert=finishTimer>3.5&&finishTimer<4.5' ArrowUp+KeyE+KeyF:.25 \
+ 'assert=finishTimer<4.5&&!restored()' \
+ '=setPad(1,2,{steer:.2,brake:.3});true' :.1 \
+ 'assert=restored()&&finishTimer>25&&finishTimer<26&&huds[1]("cutoff").innerText==="26 s LEFT"' \
+ '=tilt();true' :7.6 'assert=restored()' :1 'assert=finishTimer>4&&finishTimer<5' \
+ ShiftLeft:.1 'assert=restored()&&finishTimer>16&&finishTimer<18' \
+ :8.5 'assert=finishTimer>4&&finishTimer<5' \
+ '=setPad(1,1,{steer:0,gas:.7});true' :.3 \
+ 'assert=restored()&&cars[1].v>0&&finishTimer>7&&finishTimer<9' \
+ :6 'assert=restored()&&finishTimer>1&&finishTimer<3' \
+ :3 'assert=state!=="playing"&&!cars[1].finish&&lineFilm.duration' \
+ Enter:.1 'assert=!finishTimer&&state==="playing"'
 # Measure the extra speed at an 80 m gap with a pop already at cruise.
 # The same gap is below the Easy Pop recovery threshold.
 browser '=function popSpeed(gap){

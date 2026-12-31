@@ -24,12 +24,14 @@ drive 'assert=$("enableSound").innerText==="Click for sound"' KeyM: "$ready" \
  KeyV: 'until=_audio.state==="running"' Equal: 'assert=soundFrame.check().volume===.1&&$("enableSound").hidden' \
  Minus: 'assert=!$("enableSound").hidden&&$("enableSound").innerText.includes("Volume 0")' \
  KeyM: 'assert=!_muted&&soundFrame.check().volume===.8&&$("enableSound").hidden'
+# Wait for the first cue at each transition. Recheck the totals at the
+# menu so that a late duplicate cannot slip through the first match.
 drive 'assert=!$("enableSound").hidden&&!_audio&&!performance.getEntriesByType("resource").some(r=>r.name.includes("/sound/"))' \
  KeyV: "$ready" "$whole" 'assert=$("enableSound").hidden' "$meter" : "$(is 'c.tune==="menu"')" KeyV: : '=window.selectAt=_audio.currentTime' 'until=_audio.currentTime-selectAt>.05' KeyV: "$(is 'h("select:-1")>1&&player.vehicle===vehicles[0]')" \
  Enter: ArrowUp: "$(is 'time>.25&&h("tick:-1")===3&&h("go:-1")===1&&c.tune==="race"')" '=window.raceAt=soundFrame.check().started' \
  ArrowUp: "$(is 'time>=3.3&&h("pickup:0")===1&&c.seat[0].loop.engine.g.gain.value>.05')" \
  ArrowUp+ArrowRight+Space: "$(is 'time>=4.9&&h("tell1-0:0")===1&&c.seat[0].loop.drift.g.gain.value>.05')" ArrowUp: "$(is 'h("pop:0")===1')" \
- ArrowUp+KeyX: "$(is '[1,2,3,4,5,6,7].some(i=>h("use"+i+":0"))')" ArrowUp: 'until=time>=6.5' "$levels" \
+ 'assert=soundFrame.check().heard["pickup:0"]===1' ArrowUp+KeyX: "$(is '[1,2,3,4,5,6,7].some(i=>h("use"+i+":0"))')" ArrowUp: 'until=time>=6.5' "$levels" \
  '=player.s=diveIn-12;1' ArrowUp: "$(is 'h("splash:0")===1&&c.wash.frequency.value<2500&&c.seat[0].water.frequency.value<4000')" \
  '=player.s=diveOut-10;1' ArrowUp: "$(is 'h("surface:0")===1&&c.wash.frequency.value>9000')" \
  Escape: "$(is 'state==="paused"&&c.wash.frequency.value<6000&&c.effects.gain.value<.01')" \
@@ -39,6 +41,12 @@ drive 'assert=!$("enableSound").hidden&&!_audio&&!performance.getEntriesByType("
  '=player.s=finishLine-14;1' ArrowUp: "$(is 'lineFilm.duration>0&&h("line:0")===1&&!c.tune&&!h("win")&&!h("lose")')" \
  : "$(is 'raised&&h("line:0")===1&&(h("win")||h("lose"))===1&&c.seat[0].loop.engine.g.gain.value<.01')" \
  KeyM: : "$(is '_muted&&c.out.gain.value<.01')" KeyM: "$(is '!_muted&&c.tune==="menu"&&h("sulk:-1")===1')" "$levels" 'assert=peak>.05&&peak<1' \
+ 'assert=(()=>{const h=soundFrame.check().heard
+  for(const key of ["go:-1","tell1-0:0","pop:0","splash:0","surface:0","lap:-1","line:0","sulk:-1"]){
+   if(h[key]!==1)throw Error(key+" played "+(h[key]||0)+" times")
+  }
+  return h["tick:-1"]===3
+ })()' \
  reload KeyV: "$ready" "$(is 'c.volume===.8')"
 }
 drinks() {

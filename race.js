@@ -71,7 +71,7 @@ function reset(){
  cupReset()
  if(seamMode)resetSeams()
  fieldSeed=FIXED_SEED?Number(launchParam('seed'))>>>0:(random()*4294967296)>>>0
- time=score=0;countdown=1.86;hero=finishTimer=finishIdle=shake=0;remoteFire.fill(false)
+ time=score=0;countdown=1.86;hero=finishTimer=finishIdle=finishCut=shake=0;remoteFire.fill(false)
  freezeReady=botReady=0
  wakes.length=0
  for(let d of drinks)d.reset=0
@@ -130,7 +130,7 @@ function human(p,t,dt){
  const turn=+input(p,'right')-input(p,'left')
  const steer=Math.sign(turn)
  const firing=input(p,'fire')
- if(finishTimer&&(gas||brake||turn||firing||input(p,'drift')))finishIdle=0
+ if(finishTimer&&firing)finishIdle=0
  if(firing){
   if(!p.thaw)fire(p)
   else if(p.item)alertHUD(p,'CAN SAVED!',.45)
@@ -462,7 +462,7 @@ function parkFinisher(p){
 // Solo only needs to settle the CPUs. A split field gets time for the
 // slower seats to drive home, with more room at lower class speeds.
 function finishAllowance(){return seats===1?10:raceClass().finishSeconds}
-let finishIdle=0
+let finishIdle=0,finishCut=0
 function driveField(dt){
  for(let p of cars)if(!p.finish){
   const from=p.s
@@ -512,11 +512,18 @@ function raceStep(dt){
  for(const p of cars)if(p.finish&&!p.parked)parkFinisher(p)
  if(chase)return chaseStep(dt)
  standingCues()
- // A held control resets the wait in human(). Coasting, CPU takeover
- // and time lost to an attack never count as abandoning the race.
- if(finishTimer>5&&seats>1){
-  if(cars.some(p=>p.human&&!p.finish&&(p.v||p.autopilot||p.stuck||p.rewind||p.spin)))finishIdle=0
-  else if((finishIdle+=dt)>=8)finishTimer=5
+ // A resting phone can keep steering. Only the pedals and drift can
+ // reclaim the seconds removed by an idle cut. The clock kept ticking
+ // meanwhile, so adding back that difference preserves the deadline.
+ if(seats>1&&(finishTimer>5||finishCut)){
+  if(cars.some(p=>!p.finish&&controlled(p)&&(input(p,'up')||input(p,'down')||input(p,'drift')))){
+   finishTimer+=finishCut
+   finishIdle=finishCut=0
+  }else if(cars.some(p=>p.human&&!p.finish&&(p.v||p.autopilot||p.stuck||p.rewind||p.spin)))finishIdle=0
+  else if(!finishCut&&(finishIdle+=dt)>=8){
+   finishCut=finishTimer-5
+   finishTimer=5
+  }
  }
  if(finishTimer>0&&((finishTimer-=dt)<=0||cars.slice(0,seats).every(p=>p.finish))){
   finishField(dt)
