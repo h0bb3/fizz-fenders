@@ -18,8 +18,7 @@ browser ArrowLeft:.13 Enter:.13 ArrowUp:4.08 \
  '=player.s=104;player.x=-limit;player.v=45;player.vx=-6;player.wall=player.drift=player.pressure=player.boost=player.surf=player.spin=0;hitWall(player);window.struck=player.v;player.vx=-6;hitWall(player);true' \
  'assert=player.v===struck&&struck<43&&player.vx>8' ArrowUp:.083 'assert=player.x>-limit+.7&&player.v>struck-2.5&&player.wall' \
  ArrowUp+ArrowRight+Space:.167 'assert=player.x>-limit+1.6&&!player.scrape&&!player.wall&&player.pressure>.04&&player.drift===1'
-# Two brief taps charge gold. With bubbles this line just misses, so
-# the near-miss cue gives way to the release instruction.
+# Two brief taps charge gold. The release instruction must be there at gold.
 firstGold(){
  browser Enter:.1 ArrowUp:4 'assert=$("charge").textContent.includes("HOLD SPACE · TAP")' \
   ArrowUp+ArrowRight+Space:.47 ArrowUp+Space:.52 'assert=$("charge").textContent.includes("GOLD")' \
@@ -28,7 +27,7 @@ firstGold(){
   ArrowUp:.35 'assert=player.boost>0&&player.driftPops===1'
 }
 HASH='#seed=5&seams=0' firstGold
-firstGold 'assert=player.pressure===1&&player.kart.body.scale.x>1.05&&$("charge").textContent==="CLOSE!"&&!player.seams' ArrowUp+Space:.33
+firstGold 'assert=player.pressure===1&&player.kart.body.scale.x>1.05&&$("charge").textContent.includes("RELEASE")&&!player.seams' ArrowUp+Space:.33
 # Four cameras disagree about who's in front, but agree on scores.
 browser Digit4:.1 KeyG:.1 Enter:.13 ArrowUp+KeyW+KeyI+Numpad8:4.15 \
  '=cars[0].s=90;cars[1].s=105;cars[0].x=-1;cars[1].x=2;takeCap(cars[1]);player.kept=8;true' \

@@ -1,17 +1,18 @@
 // Select once per page. The default uses the same rules and record
 // books as #seams=2. Easy Pop always keeps its original handling.
-const seamMode=max(0,['0','1','2'].indexOf(launchParam('seams')??'2'))
+const seamOption=launchParam('seams')
+const seamMode=seamOption==='0'?0:seamOption==='1'?1:2
 const seamRules=()=>classId===0?0:seamMode
 // [station in metres, inset from the centre line]. See tools/apex.mjs.
 // Use the inside of real bends. Leave room for racks, ramps, countdown
 // paint and the full-width strips. A second peak can invite a deeper cut.
 const apexLines={
- bay:[[112,2.5],[289,4.6],[428,3.2],[487,2.5],[576,4.6],[887,2.6]],
- mill:[[59,2.7],[142,4.5],[340,3.5],[465,2.7],[554,4.3],[637,5],[1053,3.5]],
- marina:[[151,4.2],[265,2.6],[402,2.8],[551,4.1],[697,3],[841,2.6],[928,4]],
- falls:[[96,3.6],[294,3],[821,4.8],[1152,3.4]],
- twist:[[342,4.6]],
- newyear:[[144,4],[292,2.6],[331,4.6],[653,3.1]]
+ bay:[[112,4.9],[289,5.4],[428,5],[487,4.9],[576,5.4],[887,4.9]],
+ mill:[[59,4.9],[142,5.4],[340,5],[465,4.9],[554,5.3],[637,5.5],[1053,5]],
+ marina:[[151,5.3],[265,4.9],[402,4.9],[510,5.2],[697,5],[841,4.9],[928,5.2]],
+ falls:[[96,5.1],[294,5],[821,5.4],[1182,5]],
+ twist:[[328,5.4]],
+ newyear:[[144,5.2],[292,4.9],[331,5.4],[653,5]]
 }
 const seamRadius=1.75,seamLength=14
 let seams=[],handling=0
@@ -25,7 +26,7 @@ function resetSeams(){
 }
 function resetBubbleDriver(p){
  Object.assign(p,{
-  seams:0,seamGain:0,lastSeam:-Infinity,seamFlash:0,seamPercent:0,
+  seams:0,seamGain:0,lastSeam:-Infinity,seamFlash:0,lastHint:-Infinity,hints:0,
   lastTouch:-Infinity,touches:0,touchFlash:0,closeFlash:0,
   seamExtra:0,apexDrift:false,apexUntil:0,softSide:0,softUntil:0,
   carry:0,carryUntil:0,exitUntil:0
@@ -75,7 +76,7 @@ function cutSeam(p){
   // At gold, bank the surplus as extra thrust for this release only.
   const extra=(.44-gain)*.7
   p.apexDrift=true;p.seamExtra+=extra
-  p.seamFlash=time+.65;p.seamPercent=Math.round(gain*100)
+  p.seamFlash=time+.65
   p.softSide=a.side;p.softUntil=time+.39
   burst(p,extra>.1?gold:punch,12)
   return
@@ -176,13 +177,20 @@ function seamHint(p,$){
  if(p.seams>=2)learnedBubbles[p.i]=true
  if(p.finish||p.air||p.spin||p.threat||!$('incoming').hidden||lookingBack(p))return ''
  if(p.drift){
-  if(time<p.closeFlash&&time>=p.seamFlash)return 'CLOSE!'
-  if(time<p.seamFlash)return p.seamPercent<16?'APEX! LONG POP':'APEX! +'+p.seamPercent+'%'
+  if(p.pressure<1&&time<p.closeFlash&&time>=p.seamFlash)return 'CLOSE!'
+  if(time<p.seamFlash)return p.seamExtra>.19?'APEX! LONG POP':'APEX! FIZZ'
   return ''
  }
  if(learnedBubbles[p.i]||p.scrape||p.pressure||$('pop').textContent||chase||p.drag)return ''
  if(time<p.touchFlash)return p.touches<=2?'DRIFT HERE!':''
  if(p.touches>=2||p.v<12)return ''
  const s=mod(p.s,lengthM)
- return seams.some(a=>a.s>s&&a.s<s+47)?'DRIFT ON BUBBLES':''
+ const ahead=seams.find(a=>a.s>s&&a.s<s+47)
+ if(!ahead)return ''
+ const mark=Math.floor(p.s/lengthM)*lengthM+ahead.s
+ if(mark>p.lastHint){
+  if(p.hints>=6)return ''
+  p.lastHint=mark;p.hints++
+ }
+ return mark===p.lastHint?'DRIFT ON BUBBLES':''
 }

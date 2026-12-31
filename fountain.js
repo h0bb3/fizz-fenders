@@ -249,7 +249,7 @@ function drinkHUD(p,$){
  if(reach.stamp!==stamp){
   reach.stamp=stamp
   reach.innerHTML=escapeHTML(hint)+(aim?portraits[aim.id]+'<strong>'+escapeHTML(name)+'</strong>':'')+
-   (verb===fallback?'<small>NO TARGET · 1.45 s GUARD</small>':id===3&&aim?'<small>SPREADS ON BUMPS</small>':'')
+   (verb===fallback?'<small>NO TARGET</small>':id===3&&aim?'<small>SPREADS ON BUMPS</small>':'')
  }
  if(bigDrinks)pocketCorner(marks,overlay,pocket,reach)
  const status=p.stuck?'still':p.rewind?'rewinding':p.hic?'hic':p.drag?'dragged':''

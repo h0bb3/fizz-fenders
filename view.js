@@ -498,7 +498,7 @@ function driftGauge(p,el,cue,apex){
  if(p.driftPops)learned[p.i]=true
  const first=!apex&&!learned[p.i]&&p.s>=22&&p.s<158&&p.v>19&&!p.spin&&!lookingBack(p)
  if(!p.drift&&!first){
-  if(el.firstChild){markup(el,'');el.classList.remove('linkLeft','linkRight','apex')}
+  if(el.firstChild){markup(el,'');el.classList.remove('linkLeft','linkRight','apex','longPop')}
   return
  }
  let message=cue,link=0
@@ -521,6 +521,7 @@ function driftGauge(p,el,cue,apex){
  }
  markup(el,'<label></label><div><i></i></div>')
  setText(el.firstChild,message)
+ el.classList.toggle('longPop',!!cue&&!!handling&&p.seamExtra>.19&&p.pressure===1)
  el.classList.toggle('apex',!!apex&&message===apex)
  el.classList.toggle('linkLeft',link<0)
  el.classList.toggle('linkRight',link>0)

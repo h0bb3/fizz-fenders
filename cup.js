@@ -41,8 +41,13 @@ function switchCircuit(i){
 function captureScenery(){
  // Only the scenery belongs in the chrome, even on a rematch.
  const hide=scene.children.filter(g=>g!==world&&!g.isLight&&g.visible)
+ const paint=world.userData.seamRoad,attached=paint?.parent===world
+ if(attached)paint.removeFromParent()
  for(const o of hide)o.visible=false
- try{captureBay()}finally{for(const o of hide)o.visible=true}
+ try{captureBay()}finally{
+  for(const o of hide)o.visible=true
+  if(attached)world.add(paint)
+ }
 }
 function cupReset(){
  // Leave cached scenery clean for a new class and its chrome probe.
@@ -63,8 +68,10 @@ function cupMenu(){
  $('course').onclick=cup?null:()=>screenInput('Tab')
  $('course').classList.toggle('selectable',!cup)
  if(!cup){
+  const fresh=handling===2&&seats===1&&!chase&&(trial?!bottle&&readBottle(zone,0):!best&&readBest(zone,0))
   const suffix=trial?bottle?'TT '+formatScore(bottle.time):'BEAT '+formatScore(trialTarget()):chase?'CHASE':laps+' LAPS'
   $('course').innerHTML='<b></b> <kbd>TAB</kbd> '+circuits[zone].name.toUpperCase()+' <i>/</i> '+suffix+' <b></b>'
+  if(fresh)$('course').innerHTML+='<span id="newRecords">New handling, new records</span>'
  }
  if(cup){
   $('cupInfo').innerHTML=cupIds.map(id=>escapeHTML(circuits[id].name)).join(' &nbsp; · &nbsp; ')+'<br>3–5 laps per heat. Most points wins.'

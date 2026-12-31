@@ -1,19 +1,19 @@
 // Bottle a run at 15 samples per second. The ghost is cosmetic and can't tow you.
 let trial=false,recording=[],ghost=null,ghostS=0,ghostTime=0
-function recordKey(key,i){
+function recordKey(key,i,rules=seamRules()){
  // Only races changed distance. Keep the pedal-corrected single-lap ghosts.
  if(key==='bottle')key='clean-lap'
- return (i?key+'-'+i:key)+(classId===1?'':'-class'+classId)+(seamRules()?'-seams'+seamRules():'')+(key==='best'?'-v4':'-v3')
+ return (i?key+'-'+i:key)+(classId===1?'':'-class'+classId)+(rules?'-seams'+rules:'')+(key==='best'?'-v4':'-v3')
 }
-function readRecord(key,i){return FIXED_SEED?null:saved.get(recordKey(key,i),null)}
+function readRecord(key,i,rules){return FIXED_SEED?null:saved.get(recordKey(key,i,rules),null)}
 let winRecords,bottles
 const classRecords=[]
-function readBest(i){
- const t=readRecord('best',i)
+function readBest(i,rules){
+ const t=readRecord('best',i,rules)
  return Number.isFinite(t)&&t>0?t:null
 }
-function readBottle(i){
- const b=readRecord('bottle',i)
+function readBottle(i,rules){
+ const b=readRecord('bottle',i,rules)
  if(b?.model==null&&typeof b?.fat==='boolean')b.model=+b.fat
  if(!Number.isInteger(b?.id)||b.id<0||b.id>=roster.length||!Number.isInteger(b.model)||!vehicles[b.model]||!Number.isFinite(b.time)||b.time<=0)return null
  if(!Array.isArray(b.samples)||!b.samples.length||b.samples.length>2700||
