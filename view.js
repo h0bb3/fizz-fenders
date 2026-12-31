@@ -694,17 +694,45 @@ function mixSound(p){
 
 // A shader may still link on its first draw after compile(). Exercise every
 // material variant on a single pixel before turning on the race clock.
-function warmGarage(){
+function warmDraw(roots,karts=[]){
  const flags=[]
- for(const m of [fxMesh,wakesMesh])m.setColorAt(0,C(0xffffff))
- scene.traverse(o=>{
+ for(const root of roots)root.traverse(o=>{
   flags.push([o,o.frustumCulled,o.visible])
   o.frustumCulled=false;o.visible=true
  })
  renderer.setScissorTest(true)
  renderer.setScissor(0,0,1,1)
- renderer.render(scene,camera)
- renderer.setScissorTest(false)
- for(const [o,cull,visible] of flags){o.frustumCulled=cull;o.visible=visible}
+ try{
+  renderer.render(scene,camera)
+  if(karts.length){
+   for(const kart of karts)kart.detail(true)
+   renderer.render(scene,camera)
+  }
+ }finally{
+  renderer.setScissorTest(false)
+  for(const kart of karts)kart.detail(false)
+  for(const [o,cull,visible] of flags){o.frustumCulled=cull;o.visible=visible}
+ }
+}
+function warmGarage(){
+ for(const m of [fxMesh,wakesMesh])m.setColorAt(0,C(0xffffff))
+ // A rack only attaches a flavour when a camera approaches. Its copies
+ // share geometry with these otherwise detached originals.
+ const cans=canLabels.filter(Boolean)
+ scene.add(...cans)
+ try{warmDraw([scene])}finally{scene.remove(...cans)}
  for(const texture of drinkLabels())renderer.initTexture(texture)
+}
+
+// The selected field can change after the course has warmed. Draw both
+// resolutions once per rig, including hidden compact bodies, before GO.
+const warmedKarts=new Set()
+function warmField(){
+ const cold=cars.filter(p=>!warmedKarts.has(p.kart)&&(!trial||p===player))
+ if(!cold.length)return
+ const shown=world.visible,karts=cold.map(p=>p.kart)
+ for(const kart of karts)kart.detail(false)
+ world.visible=false
+ try{warmDraw(cold.map(p=>p.obj),karts)}finally{world.visible=shown}
+ for(const kart of karts)warmedKarts.add(kart)
 }

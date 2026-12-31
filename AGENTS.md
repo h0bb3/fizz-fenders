@@ -141,6 +141,8 @@ Wheel clearance in `railLimit(p)` follows the axle and tyre of each chassis. Wal
 
 For different geometry extend `buildKart(id,vehicle)` in `garage.js`. Return `{rig,body,live,still,pilot,wheels,jets,wings,dial,tab,lamps,detail}`. The per-kart `still` uniform tints the metal at both detail levels. Wheels contain `{wheel,fork,d,q}` for side and axle signs. Wings contain `{wing,d}`. Jets are groups. Keep the pressure dial, brake lights, driver attachment and `detail(far,compact=false)` mesh switch usable by `view.js`, `trial.js` and `finish.js`. Run the extension suite, compare `ONLY=flow,coast,judge MARGIN=1 nice -n 19 node tools/pace.mjs`, and test keyboard and phone selection, drift, impact recovery and ghost playback.
 
+Keep new kart geometry attached under the rig even when hidden. After the grid is chosen, `warmField()` draws both detail levels and the compact chassis on one pixel once per rig and WebGL context. Detached drink templates share their geometry with rack copies and join the scene briefly in `warmGarage()`. Use the stall tool on Midnight Pop with four views to check for geometry uploads after GO.
+
 ### Phones
 
 On Pages, `phones.js` checks /health in the visible garage and opens a room automatically. The response is opaque across origins, so only a confirmed room displays a QR. Hide it while signalling is down. Automatic invitations are one-shot previews. An empty preview expires after one minute, at most one per source and at most half the room capacity. Manual close suppresses retries. LAN stays opt-in. Test with `node link/test/availability.js` using local fixtures. The live client test uses `LIVE=1 bash tools/sofa.sh` with analytics blocked.

@@ -24,6 +24,7 @@ function startRound() {
   if(state==='title'&&!readyToRace())return
   if(shutIris(startRound))return
   reset();
+  warmField()
   _accumulator = 0;
   _stepPressed.clear();               // the key that started the round is not its first move
   show('playing');
@@ -125,6 +126,8 @@ function watchGraphics(){
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   captureScenery()
   warmGarage()
+  warmedKarts.clear()
+  warmField()
   _last=undefined
   graphicsLost=false
   notice.hidden=true
