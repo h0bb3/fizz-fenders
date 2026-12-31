@@ -424,12 +424,15 @@ function reef(){
  const floor=mesh(reefWorld,new T.PlaneGeometry(550,530),paint(0x0b5991),220,-46,0)
  floor.rotation.x=-PI/2
  // The old delivery route sinks through the sparkling-water reservoir.
+ // A course whose scenery furnishes the bed itself says `coral:false`. The mounds are still made, unseen, so that
+ // the random sequence, and with it everything built later, stays as it was.
+ const mounds=circuits[zone].coral===false?new T.Group():coral
  for(let s=diveIn-33;s<diveOut+26;s+=7){
   const f=track(s)
   for(let d of [-1,1]){
    const here=f.p.clone().addScaledVector(f.r.clone().setY(0).normalize(),d*(17+random()*14))
    const size=8+random()*7,height=11+random()*11
-   const base=group(coral,here.x,-45,here.z)
+   const base=group(mounds,here.x,-45,here.z)
    pod(base,0x166ba8,0,0,0,size*.9,height,size*.9)
    pod(base,0x118dc0,0,height*.68,0,size*.7,height*.39,size*.7)
    const colors=[0xf54471,0xff963a,0x03e9c5,0xab51ee]

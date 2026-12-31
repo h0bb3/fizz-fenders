@@ -119,6 +119,127 @@ function marina(frame){
   bar(boat,ink,V(0,3,-8),V(0,3,.2),.14,.14,5)
   pod(boat,n%2?pink:aqua,0,16.3,0,.6,.6,.6)
  }
+ // The dive is the harbour seen from below: hulls lie on the surface over the road, anchor chains run down past it to
+ // the bed with a mooring lamp on each, and mooring piles line the road, on the outside of both bends and in two rows
+ // along the deep straight. A critic found the dive like Splashcap Bay's, and Tobias said yes to this look on
+ // 31 December 2026, from a sketch. `coral:false` on the course leaves the reef's mounds out.
+ if(Number.isFinite(diveIn)){
+  const dark=0x121a44,hues=[0xff48ae,0x24ffee,vanilla,gold],sea=-4,bed=-45.6,deep=group(reefWorld)
+  // Level distance from the centre line. An offset given to track() lies in the banked plane, which is nearer in plan.
+  const flat=s=>{const a=track(s);return [a,V(a.r.x,0,a.r.z).normalize(),V(a.f.x,0,a.f.z).normalize()]}
+  const beside=(s,x)=>{const [a,side]=flat(s);return a.p.clone().addScaledVector(side,x)}
+  // A hull has a pointed bow, a full stern and a flat deck.
+  const shell=unitPod.clone(),at=shell.attributes.position
+  for(let i=0;i<at.count;i++){const z=at.getZ(i);at.setXYZ(i,at.getX(i)*(z>0?1-.82*z*z:1-.3*z*z),min(at.getY(i),.25),z)}
+  shell.computeVertexNormals()
+  const size=n=>[10+3*sin(n*2.1)**2,3.4+.6*sin(n*1.3)]
+  // A boat from below is a pale hull in a lit waterline, with a keel, a rudder and a screw. `turn` is the angle of
+  // its bow off the road's own way, to the right when positive. Returns where bow and stern meet the water.
+  const hull=(parent,n,s,x,turn=0)=>{
+   const [,side,ahead]=flat(s),here=beside(s,x),way=ahead.clone().multiplyScalar(cos(turn)).addScaledVector(side,sin(turn))
+   const [long,beam]=size(n),boat=group(parent,here.x,sea,here.z),hue=hues[n%4]
+   boat.rotation.y=Math.atan2(way.x,way.z)
+   mesh(boat,shell,paint([0xfff1d0,0xffd9ec,0xd4fff6][n%3]),0,.1,0).scale.set(beam,3.2,long)
+   mesh(boat,shell,paint(hue),0,.55,0).scale.set(beam*1.04,1.1,long*1.02)
+   mesh(boat,shell,light(hue),0,-.1,0).scale.set(beam*1.1,.24,long*1.05)
+   box(boat,dark,0,-3.9,long*.02,.36,1.8,long*.6)
+   box(boat,dark,0,-3.2,-long*.74,.28,1.6,1.4)
+   cyl(boat,gold,0,-2.6,-long*.64,.8,.18,.8,3).rotation.x=PI/2
+   // Above the water: a cabin, a mast with a furled sail and a riding light.
+   box(boat,hue,0,1.55,-long*.12,beam*.9,1.3,long*.42)
+   cyl(boat,vanilla,0,6.2,long*.22,.2,10.6,.26,6)
+   bar(boat,[vanilla,0xff48ae,0x24ffee][n%3],V(0,3.3,long*.22),V(0,3.3,-long*.5),.42,.42,6)
+   pod(boat,light(hues[(n+1)%4]),0,11.8,long*.22,.6)
+   return [1,-1].map(d=>here.clone().addScaledVector(way,d*long*.84).setY(sea-1.2))
+  }
+  // A mooring pile stands on the bed and carries a lamp above the water. Crown caps have settled on it like barnacles.
+  const pile=(g,p,i)=>{
+   cyl(g,0x6a55dc,p.x,(bed+2.7)/2,p.z,1.05,2.7-bed,1.25,10)
+   for(const [j,y] of [-7,-13,-19,-25,-31].entries())cyl(g,light(hues[(i+j)%2]),p.x,y,p.z,1.16,.6,1.16,10)
+   for(const [j,y] of [-10,-16,-22,-28].entries()){
+    const a=i*2.4+j*2,cap=cyl(g,[punch,gold,vanilla][(i+j)%3],p.x+cos(a)*1.14,y,p.z+sin(a)*1.14,.6,.2,.68,8)
+    cap.rotation.set(PI/2,0,PI/2-a,'ZYX')
+   }
+   cyl(g,dark,p.x,3.5,p.z,.14,1.7,.14,5)
+   pod(g,light(hues[i%2]),p.x,4.6,p.z,.5)
+  }
+  // A moored boat has a line from each end to the nearest pile.
+  const moor=(g,ends,posts)=>{
+   for(const end of ends){
+    const to=posts.reduce((a,b)=>a.distanceToSquared(end)<b.distanceToSquared(end)?a:b)
+    bar(g,vanilla,V(end.x,sea+1,end.z),V(to.x,1.9,to.z),.09,.09,4)
+   }
+  }
+  // Two jetties stand on piles along the outside of the bends, with boats moored on their far side.
+  for(const [from,d] of [[222,-1],[374,1]]){
+   const jetty=group(world),piles=Array.from({length:9},(_,i)=>beside(from+i*9,d*18))
+   for(const [i,p] of piles.entries()){
+    pile(jetty,p,i)
+    if(i){
+     const q=piles[i-1],plank=group(jetty,(p.x+q.x)/2,2.45,(p.z+q.z)/2)
+     plank.rotation.y=Math.atan2(p.x-q.x,p.z-q.z)
+     box(plank,0x4a2f9e,0,0,0,3.6,.45,p.distanceTo(q)+1.2)
+    }
+   }
+   for(const [i,s] of [from+12,from+38,from+64].entries()){const n=i+(d>0?5:1);moor(jetty,hull(jetty,n,s,d*(20.4+size(n)[1])),piles)}
+   bake(jetty)
+  }
+  // Two rows of piles line the deep straight, with a boat tied up outside every other gap.
+  const rows=group(world)
+  for(let i=0;i<6;i++)for(const d of [-1,1]){
+   pile(rows,beside(303+i*12,d*17.5),i+(d>0))
+   if(i%2===(d>0?1:0)&&i<5){
+    const n=i+10+(d>0)
+    moor(rows,hull(rows,n,309+i*12,d*(19.8+size(n)[1])),[beside(303+i*12,d*17.5),beside(315+i*12,d*17.5)])
+   }
+  }
+  // Three boats ride at anchor over the road, a chain from the stern to the left and one from the bow to the right:
+  // the first and the last chain are then on the outside of a bend, since one on the inside hung in the view of its
+  // exit. They pass between the piles and clear of the roadside boards, and each carries a lamp at kart height.
+  const link=new T.TorusGeometry(.55,.12,4,8),iron=paint(0x8794c4),quarter=new T.Quaternion().setFromAxisAngle(V(1,0,0),PI/2)
+  for(const [n,[s,bowTo,sternTo]] of [[310,321,299],[334,345,321],[358,369,345]].entries()){
+   const ends=hull(rows,n+16,s,0,.9),road=track(s).p.y
+   for(const [e,from] of ends.entries()){
+    const hook=beside(e?sternTo:bowTo,e?-38:38).setY(bed),chain=group(deep),count=Math.round(hook.distanceTo(from)/1.12)
+    const place=t=>from.clone().lerp(hook,t).add(V(0,-2.5*sin(t*PI),0))
+    let lamp=from
+    for(let i=0;i<=count;i++){
+     const p=place(i/count),ring=mesh(chain,link,iron,p.x,p.y,p.z)
+     ring.quaternion.setFromUnitVectors(V(1,0,0),place(i/count+.01).sub(p).normalize());if(i%2)ring.quaternion.multiply(quarter)
+     ring.scale.x=1.35
+     if(abs(p.y-road-5)<abs(lamp.y-road-5))lamp=p
+    }
+    cyl(chain,dark,lamp.x,lamp.y-.8,lamp.z,.5,.6,.7,8)
+    orb(chain,light(hues[(n+e)%2]),lamp.x,lamp.y-2.2,lamp.z,1.25)
+    // An anchor lies where the chain ends.
+    const anchor=group(chain,hook.x,bed,hook.z);anchor.rotation.set(.5,n*1.9+e,.35)
+    box(anchor,0x8794c4,0,1.9,0,.5,4.2,.5);box(anchor,0x8794c4,0,3.6,0,3,.4,.4)
+    mesh(anchor,new T.TorusGeometry(2,.34,5,10,PI),iron,0,2,0).rotation.z=PI
+   }
+  }
+  bake(rows)
+  // Bottles that went overboard stand in the bed where the mounds were, on the inside of the bends and along the
+  // far side of the straight. Their caps stay below the road, so the way out of a bend shows over them.
+  const lost=group(deep)
+  for(const [n,[s,d,drop]] of [[250,1,2],[266,1,4],[283,1,2.5],[338,-1,1],[355,-1,3.5],[371,-1,1.5],[386,-1,4],[401,-1,2],[417,-1,3]].entries()){
+   const tall=track(s).p.y-drop-bed,wide=tall*.15,p=beside(s,d*(16+wide+3*sin(n*1.7)**2))
+   const bottle=group(lost,p.x,bed,p.z),glass=[0xe0379c,0x3b56d8,0x17b7b0][n%3]
+   bottle.rotation.set(.09*sin(n*2.3),n*1.3,.09*cos(n*2.3))
+   cyl(bottle,glass,0,tall*.29,0,wide,tall*.58,wide,12)
+   cyl(bottle,vanilla,0,tall*.33,0,wide*1.03,tall*.2,wide*1.03,12)
+   cyl(bottle,light(hues[n%2]),0,tall*.33,0,wide*1.05,tall*.035,wide*1.05,12)
+   cyl(bottle,glass,0,tall*.67,0,wide*.36,tall*.18,wide,12)
+   cyl(bottle,glass,0,tall*.85,0,wide*.36,tall*.18,wide*.36,10)
+   cyl(bottle,punch,0,tall*.965,0,wide*.46,tall*.05,wide*.46,10)
+  }
+  // All that is deep is one piece: it is small, and the reef is only drawn from below.
+  bake(deep)
+  // The reef's schools swam where the piles and chains are now. Here they keep to the open water beyond the boats.
+  for(const [j,school] of fishShoals.entries()){
+   const p=beside(diveIn+3+j*(diveOut-diveIn-22)/5,j%2?-40:40)
+   school.x=p.x;school.shoal.position.z=p.z
+  }
+ }
  // The little bell-shaped divers collect bubbles in dangling straws.
  for(let [i,s] of [86,151,204,258,286,328,354,409,460,527,694,758,920,977].entries()){
   const d=i%2===0?1:-1

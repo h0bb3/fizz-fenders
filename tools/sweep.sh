@@ -5,6 +5,7 @@
 # heights and the first place. Expect pickups, the glide tab and its ring, and the sea surface.
 # The start arch, dive gates and roadside boards belong in the +-10.6 lanes only.
 # Anything else in the lanes from -8.5 to 8.5 stands where a kart or its camera goes.
+# TOP=6.5 adds a row of rays at that height along the whole lap, for the rule that nothing hangs lower over a road.
 set -eu
 cd "$(dirname "$0")/.."
 z=${ZONE:-0}; step=${STEP:-3}
@@ -16,9 +17,9 @@ setup="=(()=>{window.S={hits:[],s:0,step:$step,ids:new Map()};
   const m=o.material,id=(o.isInstancedMesh?'inst':'mesh')+' '+o.geometry.type.replace('Geometry','')+' v'+o.geometry.attributes.position.count+' '+m.type.replace('Material','')+' #'+(m.color?m.color.getHexString():'')+(m.map?' map':'')+(m.transparent?' transparent':'')+' path '+path.join('.');
   S.ids.set(o,id);return id};
  S.run=n=>{const ray=new T.Raycaster(),end=Math.min(lengthM,S.s+n*S.step);
-  for(;S.s<end;S.s+=S.step)for(const x of [-10.6,-8.5,-6.4,-4.25,-2.1,0,2.1,4.25,6.4,8.5,10.6])for(const h of [1.2,3.5,6,8.5,11]){
+  for(;S.s<end;S.s+=S.step)for(const x of [-10.6,-8.5,-6.4,-4.25,-2.1,0,2.1,4.25,6.4,8.5,10.6])for(const h of [1.2,3.5,6,8.5,11${TOP:+,$TOP}]){
    if(Math.abs(x)>9&&h<3)continue
-   if(h>7&&!(S.s>jumpS-10&&S.s<jumpS+glideSeconds()*66+15))continue
+   if((h===8.5||h===11)&&!(S.s>jumpS-10&&S.s<jumpS+glideSeconds()*66+15))continue
    const a=track(S.s,x,h).p,b=track(S.s+S.step,x,h).p,d=b.clone().sub(a),len=d.length();ray.set(a,d.normalize());ray.far=len;
    for(const hit of ray.intersectObjects(S.targets,false)){
     let col='';const g=hit.object.geometry.attributes.color;if(g&&hit.face)col=' paint '+new T.Color(g.getX(hit.face.a),g.getY(hit.face.a),g.getZ(hit.face.a)).getHexString();
