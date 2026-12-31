@@ -7,6 +7,7 @@ canvas{display:block}
 .screen,.overlay{position:fixed;inset:0;pointer-events:none}
 .screen{display:none}
 .screen.show{display:block}
+#volume input{pointer-events:auto}
 #title{background:linear-gradient(90deg,#112b655c,transparent 54%)}
 #menu{position:absolute;top:44%;left:25.5%;width:45em;transform:translate(-50%,-50%);text-align:center;font-size:var(--s)}
 h1,h2,[data-field="pop"],[data-field="place"],[data-field="speed"]{font:normal 8vw/.85 Lilita;letter-spacing:-.04em;margin:0;paint-order:stroke fill;-webkit-text-stroke:.08em var(--ink);text-shadow:.03em .066em 0 var(--ink)}

@@ -47,3 +47,19 @@ browser Tab:.1 :.1 Tab:.1 :.1 Tab:.1 KeyT:.1 Enter:.12 ArrowUp:3 \
  ArrowUp+ArrowRight:.42 'assert=player.x> -5&&!player.wall' \
  '=atLip(-1);player.s=jumpS-4;true' ArrowUp:.083 ArrowUp+ArrowRight:.167 \
  'assert=player.air&&!player.wall&&player.vx>8&&player.x> -6'
+# P3 projects onto P4's lap box. Keep its label off the text but
+# show it again immediately when the kart is clear.
+browser Digit4:.1 Enter:.1 ArrowUp:3 \
+ '=function badge(){
+  const view=huds[3],box=view("hud").getBoundingClientRect(),lap=view("lap").getBoundingClientRect()
+  const label=view("rivals").children[2],anchor=markerAnchor
+  cars[2].obj.visible=true
+  let x=(lap.left+lap.width/2-box.left)/box.width,y=(lap.top+lap.height/2-box.top)/box.height
+  markerAnchor=o=>o.i===2?{x:2*x-1,y:1-2*y,z:0}:{z:2}
+  seatMarkers(cars[3],cams[3],true)
+  const hidden=label.hidden
+  x=y=.5;seatMarkers(cars[3],cams[3],true)
+  markerAnchor=anchor
+  return hidden&&!label.hidden
+ };true' 'assert=badge()' size=1920x810 'assert=badge()' \
+ Escape:.1 KeyQ:.1 KeyP:.1 Enter:.1 ArrowUp:3 'assert=cup&&badge()'

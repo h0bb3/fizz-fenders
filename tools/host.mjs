@@ -115,6 +115,17 @@ try{
   console.log('Garage via',action,'passed in all four modes')
  }
  if(!garageOnly){
+  // Hit-test the actual slider through the pause overlay.
+  await tv.keyboard.press('Enter')
+  await tv.waitForFunction(()=>state==='playing')
+  await tv.keyboard.press('Escape')
+  const knob=tv.locator('#volume input')
+  await knob.waitFor()
+  const r=await knob.boundingBox()
+  await tv.mouse.click(r.x+1,r.y+r.height/2)
+  await tv.waitForFunction(()=>saved.get('volume')===0&&$('enableSound').innerText.includes('Volume 0'))
+  await tv.mouse.click(r.x+r.width-1,r.y+r.height/2)
+  await tv.waitForFunction(()=>saved.get('volume')===1&&$('enableSound').hidden&&state==='paused')
   // Start without a host gesture. Check both split layouts and the film clock.
   await tv.reload()
   await tv.waitForFunction(()=>!!player)

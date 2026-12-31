@@ -76,6 +76,22 @@ try{
   for(const code of held)if(!list.includes(code)){await call('Input.dispatchKeyEvent',{type:'keyUp',code,key:code});held.delete(code)}
   for(const code of list)if(!held.has(code)){await call('Input.dispatchKeyEvent',{type:'keyDown',code,key:code});held.add(code)}
  }
+ async function until(test){
+  // Keep the current keys down. Evaluate after each real frame, with a
+  // wall-clock deadline even if the game stops advancing.
+  if(!real)throw Error('until requires REAL=1')
+  const ok=await js(`new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>resolve(false),15000)
+   function check(){
+    try{
+     if(!(${test}))return requestAnimationFrame(check)
+     clearTimeout(timer);resolve(true)
+    }catch(e){reject(e)}
+   }
+   requestAnimationFrame(check)
+  })`)
+  if(!ok)throw Error('Timed out waiting for '+test)
+ }
  for(const arg of process.argv.slice(2)){
   if(arg==='reload'){
    await keys([])
@@ -84,6 +100,10 @@ try{
    for(let i=0;i<80&&await js('document.readyState!=="complete"');i++)await wait(100)
    await js('document.fonts.ready.then(()=>true)')
    await advance(.1)
+  }else if(arg.startsWith('until=')){
+   const test=arg.slice(6)
+   await until(test)
+   console.log('Passed',test)
   }else if(arg.startsWith('assert=')){
    if(!await js('!!('+arg.slice(7)+')'))throw Error('Failed check '+arg.slice(7))
    console.log('Passed',arg.slice(7))
@@ -101,7 +121,8 @@ try{
   else if(arg.includes(':')){
    let [key,t]=arg.split(':')
    await keys(key?key.split('+'):[])
-   await advance(+t)
+   if(real&&t==='')await until('true') // A tap held through a frame.
+   else await advance(+t)
   }else{
    await wait(80)
    let shot=await call('Page.captureScreenshot',{format:'jpeg',quality:94})

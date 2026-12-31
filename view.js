@@ -56,6 +56,7 @@ function layout(){
  const w=views===1?innerWidth:Math.floor(innerWidth/2),h=views<3?innerHeight:Math.floor(innerHeight/2)
  for(let i=0;i<4;i++){
   const m=huds[i]('hud')
+  huds[i]('rivals').corner=null
   Object.assign(m.style,{width:w+'px',height:h+'px',left:w*(i%2)+'px',top:h*Math.floor(i/2)+'px'})
   m.classList.toggle('split',views>1);m.classList.toggle('quad',views>2)
   cams[i].aspect=w/h
@@ -405,7 +406,8 @@ function seatMarkers(p,cam,racing){
   const x=clamp((1+a.x)*50,6,94)
   let y=clamp((1-a.y)*50,19,78)
   while(used.some(([u,v])=>abs(u-x)<8&&abs(v-y)<7))y-=7
-  if(y<15||x<23&&y<39&&chase||x>75&&y<22||behindPocket(huds[p.i]('locks'),x,y))continue
+  const covered=chase?x<23&&y<39:x<box.corner?.right&&y<box.corner.bottom
+  if(y<15||covered||x>75&&y<22||behindPocket(huds[p.i]('locks'),x,y))continue
   used.push([x,y])
   label.hidden=false
   label.style.left=x.toFixed(2)+'%'
@@ -554,6 +556,7 @@ function hud(p,$){
  if(!playing)return
  const rank=rankOf(p)
  const cue=drinkHUD(p,$)
+ chaseHUD(p,$)
  $('mirror').hidden=!lookingBack(p)
  const watch=watching[p.i]
  $('hud').classList.toggle('watching',!!watch)
@@ -567,6 +570,16 @@ function hud(p,$){
  if(!chase){
   const round=cup?'HEAT '+(heat+1)+'/'+cupIds.length+' · ':''
   setText($('lap'),trial?'LAP 1 / 1 · BEAT '+formatScore(bottle?.time??trialTarget()):round+'LAP '+p.lap+' / '+laps)
+  // Keep the seat badge clear of the actual lap box, including the
+  // longer Cup heading. Measure only when this corner changes size.
+  if(views>1&&!watch){
+   const box=$('rivals'),cut=finishTimer>0
+   if(box.corner?.rank!==rank||box.corner.cut!==cut||box.corner.cup!==cup||box.corner.id!==p.id){
+    const b=$('leftHUD').getBoundingClientRect(),area=$('hud').getBoundingClientRect()
+    box.corner={rank,cut,cup,id:p.id,right:100*(b.right-area.left+innerWidth*.017)/area.width,
+     bottom:100*(b.bottom-area.top+innerWidth*.02)/area.height}
+   }
+  }
  }
  if(trial){
   markup($('place'),bottle?'<small>'+((p.s-ghostS)>=0?'+':'')+Math.round(p.s-ghostS)+' M</small>':'')
@@ -579,7 +592,6 @@ function hud(p,$){
  if(handling)setText($('seamHint'),p.drift?'':apex)
  driftGauge(p,$('charge'),cue,apex)
  $('mirror').classList.toggle('under',chase||!!p.threat)
- chaseHUD(p,$)
  modes[modeId].hud?.(p,$)
  wind(p,$);mapHUD($,p)
 }

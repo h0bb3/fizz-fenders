@@ -53,16 +53,16 @@ run='=for(const p of cars){p.s=finishLine-53-p.i*3.7;p.next=99;p.boost=p.surf=0;
 browser Digit2:.13 Enter:.15 ArrowUp:3.6 "$run" ArrowUp+KeyW:2.4 \
  'assert=lineFilm.close&&!player.x&&(()=>{lineFilm.elapsed=1.35;const cue=lineCue(cars[1]);return cue.beaten>0&&cue.lineSide===-1})()'
 # One player is still on lap one when the other enters the last lap.
-# No film or cutoff until the actual finish. Even a stationary player sees the full countdown.
+# No film or cutoff until the actual finish. A driver holding the brake keeps the full countdown.
 browser KeyP:.1 Digit2:.1 Enter:.1 ArrowUp+KeyW:3 \
  '=botReady=Infinity;Object.assign(player,{lap:laps-1,s:finishLine-lengthM-2,v:45});true' ArrowUp:.2 \
  'assert=player.lap===laps&&$("lap").innerText==="HEAT 1/"+cupIds.length+" · LAP 4 / 4"&&huds[1]("lap").innerText.endsWith("LAP 1 / 4")&&!finishTimer&&!lineFilm.end&&!tape.frames.length' \
  '=player.s=finishLine-2;true' ArrowUp:.2 'assert=player.finish&&finishTimer>34.7&&finishTimer<=35&&lineFilm.end&&tape.stamp&&watching[0]===cars[1]&&!watching[1]' \
  'assert=huds[1]("cutoff").innerText==="35 s LEFT"&&$("liveSeat").innerText.includes("LIVE · P2")' \
- '=window.firstStamp=lineFilm.end;window.spectator=cams[0].position.clone();true' :9.5 \
+ '=window.firstStamp=lineFilm.end;window.spectator=cams[0].position.clone();true' KeyS:9.5 \
  'assert=state==="playing"&&finishTimer>25&&cams[0].position.distanceTo(spectator)>.1' \
  Escape:.1 '=window.heldTime=finishTimer;true' :1 'assert=state==="paused"&&finishTimer===heldTime' Escape:.1 \
- :24.9 'assert=state==="playing"&&finishTimer>0&&huds[1]("cutoff").innerText==="1 s LEFT"&&lineFilm.end===firstStamp' :.6 'assert=state!=="playing"&&!cars[1].finish&&lineFilm.duration&&totals.reduce((a,b)=>a+b)===28'
+ KeyS:24.9 'assert=state==="playing"&&finishTimer>0&&huds[1]("cutoff").innerText==="1 s LEFT"&&lineFilm.end===firstStamp' :.6 'assert=state!=="playing"&&!cars[1].finish&&lineFilm.duration&&totals.reduce((a,b)=>a+b)===28'
 
 # A late driver can finish beyond ten seconds. Follow the next unfinished
 # seat without moving the finish clock or waiting after the last crossing.
@@ -75,6 +75,26 @@ browser KeyZ:.1 Digit4:.1 Enter:.1 ArrowUp+KeyW+KeyI+Numpad8:4 \
  Enter:.1 'assert=!finishTimer&&!watching.some(Boolean)&&huds.every(h=>h("cutoff").hidden)'
 browser KeyZ:.1 :.1 KeyZ:.1 'assert=finishAllowance()===10' Digit2:.1 Enter:.1 ArrowUp+KeyW:4 \
  '=player.s=finishLine-2;player.lap=laps;true' ArrowUp+KeyW:.2 'assert=finishTimer>44.7&&finishTimer<=45'
+# A kart that is moving, even off throttle, holds the clock open. Count
+# eight stopped seconds together, then give the idle seats a final five.
+browser Digit3:.1 Enter:.1 ArrowUp+KeyW:4 \
+ '=player.s=finishLine-2;player.lap=laps;botReady=Infinity;true' ArrowUp:.2 \
+ KeyI:9 'assert=finishTimer>25&&!cars[1].v&&cars[2].v>0' \
+ :8 'assert=finishTimer>17&&!cars[2].v' \
+ KeyA:.2 :7.6 'assert=finishTimer>9&&state==="playing"' \
+ :.6 'assert=finishTimer>4&&finishTimer<=5&&huds[2]("cutoff").innerText==="5 s LEFT"' \
+ :5 'assert=state!=="playing"&&!cars[1].finish&&!cars[2].finish&&lineFilm.duration'
+# Measure the extra speed at an 80 m gap with a pop already at cruise.
+# The same gap is below the Easy Pop recovery threshold.
+browser '=function popSpeed(gap){
+  const rival=cars[1];player.s=100+gap
+  Object.assign(rival,{s:100,v:70*raceClass().pace,boost:1,next:2})
+  for(let i=0;i<120;i++)cpu(rival,{k:0,f:{y:0}},STEP)
+  return rival.v/raceClass().pace
+ };true' \
+ 'assert=abs(popSpeed(55)-62)<.001&&abs(popSpeed(80)-64)<.001' KeyZ:.1 \
+ 'assert=abs(popSpeed(55)-65)<.001&&abs(popSpeed(80)-67)<.001' :.1 KeyZ:.1 \
+ 'assert=abs(popSpeed(80)-57)<.001&&abs(popSpeed(125)-59)<.001'
 nice -n 19 env CHECK_RECOVERY=1 node tools/pace.mjs
 # Stopped in time with a drink in the hand just before the clock runs out: the film leaves the drink out.
 browser Digit4:.1 KeyG:.1 Enter:.15 ArrowUp:4.3 \

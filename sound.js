@@ -351,7 +351,7 @@ slider.id='volume';slider.style.cssText='display:flex;align-items:center;justify
 Object.assign(knob,{type:'range',min:0,max:1,step:.05,value:volume,ariaLabel:'Sound volume'})
 knob.style.cssText='width:12em;height:2.2em;accent-color:var(--sun)'
 slider.append('− Volume +',knob)
-function setVolume(v){volume=clamp(Math.round(v*20)/20);knob.value=volume;saved.set('volume',volume)}
+function setVolume(v){volume=clamp(Math.round(v*20)/20);knob.value=volume;saved.set('volume',volume);soundHint()}
 knob.oninput=()=>setVolume(+knob.value)
 knob.onchange=()=>knob.blur()
 $('paused').firstElementChild.append(slider)
@@ -359,8 +359,10 @@ addEventListener('keydown',event=>{
  const step={Minus:-.1,NumpadSubtract:-.1,Equal:.1,NumpadAdd:.1}[event.code]
  if(step&&!event.ctrlKey&&!event.metaKey)setVolume(volume+step)
 })
-// One missing effect needn't interrupt a working soundtrack.
-soundFrame.notice=()=>!volume?'Volume 0 · Press M':failed&&!Object.keys(buffers).length?'Sound failed · Retry':''
+// A stray effect can load even when the garage and the race are silent.
+// Keep retrying individual effects quietly if the continuous sounds work.
+const essential=['menu','rag','race','last','engine']
+soundFrame.notice=()=>!volume?'Volume 0 · Press M':failed&&essential.some(n=>!buffers[n])?'Sound failed · Retry':''
 soundFrame.restore=()=>{
  if(!volume)setVolume(.8)
  if(again)again=1
