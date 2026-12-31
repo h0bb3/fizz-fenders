@@ -1,6 +1,7 @@
 #!/bin/bash
 # Keep the racing camera running until all seats are done, then share the film. The drivers act on
 # the clock of the shot alone: the race behind it must not start them over in every frame.
+# In the narrow loss the rival crosses on the right, and the beaten kart has been moved past it since.
 set -eu
 cd "$(dirname "$0")/.."
 browser(){ nice -n 19 env HZ=12 node tools/drive.mjs "$@"; }
@@ -16,7 +17,7 @@ browser Enter:.15 ArrowUp:3.6 "$line" ArrowUp:1.75 \
  ArrowUp:3.6 "$line" '=cars[1].s=player.s+8.8;cars[1].x=0;true' ArrowUp:2.55 \
  'assert=rankOf(player)===2&&lineFilm.close&&lineFilm.stop<lineFilm.end&&cars[1].obj.visible&&player.obj.visible' \
  'assert=$("finishCall").innerText.includes("2ND")' \
- 'assert=(()=>{lineFilm.elapsed=1.3;const me=lineCue(player),rival=lineCue(cars[1]);return me.beaten>0&&rival.cheer&&me.lineSide===(cars[1].x>player.x?-1:1)})()'
+ 'assert=(()=>{lineFilm.elapsed=1.3;const me=lineCue(player),rival=lineCue(cars[1]);return me.beaten>0&&rival.cheer&&me.lineSide===-1&&player.x>cars[1].x})()'
 browser Digit4:.1 KeyP:.1 Enter:.15 ArrowUp:3.6 "$line" ArrowUp+KeyW+KeyI+Numpad8:1.85 \
  'assert=cup&&!$("finishCall").hidden&&$("finishCall").querySelectorAll("footer div").length===4&&cars.slice(0,4).every(p=>p.finish)' .work/finishFour \
  '=window.acted=()=>player.kart.pilot.toon.uniforms.time.value-lineFilm.elapsed;window.start=acted();true' :.25 'assert=lineFilm.duration&&abs(acted()-start)<.01' \
@@ -46,3 +47,8 @@ browser Digit2:.13 Enter:.13 ArrowUp+KeyW:4 \
  :2 Enter:.13 ArrowUp+KeyW:3 '=splitFinish(39.34101,39.34132);true' :.16 \
  'assert=$("finishCall").innerText.includes("0.31 ms")&&$("over-detail").textContent.includes("39.34101")&&$("over-detail").textContent.includes("39.34132")' .work/finishMicro \
  :2 'assert=$("photoResult").innerText.includes("0.31 ms")' .work/boardMicro
+# Whoever is beaten looks across at the winner as they crossed the line. Afterwards the winner's kart
+# is moved to the middle of the road, here to the other side of the beaten one.
+run='=for(const p of cars){p.s=finishLine-53-p.i*3.7;p.next=99;p.boost=p.surf=0;p.v=48;p.x=[6.4,2.3,-3,-5,0,-1][p.i];p.vx=0};botReady=Infinity;true'
+browser Digit2:.13 Enter:.15 ArrowUp:3.6 "$run" ArrowUp+KeyW:2.4 \
+ 'assert=lineFilm.close&&!player.x&&(()=>{lineFilm.elapsed=1.35;const cue=lineCue(cars[1]);return cue.beaten>0&&cue.lineSide===-1})()'

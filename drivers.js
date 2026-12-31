@@ -34,7 +34,7 @@ function acting(p,title,film,kick){
   hiccups:!title&&p.hic>0,hic:!title&&p.hic>0&&p.hicJolt>0?max(.01,1-p.hicJolt/.22):0,
   yank:title?0:p.rewind>0||p.yanked>0?1:p.tethered>0?.65:p.drag>.05?.3:0,still:!title&&p.stuck>0,
   // Whoever has a shield up in time stays cool.
-  alarm:!film&&!title&&p.threat&&p.guard<p.threat.left&&!beset?max(.01,p.threat.left/p.threat.total):0,alarmSide:p.threat?.from.x>p.x?-1:1,
+  alarm:!film&&!title&&p.threat&&p.guard<p.threat.left&&!beset?max(.01,p.threat.left/p.threat.total):0,alarmSide:p.threat?p.threat.from.x>p.x?-1:1:0,
   rope:!title&&!p.rewind?p.strawSide:0,gloat:live&&p.laugh>0&&!beset?1:0,
   ...film?lineCue(p):undefined}
 }
@@ -53,7 +53,11 @@ function lineCue(p){
  const late=since-(duel||leading?0:min(.45,.16*(me-1)))
  // At midnight nobody loses. A moment of dismay, and then it is a new year for all of them at once.
  if(!chase&&circuits[zone].midnight&&since>=.45)return {mode:'win',cheer:true}
- if((duel||leading||p.human)&&late>=0)return {mode:late<.36?'race':'lose',beaten:max(.01,late),lineSide:other.x>p.x?-1:1}
+ if((duel||leading||p.human)&&late>=0){
+  // Who was on which side comes from the recording. A kart may have been moved since, to clear the arch.
+  const n=f.frames.length,shot=f.frames[mod(f.next-1-Math.round((f.end-f.stop)/STEP),n)]
+  return {mode:late<.36?'race':'lose',beaten:max(.01,late),lineSide:shot[other.i].x>shot[p.i].x?-1:1}
+ }
  return chase?undefined:{reach:true}
 }
 // Whoever is picked in the garage says hello, once. A phone that is ready has its driver dancing.

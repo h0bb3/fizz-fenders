@@ -83,7 +83,7 @@ const finishLens=new T.PerspectiveCamera(42,1,.08,620)
 let filmTime=0,armed=false
 function reviewFinish(dt){
  const over=state==='won'||state==='over'
- const held=rearKeys.some((key,i)=>_held.has(key)||phone[i]&256)
+ const held=rearKeys.some((key,i)=>_held.has(key)||(phone[i]|gamepads[i]?.buttons)&256)
  if(showLine(dt,over,held&&armed&&tape.stamp)){
   armed=!held;return true
  }

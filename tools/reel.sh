@@ -103,3 +103,17 @@ browser '=Promise.all(roster.flatMap((r,d)=>["driver-"+d,...vehicles.map((v,k)=>
 # A race that starts in the middle of a hello. Every joint of every driver stays a number.
 sound='for(const p of cars)for(const m of p.kart.pilot.toon.uniforms.bones.value)if(!m.elements.every(Number.isFinite))window.broken=true'
 browser "=const drawn=renderRace;window.broken=false;window.shots=0;renderRace=()=>{shots++;$sound;drawn()};true" Digit4:.25 Enter:.06 KeyM:.1 :.5 'assert=state==="playing"&&shots>9&&!broken'
+# Nothing turns a head at a stroke: a hello, a defeat or a glance that is cut short eases out, for
+# every driver and to either side. The largest turn between two frames, in degrees.
+turn='=window.worst=(script,limit)=>roster.every((r,id)=>{const d=toon.make(id),p=V(),s=V(),q=new T.Quaternion(),was=new T.Quaternion();let most=0,n=0;d.settle({mode:"idle"});for(const [seconds,state] of script)for(let i=0;i<seconds*60;i++){d.update(state(i/60),1/60);d.uniforms.bones.value[1].decompose(p,q,s);if(n++)most=max(most,2*Math.acos(min(1,abs(q.dot(was))))*180/PI);was.copy(q)}return most<limit});true'
+browser "$turn" 'assert=[.2,.35,.5,.65,.8,1.2].every(cut=>worst([[cut,t=>({mode:"idle",greet:t})],[1.5,()=>({mode:"race"})]],14))' \
+ 'assert=[-1,1].every(lineSide=>worst([[.4,()=>({mode:"race",reach:true})],[.36,t=>({mode:"race",beaten:t+.01,lineSide})],[.1,t=>({mode:"lose",beaten:t+.37,lineSide})],[.8,()=>({mode:"win",cheer:true})]],12))' \
+ 'assert=[-1,1].every(side=>{const p=cars[0],o=cars[1];p.x=0;o.x=-side;p.threat={from:o,left:1,total:1};const alarmSide=acting(p,false,false,0).alarmSide;p.threat=null;const after=acting(p,false,false,0);return alarmSide===side&&worst([[.4,()=>({mode:"race"})],[.25,t=>({mode:"race",alarm:1-t,alarmSide})],[.8,()=>({...after,mode:"race"})]],8)})'
+# The iris of a rematch closes on the winner in the replay while C holds that up, and the Y button
+# of a gamepad asks for the replay as C does.
+run='=for(const p of cars){p.s=finishLine-53-p.i*3.7;p.next=99;p.boost=p.surf=0;p.v=48;p.x=[6.4,2.3,-3,-5,0,-1][p.i];p.vx=0};botReady=Infinity;true'
+browser Digit2:.13 KeyM:.1 Enter:.1 KeyM:.1 ArrowUp+KeyW:4 "$run" ArrowUp+KeyW:1.8 :3 KeyC:5 KeyC+Enter:.1 KeyC:.4 \
+ 'assert=reel.act==="shut"&&!$("review").hidden&&(()=>{const v=V(0,2.2,0).applyMatrix4(cars[tape.winner].obj.matrixWorld).project(finishLens);return Math.hypot((v.x*.5+.5)*innerWidth-reel.centre[0],(.5-v.y*.5)*innerHeight-reel.centre[1])<40})()'
+HASH='#seed=5&iris=0&cards=0' browser Digit2:.13 Enter:.13 ArrowUp+KeyW:4 "$run" ArrowUp+KeyW:1.8 :3 'assert=raised&&$("review").hidden' \
+ '=Object.defineProperty(navigator,"getGamepads",{value:()=>[{connected:true,index:0,mapping:"standard",axes:[0,0,0,0],buttons:Array.from({length:17},(_,i)=>({pressed:i===3}))}]});gamepads[0]={index:0,buttons:0};true' \
+ :.4 'assert=!$("review").hidden'
