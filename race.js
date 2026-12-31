@@ -1,7 +1,10 @@
 let tabS=jumpS+tabOffset()
 const tabRadius=3.35
-const tabLane=p=>circuits[zone].tabSide*(p.lap===1?3.5:-3.5)
-let laps=2,finishLine=laps*lengthM
+const tabIndex=p=>(p.lap-1)%2
+const tabLane=p=>circuits[zone].tabSide*(tabIndex(p)?-3.5:3.5)
+// Use the measured centre line, so the distance stays the same across classes and karts.
+const raceLaps=metres=>metres<1060?5:metres<1200?4:3
+let laps=raceLaps(lengthM),finishLine=laps*lengthM
 // Axle offset + half a tyre and the raised chrome bead. Only Chunk
 // needs the extra clearance. The painted kerb is still drivable.
 const limit=width-1.42
@@ -301,14 +304,18 @@ function cpu(p,t,dt){
  if(p.pressure>=.99&&oldPressure<.99)cue('tell',p,2)
  const recover=clamp(gap*(gap<0?.14:.24),skill<0?-2.8:-7,[11,13,12,10,9,10][p.i])
  // The long race has a faster second gear when running well behind.
- const catchUp=laps===2&&!chase?clamp((gap-32)*.13,0,3.8):0
- const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp-abs(t.k)*(75-16*skill)+skill*3.6
+ const race=!chase&&!trial
+ const catchUp=race?clamp((gap-32)*.13,0,3.8):0
+ // Beyond 100 m a long breakaway could leave the whole field timed out.
+ // Recover on throttle and during pops, easing out before the duel.
+ const recoverSpeed=race?clamp((gap-100)*.08,0,12):0
+ const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp+recoverSpeed-abs(t.k)*(75-16*skill)+skill*3.6
  // Better drivers stay on the throttle through the end of a pop.
  // A pack of six can surf each other almost continuously. Scale how
  // efficiently CPUs ride that wake without taking any tow away from P1–4.
  const push=skill<0?57:skill>0?65:62
  const tow=skill<0?50:skill>0?59:55
- let top=(p.jet?74:p.boost?push:p.surf?max(cruise,tow):cruise)*pace-t.f.y*9.5
+ let top=(p.jet?74:p.boost?min(74,push+recoverSpeed):p.surf?max(cruise,tow):cruise)*pace-t.f.y*9.5
  if(chase)top=chaseSpeed(p,top)
  p.v+=clamp(top-p.v,-dt*15,dt*pace*(p.boost?55:19+(p.i%4)*1.7+skill*1.8))
 }
@@ -386,9 +393,14 @@ function tickCar(p,dt){
   p.surf=.62;break
  }
  if(chase)p.lap=1+Math.floor(max(p.s,0)/lengthM)%2
- else if(!trial&&laps===2&&p.s>=lengthM&&p.lap===1){
-  p.lap=2;cue('lap',p,p.lap);cue('lastLap',p,p.lap)
-  if(p.human){alertHUD(p,'FINAL LAP!',1.2);sound(645,.42,'triangle',916)}
+ // Keep the lap earned even if Rewind Root takes us back across the line.
+ else if(!trial&&p.lap<laps&&p.s>=p.lap*lengthM){
+  p.lap++
+  cue('lap',p,p.lap)
+  if(p.lap===laps){
+   cue('lastLap',p,p.lap)
+   if(p.human){alertHUD(p,'FINAL LAP!',1.2);sound(645,.42,'triangle',916)}
+  }else if(p.human)alertHUD(p,'LAP '+p.lap,1)
  }
 }
 // Crossing order belongs to the line, even when two karts get there

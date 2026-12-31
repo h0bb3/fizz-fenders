@@ -1,4 +1,4 @@
-// The Cup runs one sprint per track. Build the later courses on first
+// The Cup runs one heat per track. Build the later courses on first
 // entry. Returning to the garage or replaying never creates another copy.
 // Heat is an ordinal. Zone is a permanent catalog ID, also used in saves.
 const cupIds=circuits.flatMap((c,i)=>c.arena?[]:[i])
@@ -53,7 +53,8 @@ function cupReset(){
   if(!heat)totals.fill(0)
  }
  switchCircuit(cup?cupIds[heat]:selected)
- laps=cup?1:2;finishLine=laps*lengthM
+ laps=trial?1:chase?2:raceLaps(lengthM)
+ finishLine=laps*lengthM
 }
 function cupMenu(){
  $('prix').onclick=()=>screenInput('KeyP')
@@ -62,12 +63,12 @@ function cupMenu(){
  $('course').onclick=cup?null:()=>screenInput('Tab')
  $('course').classList.toggle('selectable',!cup)
  if(!cup){
-  const suffix=trial?bottle?'TT '+formatScore(bottle.time):'BEAT '+formatScore(trialTarget()):chase?'CHASE':'2 LAPS'
+  const suffix=trial?bottle?'TT '+formatScore(bottle.time):'BEAT '+formatScore(trialTarget()):chase?'CHASE':laps+' LAPS'
   $('course').innerHTML='<b></b> <kbd>TAB</kbd> '+circuits[zone].name.toUpperCase()+' <i>/</i> '+suffix+' <b></b>'
  }
  if(cup){
-  $('cupInfo').innerHTML=cupIds.map(id=>escapeHTML(circuits[id].name)).join(' &nbsp; · &nbsp; ')+'<br>One lap each. Most points wins.'
-  $('course').innerHTML='<b></b> FIZZ CUP &nbsp; / &nbsp; '+cupIds.length+' SPRINTS <b></b>'
+  $('cupInfo').innerHTML=cupIds.map(id=>escapeHTML(circuits[id].name)).join(' &nbsp; · &nbsp; ')+'<br>3–5 laps per heat. Most points wins.'
+  $('course').innerHTML='<b></b> FIZZ CUP &nbsp; / &nbsp; '+cupIds.length+' HEATS <b></b>'
   $('go').innerHTML='<kbd>ENTER</kbd> RACE <em>❯❯</em>'
  }
  const next=cup&&heat<cupIds.length-1?'Next heat':cup?'New cup':trial?'Retry trial':chase?'Chase again':'Race again'
@@ -77,10 +78,10 @@ function cupMenu(){
 function awardCup(){
  const order=sortedCars(),final=heat===cupIds.length-1
  for(let i=0;i<fieldSize;i++)totals[order[i].i]+=prizes[i]
- // A tie goes to the kart that placed higher in the latest sprint.
+ // A tie goes to the kart that placed higher in the latest heat.
  const table=order.slice().sort((a,b)=>totals[b.i]-totals[a.i])
  const winner=final?table[0]:order[0]
- hero=winner.i;winner.x=0;winner.s=lengthM
+ hero=winner.i;winner.x=0;winner.s=finishLine
  const rows=table.map((p,i)=>{
   const label=p.human?'<small>P'+(p.i+1)+'</small>':''
   const pos=order.indexOf(p)

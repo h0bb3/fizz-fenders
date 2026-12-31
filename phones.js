@@ -211,6 +211,7 @@ function publishPhones(){
    kart:vehicles[model].name,track:cup?'All '+cupIds.length:circuits[zone].name,
    mode:modes[modeId].name,cup,speed:typeof raceClass==='function'?raceClass().name:null
   })
+  if(phase==='playing'&&!chase&&!trial)race.place+=' · Lap '+p.lap+'/'+laps
   if(phase==='playing')Object.assign(race,{
    raised:typeof soundFrame==='function'&&!!soundFrame.raised?.(),
    card:reelBusy(),pressure,item,drink:items[item]?.name,color:items[item]?.color,

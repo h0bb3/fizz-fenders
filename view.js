@@ -540,7 +540,10 @@ function hud(p,$){
  if(!trial)markup($('place'),rank+'<small>'+ordinal(rank).slice(1)+'</small>')
  $('heatName').hidden=!cup||time>1.3
  if(!$('heatName').hidden)setText($('heatName'),circuits[zone].name.toUpperCase())
- if(!chase)setText($('lap'),cup?'HEAT '+(heat+1)+' / '+cupIds.length:trial?'LAP 1 / 1 · BEAT '+formatScore(bottle?.time??trialTarget()):'LAP '+p.lap+' / '+laps)
+ if(!chase){
+  const round=cup?'HEAT '+(heat+1)+'/'+cupIds.length+' · ':''
+  setText($('lap'),trial?'LAP 1 / 1 · BEAT '+formatScore(bottle?.time??trialTarget()):round+'LAP '+p.lap+' / '+laps)
+ }
  if(trial){
   markup($('place'),bottle?'<small>'+((p.s-ghostS)>=0?'+':'')+Math.round(p.s-ghostS)+' M</small>':'')
  }
@@ -601,7 +604,7 @@ function renderRace(){
   showDrinks(p,racing,viewDir,cam)
   const ahead=tabS-mod(p.s,lengthM)
   for(const [j,g] of tabs.entries()){
-   g.visible=racing&&j===p.lap-1&&ahead>-.6&&ahead<172
+   g.visible=racing&&j===tabIndex(p)&&ahead>-.6&&ahead<172
    if(g.visible){
     // Fade as the camera passes the tab, including near misses.
     const fade=clamp((ahead+.6)/8)

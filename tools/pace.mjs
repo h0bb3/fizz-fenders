@@ -29,9 +29,7 @@ const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=delay?4:1, trial=l
 const noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 classId=Number(process.env.CLASS??1)
 chase=!!(process.env.CHASE||delay);modeId=chase?2:0
-if(process.env.ZONE){
- laps=1;finishLine=lengthM
-}
+if(trial){laps=1;finishLine=lengthM}
 let score=0,finishTimer=0,hero=0,shake=0, held={}
 function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const input=(p,action)=>{
@@ -40,13 +38,15 @@ const input=(p,action)=>{
 }
 const fleet=roster.map(()=>vehicles.map(()=>({rig:null})))
 for(let i=0;i<fieldSize;i++)cars.push({obj:{add:noop}})
-stockDrinks((s,x,item,rack,lane)=>drinks.push({s,x,item,rack,alt:drinkRacks[rack][2]?.[lane]}))
+stockDrinks((s,x,item,rack,lane)=>drinks.push({s,x,item,rack,lane,alt:drinkRacks[rack][2]?.[lane]}))
 reset()
 countdown=0
 let straight=0,straightN=0,uphill=0,uphillN=0
 let wall=0,edge=0,impacts=0,near=0,n=0,lead=0,passes=0,rank=fieldSize,drifts=0,steps=0,dishes=0,arm=0,tonic=0,slip=0,peakX=0
 let alone=0,joined=0,log=[],routeS=-Infinity,closest=Infinity,scrub=0,pops=0,full=0,blocked=0,attacked=0
-for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
+// A full race can take more than two minutes on Easy Pop.
+const maxTicks=120*(chase?chaseLength:trial?180:60*laps)
+for(let j=0;j<maxTicks&&!player.finish;j++){
  const p=player,s=p.s,k=track(s+9).k,here=track(s),curve=here.k
  // Entry and exit speeds include momentum from a previous pop. Exclude
  // launch and active assists, plus jumps and spins.
@@ -101,7 +101,10 @@ const second=sortedCars()[1]
 // Once the trailing CPUs run through, compare crossing times at the
 // same nominal speed used for a loss. A timed-out field has no runner-up time.
 const margin=player.finish&&rank===1?(second.finish?55*(second.finish-player.finish):finishLine-second.s):55*(sortedCars()[0].finish-player.finish)
-return {straight,straightN,uphill,uphillN,seams:player.seams||0,gain:player.seamGain||0,alone,joined,finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
+const dnf=cars.filter(c=>!c.finish).length
+const behind=player.finish-sortedCars()[0].finish
+const closestFinish=Math.min(...cars.slice(1).filter(p=>p.finish).map(p=>Math.abs(p.finish-player.finish)))
+return {laps,lengthM,dnf,behind,closestFinish,straight,straightN,uphill,uphillN,seams:player.seams||0,gain:player.seamGain||0,alone,joined,finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:player.finish||time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
 `].join('\n'))
 const run=(fn,seed,kart,trace)=>scenario(fn,seed,kart,trace,maps,steering)
 
@@ -157,7 +160,7 @@ if(process.env.TRIAL_LIFT){
  }
 }else if(process.env.MATRIX){
  // Long-form CSV makes two builds comparable down to the kart and seed.
- console.log('course,class,kart,strategy,seed,time,rank,scrape,edge,pops,near,wall,finished,lock,seams,gain,full,straight,straightN,uphill,uphillN')
+ console.log('course,class,kart,strategy,seed,time,rank,scrape,edge,pops,near,wall,finished,lock,seams,gain,full,straight,straightN,uphill,uphillN,metres,laps,dnf,behind,closestFinish')
  const courses=runInThisContext(source('tracks.js')+'\ncircuits.map(c=>!c.arena)')
  const classes=runInThisContext(source('classes.js')+'\nfizzClasses.length')
  for(const [zone,race] of courses.entries())if(race)for(let level=0;level<classes;level++){
@@ -166,7 +169,7 @@ if(process.env.TRIAL_LIFT){
    for(let i=0;i<Number(process.env.RUNS||3);i++){
     const seed=i*153+34
     const r=run(fn,seed,model,false)
-    console.log([zone,level,model,name,seed,r.seconds.toFixed(4),r.rank,r.scrub.toFixed(2),r.edge.toFixed(2),r.pops,r.near.toFixed(2),r.wall,+r.finished,steering,r.seams,r.gain.toFixed(3),r.full,r.straight.toFixed(2),r.straightN,r.uphill.toFixed(2),r.uphillN].join(','))
+    console.log([zone,level,model,name,seed,r.seconds.toFixed(4),r.rank,r.scrub.toFixed(2),r.edge.toFixed(2),r.pops,r.near.toFixed(2),r.wall,+r.finished,steering,r.seams,r.gain.toFixed(3),r.full,r.straight.toFixed(2),r.straightN,r.uphill.toFixed(2),r.uphillN,r.lengthM.toFixed(2),r.laps,r.dnf,r.behind.toFixed(4),Number.isFinite(r.closestFinish)?r.closestFinish.toFixed(4):""].join(','))
    }
   }
  }

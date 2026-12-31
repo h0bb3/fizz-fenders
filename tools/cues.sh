@@ -44,7 +44,12 @@ nice -n 19 env HZ=12 HASH="#seed=5&sound=synth" node tools/drive.mjs \
  '=crossMark(jumpS);player.highest=0;true' ArrowUp:1.35 \
  'assert=countCue("jump",0)===1&&countCue("land",0)===1' \
  '=crossMark(lengthM)' ArrowUp:.2 \
- 'assert=countCue("lap",0,2)===1&&countCue("lastLap",0,2)===1&&musicState().scene==="last-lap"' \
+ 'assert=countCue("lap",0,2)===1&&!countCue("lastLap",0)&&musicState().scene==="race"&&!finishTimer&&!lineFilm.end&&!tape.stamp' \
+ '=crossMark(lengthM)' ArrowUp:.2 'assert=countCue("lap",0)===1' \
+ '=crossMark(lengthM*2)' ArrowUp:.2 'assert=player.lap===3&&!countCue("lastLap",0)&&$("lap").innerText==="LAP 3 / 4"' \
+ '=crossMark(finishLine-lengthM)' ArrowUp:.2 \
+ 'assert=countCue("lap",0)===laps-1&&countCue("lastLap",0,laps)===1&&musicState().scene==="last-lap"&&!finishTimer' \
+ '=crossMark(finishLine-lengthM)' ArrowUp:.2 'assert=countCue("lastLap",0)===1&&countCue("lap",0)===laps-1' \
  '=crossMark(finishLine);other.s=finishLine-.04;other.x=5;true' ArrowUp:.25 \
  'assert=countCue("finish",0,2)===1&&countCue("finish",1,1)===1&&scenes.includes("results")' \
  '=const endCount=heard.length;true' KeyC:.34 'assert=heard.length===endCount' \

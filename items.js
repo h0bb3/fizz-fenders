@@ -9,7 +9,8 @@ const items=[
  {name:'Still Soda',short:'Still',color:0xffce35,use:stillSoda,range:Infinity,tone:871,tip:'Freeze the pack. Tap Drink to break out early.'},
  {name:'Flip Top',short:'Flip Top',color:0x13d5b2,use:flipTop,range:0,tone:615,tip:'Bounce the next hit back as a puff of foam.'}
 ]
-// Racks use the same lane offsets on every circuit. Lap two changes the menu.
+// Alternate the two menus. Each time a menu returns, shift its cans one
+// lane so the same line earns a different drink without changing the mix.
 const drinkRacks=[
  [[-5.35,0,5.35],[2,1,2],[5,3,4]],
  [[-3.4,.4,4.2],[3,5,2],[4,2,6]],
@@ -21,11 +22,12 @@ const drinkRacks=[
 function stockDrinks(place){
  for(const [j,[xs,ids]] of drinkRacks.entries())xs.forEach((x,i)=>place(circuits[zone].drinks[j],x,ids[i],j,i))
 }
-function flavor(p,d,rank=rankOf(p)){
- const id=p.lap===2&&d.alt?d.alt:d.item
+function flavor(p,d,rank=rankOf(p),lap=p.lap){
+ const rack=drinkRacks[d.rack],menu=rack[lap%2?1:2]??rack[1]
+ const id=menu[(d.lane+Math.floor((lap-1)/2))%menu.length]
  if(!items[id]?.short)return id
  if(trial)return 0
- if(d.rack===0&&p.lap===1)return id
+ if(d.rack===0&&lap===1)return id
  // The leader can hook the rail, get a defensive cap or aim at a jet gate.
  if(rank===1)return id===5||id===2?id:7
  if(rank<=Math.ceil(cars.length/2)){

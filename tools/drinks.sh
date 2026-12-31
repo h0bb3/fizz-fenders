@@ -46,3 +46,27 @@ nice -n 19 env HZ=24 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  'assert=flavor(victim,rack)===7&&flavor(cars[5],rack)===6&&flavor(player,rack)!==6' \
  '=const brush=v=>{const car={...player,vx:v,x:limit,v:50};hitWall(car);return car.v};true' \
  'assert=brush(.4)>49&&brush(7)<43'
+# The centre can on the first rack is in sight before a driver crosses
+# the line. Follow its menus through five laps, both on screen and in hand.
+nice -n 19 env HZ=12 node tools/drive.mjs Tab:.1 :.1 Tab:.1 Enter:.1 ArrowUp:3 \
+ 'assert=laps===5&&zone===2' \
+ '=function checkRack(){
+  const d=drinks[1],ids=[]
+  for(let n=1;n<=laps;n++){
+   const line=(n-1)*lengthM
+   player.lap=Math.max(1,n-1);player.s=line-8
+   for(const p of cars.slice(1))p.s=line+100
+   d.reset=0;player.item=0
+   showDrinks(player,true,1,camera)
+   if(!d.base.visible)return false
+   player.lap=n;player.s=line+d.s;player.x=d.x
+   collectDrink(player)
+   if(!player.item||d.display!==player.item)return false
+   ids.push(player.item)
+  }
+  player.s=finishLine-8;d.reset=0
+  showDrinks(player,true,1,camera)
+  return !d.base.visible&&ids.join()==="1,3,2,4,2"
+ };true' 'assert=checkRack()' \
+ '=player.s=4*lengthM+tabS-21;player.air=.88;player.highest=player.s;player.x=tabLane(player);player.v=50;true' ArrowUp:.083 \
+ 'assert=tabLane(player)===tabLane({lap:1})&&tabs[0].visible&&!tabs[1].visible' ArrowUp:.55 'assert=player.tabs===1'

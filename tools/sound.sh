@@ -21,7 +21,7 @@ drive 'assert=!$("enableSound").hidden&&!_audio&&!performance.getEntriesByType("
  '=player.s=diveOut-10;1' ArrowUp:1 "$(is 'h("surface:0")===1&&c.wash.frequency.value>9000')" \
  Escape:.2 :.5 "$(is 'state==="paused"&&c.wash.frequency.value<6000&&c.effects.gain.value<.01')" \
  Minus:.1 :.1 "$(is 'c.volume===.7&&saved.get("volume")===.7')" Equal:.1 :.1 Escape:.1 \
- '=player.s=lengthM-8;1' ArrowUp:2.6 "$(is 'c.tune==="last"&&h("lap:-1")===1&&soundFrame.raised()')" \
+ '=player.lap=laps-1;player.s=finishLine-lengthM-8;1' ArrowUp:2.6 "$(is 'c.tune==="last"&&h("lap:-1")===1&&soundFrame.raised()')" \
  'assert=(()=>{const bars=(soundFrame.check().started-raceAt)/(36.923083/32);return Math.abs(bars-Math.round(bars))<.002})()' \
  '=player.s=finishLine-14;1' ArrowUp:.5 '=if(finishTimer)finishTimer=.05;1' ArrowUp:.4 "$(is 'lineFilm.duration>0&&h("line:0")===1&&!c.tune&&!h("win")&&!h("lose")')" \
  :2.1 "$(is 'raised&&h("line:0")===1&&(h("win")||h("lose"))===1&&c.seat[0].loop.engine.g.gain.value<.01')" \
@@ -85,10 +85,10 @@ turns() {
 # The band turns to the last lap on a bar. Until then the old tune is heard, in its own key. A restart
 # before that bar silences both, and nothing plays into the next countdown.
 ear='=(()=>{const c=soundFrame.check(),m=c.ctx.createAnalyser();m.fftSize=2048;c.still.connect(m);window.music=()=>{const x=new Float32Array(2048);m.getFloatTimeDomainData(x);return Math.max(...x.map(Math.abs))};return 1})()'
-drive KeyV:.2 "$ready" "$ear" Enter:.1 ArrowUp:2.15 "$(is 'c.tune==="race"')" \
- '=(async()=>{player.s=lengthM-3;for(let i=0;i<150&&soundFrame.check().tune!=="last";i++)await new Promise(r=>setTimeout(r,5));const c=soundFrame.check();window.early=[c.started-c.ctx.currentTime>.4,soundFrame.raised(),music()>.01];return early.join()+", bar in "+(c.started-c.ctx.currentTime).toFixed(2)})()' 'assert=early.join()==="true,false,true"' \
+drive KeyV:.2 "$ready" "$ear" KeyP:.2 Enter:.1 ArrowUp:2.15 "$(is 'c.tune==="race"')" \
+ '=(async()=>{player.lap=laps-1;player.s=finishLine-lengthM-3;for(let i=0;i<150&&soundFrame.check().tune!=="last";i++)await new Promise(r=>setTimeout(r,5));const c=soundFrame.check();window.early=[c.started-c.ctx.currentTime>.4,soundFrame.raised(),music()>.01];return early.join()+", bar in "+(c.started-c.ctx.currentTime).toFixed(2)})()' 'assert=early.join()==="true,false,true"' \
  KeyR:.05 :.95 '=(async()=>{let top=0;for(let i=0;i<20;i++){top=Math.max(top,music());await new Promise(r=>setTimeout(r,25))}window.rest=top;return "music in the next countdown "+top.toFixed(4)})()' 'assert=countdown>0&&rest<.002' \
- ArrowUp:2 "$(is 'c.tune==="race"&&!soundFrame.raised()')" '=player.s=lengthM-8;1' ArrowUp:2.8 "$(is 'c.tune==="last"&&soundFrame.raised()')"
+ ArrowUp:2 "$(is 'c.tune==="race"&&!soundFrame.raised()')" '=player.s=lengthM-3;1' ArrowUp:.45 "$(is 'cup&&player.lap===2&&c.tune==="race"&&!soundFrame.raised()')" '=player.lap=laps-1;player.s=finishLine-lengthM-8;1' ArrowUp:2.8 "$(is 'c.tune==="last"&&soundFrame.raised()')"
 # A pause in the middle of a Still Soda's warning holds the record at the speed it had.
 drive KeyV:.2 "$ready" Enter:.1 ArrowUp:2.6 \
  '=reset();countdown=0;time=10;botReady=Infinity;for(const p of cars){p.s=55+p.i*15;p.v=40;p.x=p.i?6:0;p.safe=p.i>1?99:0}player.safe=0;cars[1].s=player.s-15;cars[1].item=6;fire(cars[1]);!!player.threat' \

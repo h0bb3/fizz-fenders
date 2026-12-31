@@ -42,6 +42,18 @@ try{
    }else await tv.locator('#go').click()
    await tv.waitForFunction(()=>state==='playing')
    if(action==='phone')assert.ok(await hint.isVisible())
+   if(action==='phone'&&mode<2){
+    const total=await tv.evaluate(()=>laps)
+    const label=phone.locator('#place')
+    await label.filter({hasText:'Lap 1/'+total}).waitFor()
+    await tv.evaluate(()=>{
+     countdown=0
+     player.lap=laps-1
+     player.s=finishLine-lengthM-1
+     player.v=50
+    })
+    await label.filter({hasText:'Lap '+total+'/'+total}).waitFor()
+   }
    // Finish through the normal scoring and film in each mode.
    await tv.evaluate(()=>{
     countdown=0

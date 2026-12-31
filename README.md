@@ -21,12 +21,12 @@ Pick Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo with **← →**. 
 
 | Mode | Key | Goal |
 | --- | --- | --- |
-| Race | Default | Win over two laps. |
-| Grand Prix · Fizz Cup | P | Score the most points in five one-lap heats. |
+| Race | Default | Win over 3–5 laps, depending on course length. |
+| Grand Prix · Fizz Cup | P | Score the most points in five heats at the same distances as Race. |
 | Cap Chase | G | Hold the cap longest in 45 seconds. |
 | Time Trial | T | Beat the course target, then your ghost. One solo lap without drinks. |
 
-The cup order is **Splashcap Bay → Boilworks → Moonjuice Marina → Highpour Falls → Midnight Pop**. The sixth course, **Twist-Off**, is the figure-eight ring for Cap Chase. Start there or cycle through all six.
+The cup runs **Splashcap Bay (4 laps) → Boilworks (4) → Moonjuice Marina (5) → Highpour Falls (3) → Midnight Pop (5)**. The sixth course, **Twist-Off**, is the figure-eight ring for Cap Chase. Start there or cycle through all six.
 
 **Steal the cap** with a bump, 0.21 s surfing gold fizz or a Cap Quake hit. In first? Pull 50 m ahead of the carrier. After a grab, Quake unlocks at 0.85 s and other steals at 1.95 s. Keep moving to score. Far behind? Hold gas for a Fizz Tow back to the pack.
 
@@ -58,7 +58,7 @@ Keep the code private. The website pairs phones via Cloudflare and [Kart Link](l
 
 ## Seven drinks
 
-Lap two changes the flavours. The back of the pack gets stronger attacks and the leader gets more defence. In Cap Chase the targeting favours the carrier. When **Block + Boost** appears, use your drink for a short boost and 1.45 seconds of protection or wait for a target.
+The gold tab switches sides each lap. Drink racks alternate between two menus. Each time a menu returns, the cans shift one lane to the left, wrapping around to the right. The back of the pack gets stronger attacks and the leader gets more defence. In Cap Chase the targeting favours the carrier. When **Block + Boost** appears, use your drink for a short boost and 1.45 seconds of protection or wait for a target.
 
 | Drink | What to do |
 | --- | --- |
@@ -83,7 +83,7 @@ Append a switch to the game address and reload. Join switches with `&`, as in [t
 | `#seams=1` | On Full Fizz and Geyser, drift into the bend and touch the pink bubbles with a tyre. You gain pressure or a longer pop at gold. Your exit direction carries briefly onto the straight. |
 | `#seams=2` | Try the bubbles with extra speed on straights, climbs and pops earned on the paint. Straighten the kart for the full speed gain. Each version saves its own times and ghosts. Remove the switch and reload to return to normal. |
 
-Your browser saves audio settings, best solo wins and best unassisted trial laps under three minutes. Records follow the course and class across karts. The throttle fix starts a fresh record book. Earlier times and ghosts stay in browser storage. GoatCounter counts visits, first and second starts, modes and phone counts at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
+Your browser saves audio settings, best solo wins and best unassisted trial laps under three minutes. Records follow the course and class across karts. The longer races start a fresh record book for wins. Earlier wins stay in browser storage and your Time Trial ghosts still race you. GoatCounter counts visits, first and second starts, modes and phone counts at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
 
 ## Run locally
 

@@ -7,11 +7,11 @@ browser() { nice -n 19 node tools/drive.mjs "$@"; }
 # Left alone: shut, card with the race standing still, open, race. The 3 waits for the iris, so all of
 # the countdown is seen. Nothing of the reel stays in the race.
 browser 'assert=!$("grain").hidden&&$("reel").hidden' Enter:.1 'assert=reel.act==="shut"&&state==="title"' \
- :1 'assert=reel.act==="card"&&state==="playing"&&time===0&&countdown===1.86&&$("grain").hidden' .work/card \
+ :1 'assert=reel.act==="card"&&state==="playing"&&time===0&&countdown===1.86&&$("grain").hidden&&cardLine()==="A CAPER IN FOUR LAPS"' .work/card \
  :2.4 'assert=reel.act==="open"&&countdown===1.86' :.7 'assert=!reel.act&&$("reel").hidden&&countdown<1.86&&countdown>1.24' ArrowUp:3 'assert=player.v>25' \
  KeyR:.1 'assert=!reel.act&&time===0&&countdown>1.5' ArrowUp:4 Escape:.1 'assert=state==="paused"&&!$("grain").hidden' \
  KeyQ:.1 'assert=state==="title"' KeyP:.1 Enter:.1 KeyM:.1 'assert=state==="playing"&&reel.act==="open"' \
- '=show("over");true' :.1 Enter:1.1 'assert=reel.act==="card"&&heat===1&&cardLine()==="HEAT 2 OF "+cupIds.length' \
+ '=show("over");true' :.1 Enter:1.1 'assert=reel.act==="card"&&heat===1&&cardLine()==="HEAT 2 OF "+cupIds.length+"  ·  "+laps+" LAPS"' \
  '=show("paused");true' :.1 'assert=state==="paused"&&reel.act==="open"' Escape:.1 ArrowUp:3.5 'assert=player.v>20' \
  Escape:.1 KeyR:.1 'assert=state==="playing"&&heat===1&&!reel.act'
 # A rematch gets the iris without the card, and a second start during it only hurries it on.

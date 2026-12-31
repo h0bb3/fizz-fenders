@@ -53,10 +53,10 @@ browser Digit2:.1 KeyG:.1 Enter:.1 ArrowUp+KeyW:3.1 \
  'assert=hero===1&&sortedCars()[0]===rival&&$("over-detail").querySelector(".result img").alt===roster[rival.id].name&&$("rematch").innerText.toLowerCase().includes("chase again")'
 # Simulate a faster tab saving after the slower one has already started.
 HASH='#local' browser \
- '=saved.set("best",30);saved.set("clean-lap",{id:2,model:0,time:16,samples:[[90,0,0,0,0,0]]});true' reload \
- 'assert=best===null&&!bottle&&saved.get("best")===30&&saved.get("clean-lap").time===16' Enter:.1 ArrowUp:4 \
+ '=saved.set("best",30);saved.set("best-v3",41);saved.set("clean-lap",{id:2,model:0,time:16,samples:[[90,0,0,0,0,0]]});true' reload \
+ 'assert=best===null&&!bottle&&saved.get("best-v3")===41&&saved.get("best")===30&&saved.get("clean-lap").time===16' Enter:.1 ArrowUp:4 \
  '=saved.set(recordKey("best",zone),36.5);score=42;endRound(true);true' :.1 \
- 'assert=best===36.5&&readBest(zone)===36.5' KeyQ:.1 KeyT:.1 Enter:.1 ArrowUp:4 \
+ 'assert=best===36.5&&readBest(zone)===36.5&&saved.get("best-v3")===41' KeyQ:.1 KeyT:.1 Enter:.1 ArrowUp:4 \
  '=saved.set(recordKey("bottle",zone),{id:2,model:0,time:24.83,samples:[[90,0,0,0,0,0]]});time=31;player.s=lengthM-.1;true' ArrowUp:.13 :1.7 \
  'assert=bottle.time===24.83&&readBottle(zone).time===24.83&&$("rematch").innerText.toLowerCase().includes("retry")' \
  Enter:.1 'assert=ghost.userData.warmed' \

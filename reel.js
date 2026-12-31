@@ -112,11 +112,11 @@ function closeUp(id){
  return closeUps[id]=canvas
 }
 function cardLine(){
- if(cup)return 'HEAT '+(heat+1)+' OF '+cupIds.length
+ if(cup)return 'HEAT '+(heat+1)+' OF '+cupIds.length+'  ·  '+laps+' LAPS'
  if(trial)return 'A CAPER AGAINST THE CLOCK'
  if(chase)return 'A CAPER IN '+chaseLength+' SECONDS'
- if(seats>1)return 'A CAPER FOR '+['TWO','THREE','FOUR'][seats-2]+' FRUITS'
- return 'A CAPER IN '+(laps===1?'ONE LAP':laps===2?'TWO LAPS':laps+' LAPS')
+ if(seats>1)return 'A CAPER FOR '+['TWO','THREE','FOUR'][seats-2]+' FRUITS  ·  '+laps+' LAPS'
+ return 'A CAPER IN '+['THREE','FOUR','FIVE'][laps-3]+' LAPS'
 }
 function titleCard(c,w,h,t){
  const s=Math.floor(t*12),g=c.createRadialGradient(w/2,h/2,h*.1,w/2,h/2,w*.62)

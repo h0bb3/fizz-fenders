@@ -140,9 +140,7 @@ function play(name){
 function finalStretch(){
  if(trial)return false
  if(chase)return time>chaseLength-10
- const ahead=cars.filter(p=>p.human&&!p.finish)
- // A cup heat has one lap. The band takes the last part of it at the same pace.
- return laps>1?cars.some(p=>musicState(p).lastLap&&p.human):ahead.some(p=>p.s>lengthM*.6)||wanted==='last'
+ return cars.some(p=>p.human&&musicState(p).lastLap)
 }
 function direct(){
  if(reel.act==='shut')return ''

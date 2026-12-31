@@ -81,7 +81,7 @@ function buildFountain(){
   const base=post(scene,s,x),g=group(base)
   shadow(base,0,.064,0,2.4,1.8)
   const copies=canLabels.map(label=>label.clone())
-  drinks.push({s,x,base,g,item,rack,alt:drinkRacks[rack][2]?.[lane],copies})
+  drinks.push({s,x,base,g,item,rack,lane,copies})
  })
  for(let p of cars){
   const foam=group(p.obj)
@@ -181,7 +181,11 @@ function showDrinks(p,racing,viewDir,cam){
   const delta=mod(d.s-p.s+lengthM/2,lengthM)-lengthM/2
   d.base.visible=!trial&&!d.reset&&viewDir*delta>-2.55&&viewDir*delta<176
   if(!d.base.visible)continue
-  const id=flavor(p,d,rank)
+  // The next rack is visible before crossing the line. Show its new
+  // menu on approach, and no cans beyond the finish.
+  const at=p.s+delta
+  if(!chase&&at>=finishLine){d.base.visible=false;continue}
+  const id=flavor(p,d,rank,chase?p.lap:1+Math.floor(max(0,at)/lengthM))
   // The flavor rendered in a viewport is the one that driver would get.
   if(d.display!==id){d.display=id;d.g.clear();d.g.add(d.copies[id])}
  }

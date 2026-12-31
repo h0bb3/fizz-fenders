@@ -52,3 +52,10 @@ browser Digit2:.13 Enter:.13 ArrowUp+KeyW:4 \
 run='=for(const p of cars){p.s=finishLine-53-p.i*3.7;p.next=99;p.boost=p.surf=0;p.v=48;p.x=[6.4,2.3,-3,-5,0,-1][p.i];p.vx=0};botReady=Infinity;true'
 browser Digit2:.13 Enter:.15 ArrowUp:3.6 "$run" ArrowUp+KeyW:2.4 \
  'assert=lineFilm.close&&!player.x&&(()=>{lineFilm.elapsed=1.35;const cue=lineCue(cars[1]);return cue.beaten>0&&cue.lineSide===-1})()'
+# One player is still on lap one when the other enters the last lap.
+# No film or cutoff until the actual finish. A late seat gets ten seconds.
+browser KeyP:.1 Digit2:.1 Enter:.1 ArrowUp+KeyW:3 \
+ '=botReady=Infinity;Object.assign(player,{lap:laps-1,s:finishLine-lengthM-2,v:45});true' ArrowUp:.2 \
+ 'assert=player.lap===laps&&$("lap").innerText==="HEAT 1/"+cupIds.length+" · LAP 4 / 4"&&huds[1]("lap").innerText.endsWith("LAP 1 / 4")&&!finishTimer&&!lineFilm.end&&!tape.frames.length' \
+ '=player.s=finishLine-2;true' ArrowUp:.2 'assert=player.finish&&finishTimer>9.7&&lineFilm.end&&tape.stamp' \
+ :9.5 'assert=state==="playing"&&finishTimer>0' :.5 'assert=state!=="playing"&&!cars[1].finish&&lineFilm.duration&&totals.reduce((a,b)=>a+b)===28'
