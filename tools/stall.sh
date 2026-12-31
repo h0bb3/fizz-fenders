@@ -1,12 +1,15 @@
 #!/bin/bash
 set -eu
+set -o pipefail
 cd "$(dirname "$0")/.."
 # What happened in a slow frame: ZONE=5 VIEWS=4 nice -n 19 bash tools/stall.sh
 # Drives the opening of tools/profile.sh in real time and prints, for every frame whose interval exceeds SLOW ms
 # (default 40), the race time, the leader's distance, the interval, the script time, any long task of the main
 # thread that overlaps it, the change in programs, geometries and textures, the cues sent and the meshes drawn for
 # the first time in that frame and in the two before it. A stall with a long task is the main thread (script,
-# decoding, garbage); one without is the graphics side, and the first draws and cues name the suspect.
+# decoding, garbage). The browser reports a long task only from 50 ms, so a slow frame under that with none proves
+# nothing; a longer one with none and little script time points to the graphics side, and the first draws and cues
+# name the suspect.
 # FROM=3.8 TO=5.2 also prints every eventful frame between those race seconds, slow or not, so a machine that
 # does not stall can still say what happens there. HASH passes a fragment, e.g. HASH='#seed=5&sound=synth'.
 export REAL=1
