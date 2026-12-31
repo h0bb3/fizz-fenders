@@ -11,7 +11,9 @@ Shake your can in a drift, pop the tab for speed and surf the fizz of the friend
 3. Pick up a can. Match the symbol over a kart to your drink. Check the portrait and verb, then fire with **X**. Get closer to change targets.
 4. Red warning? Save your pop. Release a charged drift just before the warning runs out to block the attack.
 
-In an S-bend, keep holding drift and steer with the yellow arrow to link the turns. In the air, steer for the gold pull tab.
+On **Full Fizz** and **Geyser**, drift into the bend and touch the **pink bubbles** with any tyre. The can fills faster. At gold you earn a longer pop. Your turn carries briefly out of the bend. Straighten up for extra speed on straights and climbs. **Easy Pop** leaves out the bubbles, turn carry and extra speed.
+
+In an S-bend, keep holding drift and hold the steering in the direction of the yellow arrow to link the turns. In the air, steer for the gold pull tab.
 
 ## Garage
 
@@ -85,10 +87,13 @@ Append a switch to the game address and reload. Join switches with `&`, as in [t
 | `#veil=0` | Keep your driver opaque even when they obscure the road. |
 | `#sound=synth` | Use the early synthesized effects. M still works. The volume controls belong to the recorded soundtrack. |
 | `#seed=5` | Repeat a starting field with a numeric seed. Leave saved records untouched. |
-| `#seams=1` | On Full Fizz and Geyser, drift into the bend and touch the pink bubbles with a tyre. You gain pressure or a longer pop at gold. Your exit direction carries briefly onto the straight. |
-| `#seams=2` | Try the bubbles with extra speed on straights, climbs and pops earned on the paint. Straighten the kart for the full speed gain. Each version saves its own times and ghosts. Remove the switch and reload to return to normal. |
+| `#seams=0` | Return to the original handling and its saved times and ghosts. |
+| `#seams=1` | Keep bubbles and turn carry without the extra speed. |
+| `#seams=2` | Default. Bubbles, turn carry and extra speed on straights, climbs and pops earned on bubbles. |
 
-Your browser saves audio settings, best solo wins and best unassisted trial laps under three minutes. Records follow the course and class across karts. The longer races start a fresh record book for wins. Earlier wins stay in browser storage and your Time Trial ghosts still race you. GoatCounter counts visits, first and second starts, modes and phone counts at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
+Your browser saves audio settings, best solo wins and best unassisted trial laps under three minutes. Records follow the course and class across karts. Full Fizz and Geyser keep separate wins and ghosts for each handling setting. The default picks up any runs you saved with `#seams=2`. Easy Pop uses the same handling and records with every setting. Earlier two-lap wins stay in browser storage.
+
+GoatCounter counts visits, first and second starts, modes and phone counts at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
 
 ## Run locally
 

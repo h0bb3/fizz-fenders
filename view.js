@@ -152,7 +152,6 @@ function build(){
 function resetView(){
  if(seamMode){
   paintSeams()
-  $('apexTip').hidden=!handling
   for(const $ of huds)setText($('seamHint'),'')
  }
  $('board').replaceChildren()

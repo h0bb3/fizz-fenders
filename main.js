@@ -12,6 +12,8 @@ function show(next) {
     $('raceTips').hidden=modeId!==0
     $('cupTips').hidden=!cup
     $('chaseTips').hidden=!chase
+    $('apexTip').hidden=!handling
+    $('liftTip').hidden=handling!==2
     $('volumeTips').hidden=synth
   }
   const previous=state

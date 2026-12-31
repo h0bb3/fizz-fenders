@@ -1,9 +1,24 @@
 #!/bin/bash
-# Keep the experimental line separate from the stock physics, course
-# reflections and record books. All trials use the normal browser harness.
+# Check the default, both comparisons, course reflections and record books.
 set -eu
 cd "$(dirname "$0")/.."
 drive(){ nice -n 19 env HASH="#seed=5&seams=$1" HZ=24 node tools/drive.mjs "${@:2}"; }
+# Use the existing #seams=2 book even on a plain visit. Faster times
+# from another ruleset must never become the target on a reload.
+nice -n 19 env HASH='#local' HZ=24 node tools/drive.mjs \
+ 'assert=handling===2&&world.userData.seamRoad.parent===world&&recordKey("best",0)==="best-seams2-v4"&&recordKey("bottle",0)==="clean-lap-seams2-v3"' \
+ '=for(const [suffix,t] of [["",70],["-seams1",71],["-seams2",72],["-class0",90]]){
+  saved.set("best"+suffix+"-v4",t)
+  saved.set("clean-lap"+suffix+"-v3",{id:0,model:0,time:t/4,samples:[[90,0,0,0,0,0]]})
+ };true' reload 'assert=best===72&&bottle.time===18' \
+ KeyG:.1 Slash:.1 'assert=state==="help"&&!$("apexTip").hidden&&!$("liftTip").hidden&&$("closeTips").getBoundingClientRect().bottom<=innerHeight' \
+ Escape:.1 KeyZ:.1 'assert=classId===2&&handling===2&&best===null&&!bottle&&recordKey("best",1)==="best-1-class2-seams2-v4"' \
+ :.1 KeyZ:.1 Slash:.1 'assert=classId===0&&!handling&&$("apexTip").hidden&&$("liftTip").hidden' \
+ Escape:.1 KeyG:.1 'assert=best===90&&bottle.time===22.5' \
+ '=location.hash="seams=0"' reload Slash:.1 'assert=!handling&&$("apexTip").hidden&&best===70&&bottle.time===17.5' \
+ '=location.hash="seams=1"' reload Slash:.1 'assert=handling===1&&!$("apexTip").hidden&&$("liftTip").hidden&&best===71&&bottle.time===17.75' \
+ '=location.hash="seams=2"' reload 'assert=handling===2&&best===72&&bottle.time===18'
+
 drive 0 'assert=!handling&&!seams.length&&!world.userData.seamRoad&&recordKey("best",0)==="best-v4"' \
  Enter:.1 ArrowUp:4.15 ArrowUp+ArrowRight+Space:1.21 \
  'assert=player.s>105&&player.s<117&&player.pressure<1&&!player.seams&&!$("seamHint").textContent'

@@ -1,6 +1,6 @@
-// Opt-in handling comparison. A fresh load selects one ruleset for the
-// whole party. The same seeds and the same karts work in every version.
-const seamMode=max(0,['0','1','2'].indexOf(launchParam('seams')))
+// Select once per page. The default uses the same rules and record
+// books as #seams=2. Easy Pop always keeps its original handling.
+const seamMode=max(0,['0','1','2'].indexOf(launchParam('seams')??'2'))
 const seamRules=()=>classId===0?0:seamMode
 // [station in metres, inset from the centre line]. See tools/apex.mjs.
 // Use the inside of real bends. Leave room for racks, ramps, countdown
