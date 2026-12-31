@@ -137,3 +137,131 @@ I found no weaker assertion and none that cannot fail. Most changes are longer d
 ## Not checked
 - How the longer races feel to people, real phones, real speakers, the live server.
 - The commits between d6d4d96 and 39df8c5 (drivers' arms, `#drinks=1`).
+
+# Third commit: ccec4bf against fb9320b (the answers to H1-H3)
+
+31 December 2026, same reader and same rules. Chromium on the real GPU, Firefox 153 with a software display.
+
+**Result: H1, H2 and H3 are closed. Two new minor findings (K1, K2) and one older fault (K3).**
+
+| | Closed by doing? | What I saw |
+|---|---|---|
+| H1 first M | **Yes** | First M: audio runs, not muted, `muted` saved as false, hint gone, in both browsers. Second M mutes and says "Muted · Press M", and so does the page after a reload. M or a click on the hint unmutes. The hint now says "Click for sound"; Space and Enter still start, as decided. |
+| H2 Finish cam clock | **Yes** | The clock is clear at 1920x1080, 1280x720, 1024x768 and 2560x1080, with the longest text. |
+| H3 third click on Garage | **Yes** | Bursts of 3, 5 and 6 clicks, 60 to 400 ms apart, in all four modes: 16 of 16 stay in the garage with the same kart. The new burst test fails on d6d4d96 at the burst, as it should. |
+
+## Findings
+
+### K1 (minor): changing the volume does not refresh the hint, so it can be wrong for ever
+- **Where:** `sound.js`, `setVolume()`. It never calls `soundHint()`.
+- **See it:** save volume 0, reload, click once, then press **+** three times. The volume is 0.3 and the game is audible, but "Volume 0 · Press M" stays up, also through a race. Pressing M as it says then *mutes* the game.
+- **The other way:** press **−** down to 0 while the sound runs: silence and no hint.
+- **Why the test misses it:** `tools/sound.sh` sets the slider to 0 and reloads at once, and the reload draws the right text.
+- **Suggestion:** call `soundHint()` in `setVolume()`, and test both directions without a reload.
+
+### K2 (minor): "Sound failed" only covers a total failure
+- **Where:** `sound.js`, `soundFrame.notice`: it needs *no* file at all to have arrived.
+- **See it:** let `tick` load and block the rest: one of 64 files, a silent game, no hint. One missing effect should stay quiet, as the comment says, but missing music should not.
+- **Suggestion:** decide by the tunes (`race`, `menu`) instead of by an empty list.
+
+### K3 (minor, older than this commit): the volume slider on pause cannot be used with a mouse
+- **Where:** `style.css`, `.screen{pointer-events:none}`; only buttons get it back.
+- **See it:** pause and click anywhere on the slider: nothing happens, and the click lands on the picture. The same on 2266cd5, and from the history since the slider was added. README offers it. **−** and **+** work.
+- **Suggestion:** `#volume{pointer-events:auto}`.
+
+## The new texts and states
+- **Up for ever?** Only by K1, or in a browser with no audio at all (as before). "Muted" stays through a race, in P1's view (P3's with three or four views), for people who muted on purpose. That is what I asked for in H1; if it bothers anyone, show it in the garage and on pause only.
+- **Does retry fetch on every click?** No. Clicks elsewhere fetch nothing. A click on the hint, or M, starts one round, and not while a round is running. A round is up to 128 requests when everything fails (64 sounds, Ogg then MP3). Ten clicks in about a second gave five rounds with instant failures. Each failed round also doubles the wait before the next automatic one, up to 30 s, so clicking makes the game slower to recover by itself. Harmless.
+- **M while files are missing** retries and does not mute.
+- **Firefox** needs one to three seconds to start audio. A second M in that time does not mute. Fine.
+- **Placement:** clear of maps, places, laps, warnings, speed, countdown, QR code and results in 47 screens at each of four sizes, with the longest text.
+
+## Is the sound suite fragile by construction? Yes
+Every check waits a fixed *wall-clock* time and then asserts something the *game clock* must have reached. The game clock moves at most 0.1 s per frame (`main.js`, `dt`), so any frame longer than that puts the game behind the test for good.
+- **Not CPU shortage as such:** all eight parts passed on two cores (twice), on one core (twice), and on one core shared with one and with three busy loops.
+- **Long frames do it.** In copies with artificial delays, on a free machine:
+
+| Delay put into each frame | Parts that failed |
+|---|---|
+| none | none of 8 |
+| 60 ms | race, midnight, turns |
+| 130 ms | drinks, midnight, modes, turns |
+| 450 ms on 2 % of frames, first run | race, drinks, midnight, modes, turns |
+| the same, second run | race, drinks, shutter, midnight, modes |
+
+- In the last two rows `drinks` and `modes` failed at different checks: the pattern the pad builder saw. I could not observe their machine load, so that this was the cause is likely, not proven.
+- **Tightest:** the start (`:2.2` s for a 1.86 s countdown that must end), the twelve strokes and `Enter:.1 :1.9` for the title card.
+- **Suggestion:** wait for the state with a limit ("until `c.tune==='race'`, at most 10 s") instead of a fixed time, and let the suite print its longest frame, so a red run says whether the machine was the reason. Until then, a red run on a busy machine means "run again alone".
+- With `ANGLE=gl`, the default, headless Chromium on this machine has no WebGL and every part fails at once. Use `ANGLE=gl-egl`.
+
+## Tests
+- `host.mjs` passes at ccec4bf with and without `--garage`. With `--garage`, the parent of d6d4d96 passes phone and Q and fails at the mouse click, as the builder says.
+- All 14 suites except cadence and profile were run here and pass, and so do the phone tests race, recovery, fx and grip.
+
+# Fourth commit: be6a7c1 against 6ad71ca (time to finish, live tracking shot)
+
+31 December 2026, same reader and same rules. Real GPU, local only. One caution: "finished" states in the picture, cost and end-of-race tests were staged by moving karts close to the line. The two-seat race and the simulated races were driven from start to finish.
+
+**Result: L1, L2 and L3 are closed. No fault found in the tracking shot. Two new minor findings (M1, M2) and one gap in the tests (M3).**
+
+| | Closed by doing? | What I saw |
+|---|---|---|
+| L1 slower players get DNF | **Yes** | Splashcap Bay, two seats, Full Fizz: P1 70.1 s, P2 **78.7 s and home**, with 27 s left on the clock. On the parent, P2 is still cut 27 m from the line. |
+| L2 a good driver races alone | **Yes** | Apex driver's largest lead, median: Full Fizz 156 to 121 m, Geyser 115 to 90 m. Easy Pop is unchanged on purpose (197 m). This driver still wins every race; the two weaker drivers' win rates move by 5 points at most (loose, Full Fizz: 38 to 36 %). |
+| L3 no test for the recovery | **Yes** | With the recovery switched off, `line.sh` fails: "Easy Pop course 0, rank 1, DNFs 4". |
+
+## Four-seat races again
+Four line-ups, 60 races each, on the five race courses in all three classes:
+
+| Driver | Easy Pop, 45 s | Full Fizz, 35 s | Geyser, 30 s |
+|---|---|---|---|
+| Apex, flow, loose, rhythm, tour | 0 DNF | 0 | 0 |
+| Only steers, never drifts | 0 of 40, last one home after 38.7 s | 0 of 40, 32.0 s | 0 of 40, 28.9 s |
+| Only holds gas, never steers | 16 of 20 | 20 of 20 | 20 of 20 |
+
+- The allowances fit. The margin for a driver who only steers is 1.1 s on Geyser, 3.0 s on Full Fizz and 6.3 s on Easy Pop.
+- The countdown is shown to those still driving: seen with two, three and four views, and in every sample of P2's last 8.7 s above. It is its own label, so pickups and warnings no longer hide it. It stands still on pause.
+
+## Findings
+
+### M1 (minor): the finished player's phone does not know that they have finished
+- **Where:** `phones.js` / `pad/pad.js`: the phase stays `playing` until the results.
+- **See it:** two phones, P1 crosses the line. P1's phone keeps Gas, Drift ("0%") and Drink, and "1ST · Lap 4/4", until everybody is home. By the code, a finished kart is no longer driven, so only Pause does anything. This was so before, but for at most 10 s; now it can be 45. Neither phone shows the clock.
+- **Suggestion:** "Finished · 1ST" in place of the lap, and dim the pedals. Keep Pause for the leader.
+
+### M2 (minor, your decision): one player who has stopped holds up the rest
+- **See it:** a seat that cannot get home keeps the others waiting for the whole 45, 35 or 30 s, in every heat of a Cup. In the simulation that was 56 of 60 races with a player who only holds gas. The only way out is Pause, then Garage, which gives up the race.
+- **Suggestion:** when every player still out has given no input for about 8 s, cut the clock to 5 s. I did not test a phone that disconnects in this phase.
+
+### M3 (minor): the new 55 m limit has no test
+- **See it:** set it back to 100 m for Full Fizz and Geyser and `line.sh` still passes. The new check only drives Easy Pop.
+- **Suggestion:** one Full Fizz race in the same check, with a ceiling on the median lead.
+
+## The tracking shot
+- **What:** a finished player's own view shows the next local player still driving, from the front, with name and metres left. It goes in seat order and moves on when that one finishes. It lasts until the last local player is home or the clock runs out. Players still driving see their own view as before.
+- **Picture:** 40 places, eight on each race course, with the kart in different lanes: the kart is in view and unobstructed every time, also under water, in the air and with the tallest head. Two finished players get the same picture, which is fine.
+- **Untrue?** Nothing found. The label matched the kart in every frame, the place shown is the finished player's own final place, finished karts are not drawn, and I logged no bursts or sound cues from a finished player. I did not listen to the engine mix in this phase.
+- **Film and results:** the results came once, with one call to the finish line film, in a four-seat race, a first heat and the last heat.
+
+### Cost in four views
+| | Parent | be6a7c1 |
+|---|---|---|
+| `profile.sh`, frames over 25 ms, two runs each, alternating | 0 of 1,339 and 0 of 1,340 | 0 of 1,341 and 0 of 1,338 |
+| Everyone driving: draws, triangles | 452, 1.16 M | 452, 1.16 M |
+| Three finished, one driving: draws, triangles | 326, 0.67 M | 359, 0.94 M |
+| The same: long frames in 6 s, two runs | 0, 0 | 0, 0 |
+
+- The shot costs more than the empty views before it, but less than four people driving.
+- **The builder's 161 of 1,198 is not the tracking shot.** `profile.sh` never reaches a finish, so the shot is not in that measurement at all. I did not see their machine, but load on it is the likely reason.
+- Settling the CPUs at the end took 10 to 14 ms, once, with CPUs 900 m from home.
+
+## The rest of what was asked
+- **Cup:** the first heat ends with "Next heat" and the last with "New cup", points given once.
+- **Cap Chase and Time Trial:** no clock and no tracking shot; both end as before. Solo still gives 10 s.
+- **1.5 s guard:** starts at the results, not at the player's own finish. A tap inside it did nothing, the buttons opened after 1,500 ms, and Garage then worked. A pause during the tracking shot shows Garage and Resume, and Resume goes back to it.
+- **Back to ten seconds:** `line.sh` fails. **Tracking shot removed:** fails. **Recovery off:** fails.
+
+## Tests
+- Pass: line, review, cues, extensions, drinks, duel, fenders, seams, visits, check, reel, cadence, profile (four views), host, and the phone tests race, recovery and fx.
+- **sound:** failed once at the end of my series, at the `warn6` check, which allows 50 ms after a pause. All eight parts passed when run again. This is the fragility described under ccec4bf; the commit does not touch the sound.
+- **phone grip:** my first run hit my own 200 s limit (it needs 345 s). The second timed out at line 1187 while I ran the sound suite beside it. After that it passed on both the parent and this commit, run side by side. The commit does not touch the phone layer. This test is also sensitive to load.
