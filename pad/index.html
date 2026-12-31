@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Fizz Fenders</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="pad.css?7">
+<link rel="stylesheet" href="pad.css?8">
 </head>
 <body>
 <div id="stage">
@@ -47,7 +47,7 @@
     <small id="hint"></small>
   </section>
   <button data-key="drift" id="drift"><span id="pressure">Drift</span><small id="charge"></small></button>
-  <button data-key="item" id="drink"><span id="icon"></span><small id="range"></small></button>
+  <button data-key="item" id="drink"><img id="can" alt="" draggable="false" hidden><span id="icon"></span><small id="range"></small></button>
   <div id="stick" role="slider" aria-label="Gas and brake" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
     <span class="gas">Gas</span><b><i></i></b><span class="brake">Brake</span>
   </div>
@@ -91,6 +91,6 @@
   <b></b>
   <form><input id="room" aria-label="Room code" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="6" pattern="[a-hjkmnp-zA-HJKMNP-Z2-9]{6}"><button>Join</button></form>
 </aside>
-<script type="module" src="pad.js?10"></script>
+<script type="module" src="pad.js?11"></script>
 </body>
 </html>

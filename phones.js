@@ -211,6 +211,9 @@ function publishPhones(){
    mode:modes[modeId].name,cup,speed:typeof raceClass==='function'?raceClass().name:null
   })
   if(phase==='playing'&&!chase&&!trial)race.place+=' · Lap '+p.lap+'/'+laps
+  // The phones follow the game's look: while the big drink pictures are behind
+  // their switch (`bigDrinks` in drinkart.js), `art` says that the switch is on.
+  if(phase==='playing'&&typeof bigDrinks!=='undefined'&&bigDrinks)race.art=1
   if(phase==='playing')Object.assign(race,{
    raised:typeof soundFrame==='function'&&!!soundFrame.raised?.(),
    card:reelBusy(),pressure,item,drink:items[item]?.name,color:items[item]?.color,

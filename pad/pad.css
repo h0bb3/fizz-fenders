@@ -64,6 +64,19 @@ button:disabled {background:#2b2851!important;color:#c5bedf!important;box-shadow
 #drink,#drift {position:relative;overflow:hidden;flex-direction:column;gap:0;font-size:7vmin}
 #drink{background:var(--flavor,var(--surface));background:color-mix(in srgb,var(--flavor,var(--surface)) 70%,#090424);text-shadow:0 .07em .12em #0007}
 #icon{max-width:95%;overflow-wrap:anywhere}
+/* The drink in hand as its picture from the game, as big as the button allows, with its name beside it. */
+#can {pointer-events:none}
+#drink.art {display:grid; grid-template:1fr 1fr/auto minmax(0,1fr); gap:0 2vmin; padding:0 2vmin 0 1.5vmin; justify-items:start; text-align:left; font-size:5.2vmin; line-height:1.05}
+#drink.art #can {grid-row:1/3; align-self:center; width:27vmin; height:27vmin; filter:drop-shadow(0 .5vmin .6vmin #0006)}
+#drink.art #icon {align-self:end; max-width:100%}
+#drink.art #range {align-self:start}
+#drink.art #range:empty {display:none}
+#drink.art #range:empty ~ #icon, #drink.art #icon:has(+ #range:empty) {grid-row:1/3; align-self:center}
+/* On a short, narrow phone the name gets less room beside the picture. */
+@supports (width:1cqw) {
+  #drink.art {container-type:size; font-size:min(5.2vmin,8.2cqw)}
+  #drink.art #can {width:min(27vmin,52cqw); height:min(27vmin,52cqw)}
+}
 #drift {background:#ffbf16;color:var(--bg)}
 #drift:before {content:'';position:absolute;inset:auto 0 0;height:var(--level,0%);background:#40ffce;transition:height .09s linear}
 #drift>* {position:relative}

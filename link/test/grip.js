@@ -485,6 +485,13 @@ async function drive(transport){
 
     // ---- Left thumb with tilt: drift, pop and a drink in one grip ----
     await tv.evaluate(()=>{ cars[0].item=1 })
+    // The Drink button follows the game's look: the drink as a big picture
+    // only while the host shows its own big pictures.
+    const art=await tv.evaluate(()=>typeof bigDrinks!=='undefined'&&bigDrinks)
+    await pad.waitForFunction(()=>document.querySelector('#icon').textContent!=='Drink')
+    await pad.waitForTimeout(300)
+    assert.deepEqual(await pad.evaluate(()=>[document.querySelector('#drink').classList.contains('art'),!document.querySelector('#can').hidden]),[art,art])
+    assert.equal(await tv.evaluate(()=>JSON.parse(phones[0].last).art),art?1:undefined)
     const drift=await pad.locator('#drift').boundingBox(), drink=await pad.locator('#drink').boundingBox()
     const hands=points=>cdp.send('Input.dispatchTouchEvent',{type:points.length?'touchMove':'touchEnd',touchPoints:points})
     const gasThumb={id:0,x:cx,y:box.y+8}
@@ -1361,6 +1368,90 @@ async function drive(transport){
       assert.deepEqual(await first(),['playing',true,1])
       console.log(transport,'the first frame after a change of phase speaks the way that event said')
       await old.close()
+      await wait(()=>!connectedPads.has(0))
+    }
+    // ---- The drink in hand as the game's big picture ----
+    // The pictures are a look the game has behind a switch (`#drinks=1`).
+    // With it on, the host says so in its race event and the phone shows the
+    // drink it holds as `cast/drink-<item>.webp`, as big as its button.
+    {
+      await tv.evaluate(()=>room?.close())
+      await tv.goto('about:blank')
+      await tv.goto(root+'#drinks=1&seed=5&iris=0&cards=0&weave=0')
+      await wait(()=>!!document.querySelector('#openPhones')?.onclick)
+      await tv.locator('#openPhones').click()
+      await wait(()=>room?.code)
+      assert.ok(await tv.evaluate(()=>bigDrinks))
+      const sip=await page({width:844,height:390})
+      // One picture has not been baked yet, as for a drink added later.
+      await sip.route('**/cast/drink-5.webp',route=>route.abort())
+      await sip.goto(await tv.locator('#qr').getAttribute('href'))
+      await wait(t=>room.pads[0]?.transport===t&&connectedPads.has(0),transport)
+      await sip.locator('#go').tap()
+      await sip.locator('#ready').tap()
+      await wait(()=>readyToRace())
+      await sip.locator('#start').tap()
+      await wait(()=>state==='playing'&&!reelBusy())
+      await sip.locator('#stick').waitFor()
+      const look=()=>sip.evaluate(()=>{
+        const box=id=>{ const r=document.querySelector(id).getBoundingClientRect(); return [r.left,r.top,r.right,r.bottom] }
+        const can=document.querySelector('#can')
+        return {art:document.querySelector('#drink').classList.contains('art'),shown:!can.hidden&&can.naturalWidth,
+          file:can.getAttribute('src'),name:document.querySelector('#icon').textContent,button:box('#drink'),can:box('#can'),text:box('#icon')}
+      })
+      const inHand=async item=>{
+        await tv.evaluate(item=>{ cars[0].item=item },item)
+        await sip.waitForFunction(name=>document.querySelector('#icon').textContent===name,await tv.evaluate(item=>items[item]?.name||'Drink',item))
+      }
+      // Empty-handed the button is as ever.
+      let seen=await look()
+      assert.deepEqual([seen.art,seen.shown,seen.name],[false,false,'Drink'])
+      const count=await tv.evaluate(()=>items.length-1)
+      for(let item=1;item<=count;item++){
+        await inHand(item)
+        if(item===5){
+          // No picture: the name alone, as before the pictures.
+          await sip.waitForTimeout(300)
+          seen=await look()
+          assert.deepEqual([seen.art,seen.shown],[false,false],'a drink without a picture')
+          continue
+        }
+        await sip.waitForFunction(item=>{
+          const can=document.querySelector('#can')
+          return !can.hidden&&can.naturalWidth===384&&can.getAttribute('src')==='cast/drink-'+item+'.webp'&&document.querySelector('#drink').classList.contains('art')
+        },item)
+        seen=await look()
+        const [left,top,right,bottom]=seen.button,[l,t,r,b]=seen.can
+        // Big: nearly the height of the button, whole, and the name beside it.
+        assert.ok(b-t>.85*(bottom-top)&&l>=left&&t>=top&&r<=right&&b<=bottom,'picture '+item+' '+JSON.stringify(seen))
+        assert.ok(seen.text[0]>=r-1&&seen.text[2]<=right&&seen.text[1]>=top&&seen.text[3]<=bottom,'name '+item+' '+JSON.stringify(seen))
+        await shot(sip,'drink-'+item)
+      }
+      // The longest name on smaller phones: the picture stays big and the name whole.
+      await inHand(4)
+      for(const [width,height] of [[740,360],[568,320],[844,390]]){
+        await sip.setViewportSize({width,height})
+        await sip.waitForTimeout(200)
+        seen=await look()
+        const [left,top,right,bottom]=seen.button,[l,t,r,b]=seen.can
+        assert.ok(b-t>.7*(bottom-top)&&l>=left&&r<=right&&t>=top&&b<=bottom,'picture at '+width+'×'+height+' '+JSON.stringify(seen))
+        assert.ok(seen.text[0]>=r-1&&seen.text[2]<=right+.5&&seen.text[1]>=top&&seen.text[3]<=bottom,'name at '+width+'×'+height+' '+JSON.stringify(seen))
+        // No word of the name is cut in two.
+        assert.ok(await sip.evaluate(()=>{
+          const el=document.querySelector('#icon'),range=document.createRange(),words=[...el.textContent.matchAll(/\S+/g)]
+          return words.every(w=>{ range.setStart(el.firstChild,w.index); range.setEnd(el.firstChild,w.index+w[0].length); return range.getClientRects().length===1 })
+        }),'a word of the name is broken at '+width+'×'+height)
+        await shot(sip,'drink-4-'+width+'x'+height)
+      }
+      const event=await tv.evaluate(()=>[new TextEncoder().encode(JSON.stringify({race:JSON.parse(phones[0].last),rumble:0})).length,JSON.parse(phones[0].last).art])
+      assert.equal(event[1],1)
+      // A tap on the picture is a tap on the button: the drink is used, and the picture goes with it.
+      const can=await sip.locator('#can').boundingBox()
+      await sip.touchscreen.tap(can.x+can.width/2,can.y+can.height/2)
+      await wait(()=>cars[0].item===0)
+      await sip.waitForFunction(()=>document.querySelector('#can').hidden&&!document.querySelector('#drink').classList.contains('art')&&document.querySelector('#icon').textContent==='Drink')
+      console.log(transport,'with the host\'s big drinks on, the phone shows the drink in hand as its picture, big; the race event is then',event[0],'bytes of 1024')
+      await sip.close()
       await wait(()=>!connectedPads.has(0))
     }
     assert.deepEqual(errors,[])

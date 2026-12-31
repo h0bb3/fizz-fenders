@@ -406,11 +406,44 @@ function gauges(g) {
     const color = Number.isInteger(g.color) ? '#'+(g.color&0xffffff).toString(16).padStart(6,'0') : ''
     $('drink').style.setProperty('--flavor',color)
     $('icon').textContent = g.drink || 'Drink'
+    picture(g.art && Number.isInteger(g.item) && g.item > 0 ? g.item : 0)
     $('range').textContent = Number.isInteger(g.range) ? g.range+' in range' : ''
     $('drift').style.setProperty('--level',g.pressure+'%')
     $('pressure').textContent = g.cue || (g.pressure >= 100 ? 'Pop now!' : g.pressure >= 38 ? 'Release!' : 'Drift')
     $('charge').textContent = g.pressure+'%'
   }
+}
+
+// The drink in hand as the game's own picture (`cast/drink-<item>.webp`,
+// numbered like the host's items), while the host says `art`: the pictures
+// are a look the game has behind a switch, and the phone follows it. A
+// drink without a baked picture keeps its name alone.
+const baked = 7
+let fetched = false
+function picture(item) {
+  const can = $('can')
+  if (item && !fetched) {
+    // All of them once, so that the next can is there the moment it is picked up.
+    fetched = true
+    for (let i = 1; i <= baked; i++) new Image().src = 'cast/drink-'+i+'.webp'
+  }
+  if (item && can.dataset.item !== String(item)) {
+    can.dataset.item = item
+    can.hidden = true
+    can.onload = () => {
+      if (can.dataset.item !== String(item)) return
+      can.hidden = false
+      $('drink').classList.add('art')
+    }
+    can.onerror = () => { can.hidden = true; $('drink').classList.remove('art') }
+    can.src = 'cast/drink-'+item+'.webp'
+  }
+  if (!item) {
+    can.hidden = true
+    delete can.dataset.item
+    can.removeAttribute('src')
+  }
+  $('drink').classList.toggle('art',!!item && !can.hidden)
 }
 
 $('end').querySelector('form').onsubmit = e => {
