@@ -1,0 +1,76 @@
+{
+  "critic": "Claude Opus",
+  "minutes_played": 21,
+  "fps": "60 in both, in the menu and mid-race (one reading per build in a race). The machine never got in the way.",
+  "builds": {
+    "A": {
+      "noticed": "Drifting is one steady rhythm: hold about 1.2 s until gold, release, repeat, anywhere on the road. MAX POP lasted about 1.2 s and reached 229-231 km/h in the first long bend of Splashcap. Plain straight 169 km/h at the Splashcap start line in Full Fizz. Nothing on the road tells you where to be in a bend. Results: Splashcap practice 6th (+3.8 s), Splashcap 6th 1:32.1 (+6.1 s), Highpour 4th 1:12.4 (+2.3 s), Easy Pop Splashcap 5th 1:56.6 (+4.5 s).",
+      "straight": 6,
+      "feel": 7,
+      "again": 7
+    },
+    "B": {
+      "noticed": "Pink bubble strips lie on the road in the bends in Full Fizz and Geyser. Drifting over one before gold charges faster (APEX! +44%); drifting over one when already gold stores a LONG POP, about 1.65 s and up to 242-243 km/h in the first Splashcap bend. So you decide whether to release now or wait for the next strip. Plain straight 178 km/h at the same start line. Easy Pop has no strips and the same top speed as A. Results: Splashcap 6th 1:31.9 (+8.7 s), Highpour 3rd 1:12.2 (+1.2 s), Easy Pop Splashcap 5th 2:00.7 (+6.8 s), Geyser Splashcap 6th 1:06.0 (+0.9 s, after leading into the last lap).",
+      "straight": 7,
+      "feel": 8,
+      "again": 8
+    }
+  },
+  "answers": {
+    "1": "A: I steered a lap, held the drift a lap, then aimed inside and chose the release. Steering alone took the long bends at about 115 km/h, drifting at about 165, and every gold release was the same MAX POP wherever I was on the road. B: same grip, same rails, same steering speed, but the strips changed what a drift was worth. First long bend of Splashcap: hugging the inner rail missed the first strip and gave only MAX POP; a line slightly further out caught it, gave LONG POP, then a faster second charge that LINKED into the underwater left. That was the best moment in Full Fizz. In Geyser, right-hander after the tunnel, I held gold until the strip and the LONG POP took me from 6th to 2nd at the gold ring.",
+    "2": "B, clearly. Line and timing both mattered: strip before gold = quicker charge, strip after gold = longer pop, missed strip = ordinary pop. A allows one rhythm through every bend. Caveat: on Highpour in B simply holding the drift tight often picked up the strips anyway, so the choice is sharper on Splashcap than there.",
+    "3": "B showed pink bubble strips on the road, red APEX! messages on the drift bar, CLOSE! for a near miss, RELEASE - LONG POP and LONG POP!. It also prompts a driver who does not drift: DRIFT ON BUBBLES, DRIFT HERE!. The strips are easy to see and explain themselves after one or two bends; the tips say it in one paragraph that A lacks. Help, not clutter. The number +44% is not explained, and attack warnings take over the drift bar just when the bubble message would be useful.",
+    "4": "Full Fizz without a boost: A 169, B 178 km/h at the Splashcap start line; before and into the water on Highpour A 178-180, B 183-188. About 5% faster in B. I read it on the speedometer more than I felt it; what I did notice was the long pop carrying on to the straight. Easy Pop: 142 in both. Felt speed: A 6, B 7.",
+    "5": "Same behaviour in both as far as I could tell. On Splashcap in Full Fizz one lap of plain steering left me alone in 6th for about two laps in both builds; better driving brought me back to 161 ms behind 5th in B, not in A. That is one race each, so do not read much into it. On Highpour I was in the pack to the end in both (A 4th by 177 ms, B 3rd by 123 ms). In Easy Pop the pack came back to me in both. Geyser in B was the best racing: led into the last lap, finished 6th, all six within 0.9 s. I did not drive Geyser in A.",
+    "6": "Neither is twitchy, and I kept to the road equally well or badly in both. In both, scraping the rail costs a lot (down to about 60-125 km/h). It stings a little more in B because the strips draw you towards the inside and a scrape eats a long pop. Nothing felt unfair in the driving; being frozen while leading in Geyser cost four places in a second, which is the genre.",
+    "7": "No difference a beginner would notice. I saw no bubble strips anywhere in B in Easy Pop, the straight was 142 km/h in both, and I came 5th in both (1:56.6 in A, 2:00.7 in B; the gap is my rail scraping and being hit by drinks). So B neither helps nor hurts a beginner on a sofa. But B's tips describe pink bubbles that are not there in Easy Pop, and a beginner may look for them.",
+    "8": "My own drink: always clear (picture, name, key, target). Others: seen in their hands when near, not at a distance. Four laps on Splashcap (about 1:06 in Geyser, 1:30 in Full Fizz, 1:55-2:00 in Easy Pop) and three on Highpour (1:12) felt right; Easy Pop was slightly long when I had fallen behind. In the way: roadside signs and parasols fill the near right side and slide behind the place and lap panel. Not understood at first: BLOCK + BOOST / NO TARGET - 1.45 s GUARD. At busy moments the top banner, the middle shout, the drink panel and the drift bar all speak at once."
+  },
+  "choice": "B",
+  "sure": 8,
+  "faults": [
+    {
+      "severity": "moderate",
+      "build": "B",
+      "did": "Read the tips, then drove Easy Pop on Splashcap for four laps.",
+      "saw": "The tips tell you to drift over pink bubbles, but I saw none in Easy Pop. The players who most need the tip cannot use it, and nothing says so."
+    },
+    {
+      "severity": "moderate",
+      "build": "B",
+      "did": "Hugged the inner rail with the drift held through the first long bend of Splashcap, as the tip 'on the inside' suggests.",
+      "saw": "The first strip lies a kart's width or more out from the rail, so I passed inside it and got CLOSE! or nothing (Full Fizz lap 2, Geyser last lap)."
+    },
+    {
+      "severity": "minor",
+      "build": "B",
+      "did": "Drifted over a strip before gold.",
+      "saw": "APEX! +44% (once +17%) with no word on what the per cent is of."
+    },
+    {
+      "severity": "minor",
+      "build": "B",
+      "did": "Drifted over strips while a rival was attacking.",
+      "saw": "HOLD DRIFT / RELEASE NOW! replaces the bubble message on the drift bar, so I could not tell whether I had the long pop."
+    },
+    {
+      "severity": "minor",
+      "build": "B",
+      "did": "Drifted inside out of the tunnel on the last bend of Highpour, about 1:10.8.",
+      "saw": "Pip's kart was drawn sunk below the water surface for a moment. Seen once in B; I do not know that A is free of it."
+    },
+    {
+      "severity": "minor",
+      "build": "both",
+      "did": "Drove close to the right-hand rail.",
+      "saw": "Large signs and parasols cover the near right of the picture and signs pass behind the place and lap panel, which gets hard to read."
+    },
+    {
+      "severity": "minor",
+      "build": "both",
+      "did": "Held a drink with nobody ahead in range.",
+      "saw": "BLOCK + BOOST / NO TARGET - 1.45 s GUARD: too many words to read at speed."
+    }
+  ],
+  "one_sentence": "Give players B: the bubble strips turn each bend from a fixed rhythm into a choice of line and release, and nothing got harder for a beginner; A is the same good racer with less to do in the bends."
+}
