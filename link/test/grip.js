@@ -1311,19 +1311,27 @@ async function drive(transport){
       const button=await mix.locator('#recentre').boundingBox()
       await mix.mouse.move(button.x+button.width/2,button.y+button.height/2)
       const press=()=>Promise.all([mix.mouse.down(),mix.mouse.up()])
-      await lie(20)
+      // The phone is held still all the while and says each pose once:
+      // the press must also leave the steering at what the tilt says now,
+      // which is nothing until the screen has sorted itself out, or the
+      // bend from before would be steered on with nobody to end it.
+      // (A pause before the one word, or it is smoothed into the last of
+      // the stream before it and never finished.)
+      await mix.evaluate(()=>steady(true))
+      await mix.waitForTimeout(300)
+      await word(20)
       await wait(bend=>Math.abs(phones[0].pad.input.steer-bend)<.03,tilted(20))
       await justAfter(mix,'',press)
       await wait(()=>phones[0].pad.input.steer===0)
       await mix.getByText('Centred').waitFor({state:'hidden'})
-      await lie(0)
+      await word(0)
       await wait(bend=>Math.abs(phones[0].pad.input.steer+bend)<.03,tilted(20))
       await justAfter(mix,"window.screenType='portrait-primary'",press)
       await mix.waitForTimeout(200)
-      const said=await mix.locator('#toast').isVisible()
+      const said=await mix.locator('#toast').isVisible(),meanwhile=await steerOf()
       await mix.evaluate(()=>{ window.screenType=undefined })
       await mix.waitForTimeout(300)
-      assert.ok(!said&&near(await steerOf(),-tilted(20)),'Centre pressed as the screen began to turn: steering '+await steerOf()+(said?', and it said so':''))
+      assert.ok(!said&&meanwhile===0&&near(await steerOf(),-tilted(20)),'Centre pressed as the screen began to turn: steering '+meanwhile+' then '+await steerOf()+(said?', and it said so':''))
       // Level is straight ahead again for what follows.
       await mix.locator('#recentre').tap()
       await wait(()=>phones[0].pad.input.steer===0)
@@ -1752,9 +1760,35 @@ async function drive(transport){
         await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
         await leave(lying)
       }
+      // The neutral, 20° over, was read under the right account of the
+      // screen. The screen says the wrong angle again for a second and a
+      // half, in the middle of the race, as after a sleep, and puts itself
+      // right: the neutral comes back with the account it was read under.
+      const wrongFor=async ms=>{
+        await lying.evaluate(()=>{ window.screenAngle=0 })
+        await lying.waitForTimeout(ms)
+        await lying.evaluate(()=>{ window.screenAngle=90 })
+      }
+      await lieAt(20)
+      await steers(0,0)
+      await wrongFor(1450)
+      await lying.waitForTimeout(1300)
+      assert.equal(await tv.evaluate(()=>phones[0].pad.input.steer),0,'the neutral from before the screen was wrong')
+      await lieAt(10)
+      await steers(-.3,-.1)
+      // Not under a thumb that has come down meanwhile, 5° over: that
+      // thumb takes the new neutral.
+      await wrongFor(1450)
+      await lieAt(5)
+      await stick(lying,0,0)
+      await lying.waitForTimeout(1300)
+      assert.equal(await tv.evaluate(()=>phones[0].pad.input.steer),0,'a thumb that came down before the screen was believed again')
+      await lieAt(15)
+      await steers(.1,.3)
+      await lying.mouse.up()
       await lying.close()
       await wait(()=>!connectedPads.has(0))
-      console.log(transport,'a screen that said the wrong angle for seconds is put right',took,'ms after it says the right one, and a neutral read in the wrong picture goes with it; a page opened or reloaded in the middle of a race takes its neutral at the first grip')
+      console.log(transport,'a screen that said the wrong angle for seconds is put right',took,'ms after it says the right one, and a neutral goes and comes with the picture it was read in; a page opened or reloaded in the middle of a race takes its neutral at the first grip')
     }
 
     // ---- The first layout is gone: a phone that had chosen it gets this pad ----
@@ -2058,9 +2092,9 @@ async function drive(transport){
       // takes a new neutral at its next grip, and keeps the old one until
       // then. The first driver holds gas straight ahead through it all:
       // a thumb that is down when the race begins is its first grip.
-      const again=async()=>{
+      const again=async(start=()=>tv.evaluate(()=>startRound()))=>{
         const round=await tv.evaluate(()=>phoneRound)
-        await tv.evaluate(()=>startRound())
+        await start()
         await wait(()=>state==='playing'&&!reelBusy()&&countdown<=0)
         await wait(round=>phoneRound!==round&&[0,1].every(seat=>JSON.parse(phones[seat].last).round===phoneRound),round)
       }
@@ -2070,10 +2104,26 @@ async function drive(transport){
       await wait(()=>phones[0].pad.input.steer<-.45)
       await stick(home,0,1)
       await wait(()=>padAxes[0].active&&padAxes[0][0]===1)
-      await again()
+      // The first phone is held still, and its screen begins to turn a
+      // moment before the new race comes: the thumb cannot take a neutral
+      // yet and waits, and what was steered by the old one is not steered
+      // on meanwhile. The neutral is taken when the screen has sorted
+      // itself out.
+      await home.evaluate(({beta,gamma})=>{
+        steady(true)
+        dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta,gamma}))
+      },pose(0))
+      await home.waitForTimeout(200)
+      assert.ok(await steerOfSeat(0)<-.45)
+      await again(()=>justAfter(home,"window.screenType='portrait-primary'",()=>tv.evaluate(()=>startRound())))
+      assert.deepEqual([await steerOfSeat(0),await tv.evaluate(()=>padAxes[0][0])],[0,1],'a thumb held into a new race while the screen was turning')
+      await home.evaluate(()=>{ window.screenType=undefined })
       await still.waitForTimeout(300)
       assert.ok(await steerOfSeat(1)<-.25,'the old neutral until the grip')
       assert.deepEqual([await steerOfSeat(0),await tv.evaluate(()=>padAxes[0][0])],[0,1],'a thumb held through the restart')
+      await lieAt(home,10)
+      await wait(()=>phones[0].pad.input.steer>.1&&phones[0].pad.input.steer<.3)
+      await lieAt(home,0)
       await home.mouse.up()
       // The second driver's thumb lands as the screen begins to turn,
       // before anybody has looked. A neutral is taken from the tilt as it
@@ -2095,6 +2145,11 @@ async function drive(transport){
       await still.mouse.up()
       await still.waitForTimeout(200)
       assert.deepEqual([await steerOfSeat(0),await steerOfSeat(1)],[0,0])
+      // The second phone's screen says the wrong angle from here until the
+      // next race has begun. Its neutral, 10° over, is kept for when the
+      // screen is right again, but only for the race it was taken in.
+      await still.evaluate(()=>{ window.screenAngle=0 })
+      await still.waitForTimeout(1300)
       // Once more, and this time the first driver holds on with the phone
       // 30° over, further than a neutral goes. It goes as far as it can,
       // as Centre does, and says so. Full gas and a little lock, and so
@@ -2105,6 +2160,8 @@ async function drive(transport){
       const said=home.getByText('Too far over · hold the phone more level').waitFor()
       await again()
       await said
+      await still.evaluate(()=>{ window.screenAngle=90 })
+      await wait(()=>phones[1].pad.input.steer>.1&&phones[1].pad.input.steer<.3)
       await home.waitForTimeout(200)
       const capped=await steerOfSeat(0)
       assert.ok(capped>.35&&capped<.5,'the first grip with the phone 30° over steered '+capped)

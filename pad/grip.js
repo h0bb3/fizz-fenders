@@ -51,6 +51,9 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   // Whether this device shows a wide picture at screen angle 0 (a tablet),
   // as far as its screen has said so for long enough. See `learn`.
   let natural = null, pair = null, pairSince = 0, looked = 0
+  // The neutral of this race that was read under the other account of the
+  // screen, with that account, for when it comes back. See `learn`.
+  let kept = null
   // While a thumb is down the stick is where it was taken hold of on the
   // glass: `grab` has its middle there and the way the picture was turned.
   let pointer = null, grab = null, reach = 56, level = 0, side = 0
@@ -121,7 +124,15 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
       // and no better than the picture it was read in: it goes with the
       // belief, and the next grip takes a new one, or the thumb that is
       // down does, from the first reading in the picture as it is now.
-      if (natural !== null) { zero = 0; settled = false; waiting = pointer !== null }
+      // It is kept, though, with the account it was read under: a screen
+      // that was right, then wrong for a while and right again gives the
+      // driver's own neutral back, unless a thumb is down to take a new one.
+      if (natural !== null) {
+        const back = kept && kept.under === pair && pointer === null ? kept : null
+        if (settled) kept = {zero, under:natural}
+        if (back) { zero = back.zero; settled = true; waiting = false }
+        else { zero = 0; settled = false; waiting = pointer !== null }
+      }
       natural = pair
     }
     looked = at
@@ -278,7 +289,9 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   }
   function centre() {
     look(now())
-    if (angle === null) return
+    // Nothing to centre on. Looking may have been what found that out, so
+    // what is steered is made what the tilt now says, which is nothing.
+    if (angle === null) return drive()
     toast(neutral() ? 'Centred' : 'Too far over · hold the phone more level')
     drive()
   }
@@ -292,7 +305,8 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     // was when somebody last looked.
     look(now())
     waiting = angle === null
-    if (waiting) return
+    // The same here: the thumb waits, and steers without the tilt meanwhile.
+    if (waiting) return drive()
     if (!neutral()) toast('Too far over · hold the phone more level')
     // The steering sent so far was measured from the old neutral, and a
     // steady hand sends no new sample to correct it.
@@ -403,6 +417,7 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     // thumb that is held through its beginning is that grip.
     newRace() {
       settled = waiting = false
+      kept = null
       if (pointer !== null) settle()
     },
     release() { if (pointer !== null) zone.releasePointerCapture?.(pointer); let_go() },
