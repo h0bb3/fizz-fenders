@@ -1,30 +1,42 @@
 // Finds limbs that pass through things:
-//   JOBS=2 nice -n 19 node tools/limbs.mjs          every driver, every act, every kart, in two browsers
+//   JOBS=3 nice -n 19 node tools/limbs.mjs          every driver, every act, every kart, on three cores
 //   ONLY=bow,sulk DRIVER=0,5 node tools/limbs.mjs   some of them
 //   MIN=.02 ALL=1 node tools/limbs.mjs              shallower ones too, and every short brush
 // The poses are the game's. It drives real rounds with scripted hands on the wheel, at 120 Hz: every
 // drink taken and used, drifts, jumps, dives, rails, the shot of the finish, and a minute of a full race.
 // What drawCar() then tells the drawing is recorded, with the place of the tin, the pull-tab, the front
-// wheels and the wings, and every driver acts it out in every kart. The podium and the garage are
-// written down here, since they are one state each. All of it is sampled in every frame, at 60 Hz.
-// Arms and legs are tubes along the curves the shader gets, of the radius it gives them. Gloves,
-// shoes, heads, hats, the body, the can and the karts are their own meshes, turned into distance fields
-// of 1.3 to 4 cm and tested at every third corner. Read a depth as good to about 2 cm. Hair, leaves,
-// goggles, and what the shader does to a mesh besides moving its bone are left out.
+// wheels and the wings. Every driver acts out every round, against the tins of all three karts at once: one
+// way of driving, three shells. Each seat of the full race is acted out by two drivers, or by all six with
+// CAST=1. The podium and the garage are written down here, since they are one state each. All of it is
+// sampled in every frame, at 60 Hz.
+// Arms and legs are tubes along the curves the shader gets, of the radius it gives them. Gloves, shoes,
+// heads, hats, the body, the drinks and the karts are their own meshes, turned into distance fields of
+// 1.3 to 4 cm and tested at every third corner. Read a depth as good to about 2 cm. Hair and goggles count
+// as they sit when nothing bends them. Not measured: what the shader does to a mesh besides moving its bone
+// (sway, necks, stems, ribbons), eyes and brows, the ink line, the coarse rival karts, a hat against a kart.
 // What is meant to touch, such as a palm on a cheek, is in `may` with the depth it may have.
-// A place is one part in another, for one driver in one act. Two lists come out: what stays deeper than MIN
-// (metres, default .04) for a quarter of a second without a break, and what is deeper than 10 cm for
-// a shorter time. Exits with 1 when anything at all is deeper than 10 cm.
-// DRINKS=1 puts a drink in the hand all the time, not only when the round gave one, and every drink is
-// measured as all seven at once. DRINKS=0 measures the look of #drinks=0.
-// JUMP=1 lists jerks instead. Compare them with an earlier version: every change of act has some.
-// ROOT=<folder> measures the game in another folder with this tool.
+// A place is one part in another, for one driver in one act, however often they meet there. Two lists come
+// out: what stays deeper than MIN (metres, default .04) for a quarter of a second without a break, and what
+// is deeper than 10 cm for a shorter time and not on the first list. Exits with 1 when anything at all is
+// deeper than 10 cm.
+// The drink in a hand is the one the round gave, in its own shape, and so is one that is thrown.
+// DRINKS=1 is a harder test: a drink in the hand all the time, measured as all seven at once.
+// DRINKS=0 measures the look of #drinks=0.
+// JUMP=1 lists jerks instead: how far a limb lands from where its last step was taking it, the worst of each
+// place. JUMP=2 lists how far it goes in a frame. Compare them with an earlier version, since every change of
+// act has some.
+// SEED=6 drives another race, with other hands on the wheel. SEED=6,7,8 drives three and lists the deepest
+// place of each at the end:
+//   CAST=1 ONLY=race SEED=6,7,8 JOBS=3 nice -n 19 node tools/limbs.mjs
+// ROOT=<folder> measures the game in another folder with this tool. TIMES=1 says how long it took.
+// It runs the game in plain node (bare.mjs). BROWSER=1 asks Chromium instead, for the same answer.
 import {spawn} from 'node:child_process'
 const {env}=process,min=+(env.MIN??(env.JUMP?.25:.04)),all=!!env.ALL,jump=!!env.JUMP,drinks=env.DRINKS==='1',jobs=max(1,+(env.JOBS??1))
 function max(a,b){return a>b?a:b}
+function min0(a,b){return a<b?a:b}
 const wanted=env.DRIVER?.split(',').map(Number)??[0,1,2,3,4,5]
-const probe=drivers=>`(()=>{
-const only=${JSON.stringify(env.ONLY?.split(',')??null)},who=${JSON.stringify(drivers)},limit=${min},jump=${jump},DEEP=.1,H=1/60
+const probe=(drivers,seed)=>`(()=>{
+const only=${JSON.stringify(env.ONLY?.split(',')??null)},who=${JSON.stringify(drivers)},limit=${min},jump=${jump},move=${env.JUMP==='2'},DEEP=.1,H=1/60
 const {round,hypot,sign}=Math
 const B=['torso','head','hat','eyeL','eyeR','pupL','pupR','browL','browR','left hand','right hand','left hand','right hand','left shoe','right shoe','wheel','can','','','','head 2','','','','','','','','drink']
 const M4=()=>new T.Matrix4(),P=(x,y,z)=>new T.Vector3(x,y,z)
@@ -99,17 +111,24 @@ const soup=(geo,m,keep)=>{const a=geo.attributes.position,ix=geo.index?.array,n=
   t.length=0;for(const k of tri){v.fromBufferAttribute(a,k);if(m)v.applyMatrix4(m);t.push(v.x,v.y,v.z)}out.push(...t)}return out}
 // The smallest ball round the box of a field, to skip what is far away.
 const ball=F=>{const c=F.lo.map((v,a)=>(v+F.hi[a])/2);return {c,r:hypot(...F.lo.map((v,a)=>(F.hi[a]-v)/2))}}
+// Points all over a part, about 5 cm apart.
+const skin=({d,n,o,h})=>{const p=[];for(let k=0;k<n[2];k+=2)for(let j=0;j<n[1];j+=2)for(let i=0;i<n[0];i+=2)if(abs(d[i+n[0]*(j+n[1]*k)])<h)p.push(o[0]+(i+.5)*h,o[1]+(j+.5)*h,o[2]+(k+.5)*h);return p}
 const solids=[1,2,0,9,10,11,12,13,14,15,16,20,28],HELD=4
+const cans=[];let every // the seven drinks, each with its own shape, and all of them as one
+function solidOf(tris,h){
+ const seen=new Set(),pts=[];for(let i=0;i<tris.length;i+=3){const k=tris.slice(i,i+3).map(v=>round(v*200)).join();if(!seen.has(k)){seen.add(k);pts.push(tris[i],tris[i+1],tris[i+2])}}
+ const F=field(tris,h),few=[];for(let i=0;i<pts.length;i+=9)few.push(pts[i],pts[i+1],pts[i+2])
+ return {field:F,pts:few,...ball(F)}
+}
 function parts(id){
  const d=toon.make(id),geo=d.group.children[0].geometry,rig=geo.attributes.rig,made={}
  for(const b of solids){
   const tris=[]
   if(b<28)tris.push(...soup(geo,null,i=>rig.getX(i)===b&&rig.getW(i)<2))
-  else if(typeof bigDrinks!=='undefined'&&bigDrinks)for(let k=1;k<8;k++){d.settle({mode:'race',drink:k},.1);tris.push(...soup(d.group.children[2].geometry))}
+  else if(typeof bigDrinks!=='undefined'&&bigDrinks)for(let k=1;k<8;k++){d.settle({mode:'race',drink:k},.1);const own=soup(d.group.children[2].geometry);cans[k]??=solidOf(own,.0125);tris.push(...own)}
   if(!tris.length)continue
-  const seen=new Set(),pts=[];for(let i=0;i<tris.length;i+=3){const k=tris.slice(i,i+3).map(v=>round(v*200)).join();if(!seen.has(k)){seen.add(k);pts.push(tris[i],tris[i+1],tris[i+2])}}
-  const F=field(tris,b===0||b===1||b===2||b>=20?.025:.0125),few=[];for(let i=0;i<pts.length;i+=9)few.push(pts[i],pts[i+1],pts[i+2])
-  made[b]={field:F,pts:few,name:B[b],...ball(F),b:+b}
+  made[b]={...b===28&&every?every:solidOf(tris,b===0||b===1||b===2||b>=20?.025:.0125),name:B[b],b:+b}
+  if(b===28)every=made[b]
  }
  return {d,made}
 }
@@ -120,7 +139,7 @@ const garage3=vehicles.map((v,m)=>{
  kart.rig.updateMatrixWorld(true)
  const bit=(name,o,...from)=>{const back=o.matrixWorld.clone().invert(),tris=[]
   for(const q0 of from)q0.traverse(q=>{if(q.isMesh&&!q.material.map&&q.material!==shadowInk&&q.material!==pen&&!q.material.isShadow)tris.push(...soup(q.geometry,back.clone().multiply(q.matrixWorld)))})
-  const F=field(tris,name==='tin'||name==='wheel'?.04:.03);bits.push({name,o,field:F,...ball(F)})}
+  const F=field(tris,name==='tin'||name==='wheel'?.04:.03);bits.push({name,o,field:F,skin:name==='wing'?skin(F):null,...ball(F)})}
  bit('tin',kart.body,kart.body.children[0]);bit('tab',kart.tab,kart.tab)
  for(const w of kart.wheels)bit('wheel',w.fork,w.wheel)
  for(const w of kart.wings){w.wing.scale.x=1;w.wing.rotation.z=0;w.wing.updateMatrixWorld(true);bit('wing',w.wing,w.wing)}
@@ -162,13 +181,13 @@ function stretch(q,long=110){
 }
 const rounds=[],round1=(name,long,hands,o={})=>rounds.push({name,long,hands,...o})
 function drive({name,long,hands,at=0,x=0,lead=1.2,v=44,zone:z=0,begin,check,foeAt=-14,foeX=2.4,grid}){
- if(z!==zone)switchCircuit(z)
- keyboardSeats=2;refreshSeats();reset();if(!grid)countdown=0;botReady=Infinity;state='playing'
+ clock=0;selected=z;keyboardSeats=2;refreshSeats();reset();if(zone!==z)throw Error(name+' is on the wrong course')
+ if(!grid)countdown=0;botReady=Infinity;state='playing'
  for(const p of cars){p.s=-400-30*p.i;p.safe=99;p.v=grid?0:v}
  const s=typeof at==='function'?at():at
- you.s=grid?-9:s-v*lead;you.x=x;you.highest=you.s;foe.s=you.s+foeAt;foe.x=foeX;you.safe=0
+ you.s=grid?-9:s-v*lead;you.x=x;foe.s=you.s+foeAt;foe.x=foeX;you.safe=0
  for(const d of drinks)d.reset=99
- const go={long,q:0,last:{}},frames=[];begin?.(go)
+ const go={long,q:0,last:{}},frames=[];begin?.(go);you.highest=you.s
  for(let f=-round((grid?0:lead)*60);f<round(long*60);f++){
   const t=f/60,h={...free,...(t<0?{steer:lane(you,x)}:hands(t,go))}
   press(0,h);press(1,{...free,gas:0,...go.foe})
@@ -177,9 +196,9 @@ function drive({name,long,hands,at=0,x=0,lead=1.2,v=44,zone:z=0,begin,check,foeA
    if(foeAt!==null&&!foe.free){foe.s=you.s+(go.foeAt??foeAt);foe.x=clamp(you.x+(go.foeX??foeX),-7,7);foe.v=you.v;foe.vx=0;foe.highest=foe.s}
    update(STEP)
   }
-  const a=shot(you,H);if(a)frames.push({...a,t})
+  clock+=H;const a=shot(you,H);if(a)frames.push({...a,t})
  }
- if(check&&!check(go))throw Error(name+' did not happen')
+ if(check&&!check(frames.filter(f=>f.t>=0).map(f=>f.st)))throw Error(name+' did not happen')
  return frames
 }
 const LINKED=.27 // seconds of countersteer that throw the tail the other way
@@ -188,16 +207,20 @@ const sides=f=>[1,-1].forEach(q=>f(q,q>0?' right':' left'))
 const straight=()=>stretch(0),into=q=>()=>stretch(q),lip=()=>jumpS
 const names=['','capped','splashed','hiccups','rewound','towed','frozen','foamed']
 const hit=(id,side=1)=>go=>{go.foeX=id===2?.3:side*2.4}
-const hitBy=(id,t0,hands)=>(t,go)=>{
- if(!go.sent&&t>=t0){go.sent=true;you.safe=you.guard=0;if(id===7){you.item=3;go.fire=t;go.foeAt=16;foe.safe=0;foe.guard=foe.reflect=4}else warn(foe,you,id)}
+// soon: how long the warning is, where the usual one would land too late.
+const hitBy=(id,t0,hands,soon=9)=>(t,go)=>{
+ if(!go.sent&&t>=t0){go.sent=true;you.safe=you.guard=0;if(id===7){you.item=3;go.fire=t;go.foeAt=16;foe.safe=0;foe.guard=foe.reflect=4}else{warn(foe,you,id);you.threat.left=min(you.threat.left,soon)}}
+ if(id===7&&foe.threat)foe.threat.left=min(foe.threat.left,soon)
  return {...hands(t,go),fire:id===7&&t-go.fire<.02?1:0}}
+// What the drawing is told while a drink works on its driver.
+const suffers=[null,st=>st.hit>0,null,st=>st.hiccups,st=>st.yank===1,st=>st.yank>.5,st=>st.still,st=>st.yank>0]
 const wasHit=id=>()=>id===7?you.hitDrink===7:you.hitBy>0&&you.hitDrink===id
 for(const id of [1,2,3,4,5,6,7]){
  const long=id===3?4.8:id===7?2.4:2.9
  round1('drink: '+names[id],long,hitBy(id,.05,()=>({steer:lane(you)})),{at:straight,begin:hit(id),check:wasHit(id)})
  sides((q,s)=>round1('drink: '+names[id]+' in a drift'+s,long,hitBy(id,.05,t=>slide(t,q)),{at:into(q),begin:hit(id,-q),check:wasHit(id)}))
- // The hit lands while the kart is in the air.
- if(id!==2)round1('drink: '+names[id]+' in the air',2.6,hitBy(id,-1,()=>({steer:lane(you)})),{at:()=>jumpS+6,lead:.1,begin:go=>{you.s=jumpS-4;foe.s=you.s-14;hit(id)(go)},check:()=>you.hitBy>0||you.hitDrink===7||you.blocked>0,v:44})
+ // The warning comes at the start of the act and is short, so that the hit lands .72 s later, in the air.
+ if(id!==2)round1('drink: '+names[id]+' in the air',2.6,hitBy(id,0,()=>({steer:lane(you)}),.72),{at:lip,lead:.8,begin:hit(id),check:sts=>sts.filter(st=>st.air>0&&suffers[id](st)).length>=10})
 }
 const uses=(id,t0,hands)=>(t,go)=>{if(!go.got&&t>=.05){go.got=true;you.item=id;foe.safe=0;freezeReady=0}return {...hands(t,go),fire:t>=t0&&t<t0+.02?1:0}}
 const used=id=>()=>you.usedDrink===id
@@ -216,14 +239,15 @@ round1('drive: from lock to lock',5,t=>({steer:sin(t*1.2566)}),{at:straight})
 round1('drive: slalom',3.2,t=>({steer:sign(sin(t*4))}),{at:straight})
 round1('drive: brakes',2,t=>({gas:0,brake:t<1.4?1:0,steer:lane(you)}),{at:straight})
 round1('drive: dives',4.2,()=>({steer:lane(you)}),{at:()=>diveIn-6})
-round1('drive: long flight',3.2,()=>({steer:lane(you)}),{zone:circuits.findIndex(c=>c.glide>1.5),at:lip})
-round1('drive: flies',2.2,()=>({steer:lane(you)}),{at:lip})
+round1('drive: long flight',3.2,()=>({steer:lane(you)}),{zone:circuits.findIndex(c=>c.glide>1.5),at:lip,check:sts=>sts.filter(st=>st.air>0).length>100})
+round1('drive: flies',2.2,()=>({steer:lane(you)}),{at:lip,check:sts=>sts.some(st=>st.air>0)})
 sides((q,s)=>{
  round1('drive: bend'+s,2.2,()=>({steer:q}),{at:into(q),x:-q*3})
- round1('drive: drift and pop'+s,4,t=>t<2.1?slide(t,q):{steer:lane(you)},{at:into(q),check:()=>you.driftPops>0})
+ // The longest bend to the left is a short one, and a rail costs the pressure.
+ round1('drive: drift and pop'+s,4,t=>t<(q<0?1.2:2.1)?slide(t,q):{steer:lane(you)},{at:into(q),check:()=>you.driftPops>0})
  round1('drive: short drift'+s,2.2,t=>t<.9?slide(t,q):{steer:lane(you)},{at:into(q)})
  round1('drive: drift with taps'+s,2.6,t=>({drift:1,steer:t<.4?q:(t-.4)%.5<.15?-q:q}),{at:into(q)})
- round1('drive: links a drift'+s,3.4,t=>({drift:1,steer:t<1.1?q:t<2.3?-q:q}),{at:into(q),check:()=>true})
+ round1('drive: links a drift'+s,3.4,t=>({drift:1,steer:t<1.1?q:t<2.3?-q:q}),{at:into(q),check:sts=>[q,-q].every(w=>sts.some(st=>st.drift===w))})
  round1('drive: flies in a bend'+s,2.2,()=>({steer:q}),{at:lip})
  round1('drive: flies out of a drift'+s,2.4,t=>t<.75?slide(t,q):{steer:0},{at:()=>jumpS-30})
  round1('drive: flies and lands in a drift'+s,2.6,t=>t<.5?{steer:lane(you)}:{drift:1,steer:q},{at:lip})
@@ -236,8 +260,7 @@ sides((q,s)=>{
 round1('drive: looks back',2.4,t=>({steer:lane(you),back:t>.3&&t<1.5}),{at:straight})
 // ---- the shot of the finish, as the game cuts and plays it, for the winner and for the one beside
 function film(name,{q=0,first=true,side=1,id=0,gap=.8}){
- if(zone)switchCircuit(0)
- keyboardSeats=2;refreshSeats();reset();countdown=0;botReady=Infinity;state='playing'
+ selected=0;keyboardSeats=2;refreshSeats();reset();countdown=0;botReady=Infinity;state='playing'
  for(const p of cars){p.s=-400-30*p.i;p.safe=99;p.v=44}
  you.s=finishLine-88;you.x=-side*1.6;foe.x=side*1.6;foe.s=you.s+(first?-gap:gap);for(const p of [you,foe])p.highest=p.s
  for(const d of drinks)d.reset=99
@@ -247,6 +270,7 @@ function film(name,{q=0,first=true,side=1,id=0,gap=.8}){
   press(0,near&&q?{...free,drift:1,steer:q}:{...free,steer:0});press(1,{...free,steer:0});for(let k=0;k<2&&state==='playing';k++){hold();update(STEP)}
  }
  if(!lineFilm.duration)throw Error('No shot of the finish: '+name)
+ if(!!lineFilm.close!==gap<9)throw Error('The wrong shot of the finish: '+name)
  const kept=drawCar,see=renderer.render;let film
  // renderFilm() draws every car through drawCar(). Nothing needs to reach the screen.
  renderer.render=()=>{};drawCar=(p,dt,title,isFilm,at)=>{if(p.i<2){const a=shot(p,dt,title,isFilm,at);if(a)film[p.i].push(a)}}
@@ -256,12 +280,11 @@ function film(name,{q=0,first=true,side=1,id=0,gap=.8}){
 const films=[]
 sides((side,s)=>{for(const first of [true,false])films.push([' photo finish'+s+(first?', ahead':', behind'),{side,first}])
  films.push([' photo finish in a drift'+s+', ahead',{side,q:side}],[' photo finish in a drift'+s+', behind',{side,q:side,first:false}],[' photo finish in a drift'+s+', leaning out, behind',{side,q:-side,first:false}])})
-films.push([' photo finish with the hiccups',{id:3,first:false}],[' photo finish, towed',{id:5,first:false}],[' clear win',{gap:9}],[' clear loss',{gap:9,first:false}])
+films.push([' photo finish with the hiccups',{id:3,first:false}],[' photo finish, towed',{id:5,first:false}],[' clear win',{gap:22}],[' clear loss',{gap:22,first:false}])
 // ---- a minute of a full race: four people with restless hands, two of the game's own drivers, all the drinks
 function race(seconds){
- if(zone)switchCircuit(0)
- keyboardSeats=4;refreshSeats();reset();countdown=0;state='playing'
- let seed=20260101;const dice=()=>((seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0)>>>0)/4294967296
+ clock=0;selected=0;keyboardSeats=4;refreshSeats();reset();countdown=0;state='playing'
+ let seed=20260101+${Math.imul(+seed-5,7919)};const dice=()=>((seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0)>>>0)/4294967296
  const out=cars.map(()=>[]),hand=cars.map(()=>({until:0}))
  for(let f=0;f<seconds*60;f++){
   const t=f/60
@@ -273,7 +296,7 @@ function race(seconds){
    const fire=p.item&&t>h.fire;if(fire||!p.item)h.fire=0
    press(i,{steer:s,gas:1,brake:h.kind==='brake'&&l<.5?1:0,drift:h.kind==='drift'||h.kind==='link',fire,back:h.back&&l<.9})
   }
-  update(STEP);update(STEP)
+  update(STEP);update(STEP);clock+=H
   cars.forEach((p,i)=>{const a=shot(p,H);if(a)out[i].push({...a,t})})
  }
  return out
@@ -293,14 +316,14 @@ const written=[
 ]
 const asked=name=>!only||only.some(o=>name.includes(o))
 const acts=written.filter(a=>asked(a.name)).map(a=>({...a,frames:null}))
-const t0=performance.now()
+const t0=Date.now()
 const titled=(()=>{const p=cars[0];reset();shot(p,0,true);return places()})()
 for(const r of rounds)if(asked(r.name))acts.push({name:r.name,kart:true,frames:drive(r)})
 for(const [name,o] of films)if(asked('line:'+name)){const [a,b]=film(name,o);acts.push({name:'line:'+name,kart:true,frames:a})
  if(!o.q&&!o.id)acts.push({name:'line:'+name+', the other one',kart:true,frames:b})}
-if(asked('race')){const all=race(60);for(let i=0;i<6;i++)acts.push({name:'race: seat '+(i+1),kart:true,frames:all[i],for:[i,(i+4)%6]})}
+if(asked('race')){const all=race(60);for(let i=0;i<6;i++)acts.push({name:'race: seat '+(i+1),kart:true,frames:all[i],for:${JSON.stringify(!!env.CAST)}?null:[i,(i+4)%6]})}
 for(const a of acts)if(a.frames&&a.frames.length<20)throw Error(a.name+' has '+a.frames.length+' frames')
-const recorded=performance.now()-t0
+const recorded=Date.now()-t0
 ${drinks}&&acts.forEach(a=>{if(a.kart&&a.frames&&!a.name.startsWith('line')){a.name+=', holding';for(const f of a.frames)f.st.drink=HELD}})
 // ---- what is meant to touch, and how deep a glove may sink in. now: what the driver is doing, or just did.
 function may(name,now,a,b){
@@ -341,6 +364,12 @@ for(const id of who){
    const s=look(F,e[o]*x+e[o+4]*y+e[o+8]*z+e[o+12],e[o+1]*x+e[o+5]*y+e[o+9]*z+e[o+13],e[o+2]*x+e[o+6]*y+e[o+10]*z+e[o+14]);if(s>8)return 9
    const k=hypot(g[0],g[1],g[2]);if(k<.5)return s
    return s*k/hypot(e[o]*g[0]+e[o+1]*g[1]+e[o+2]*g[2],e[o+4]*g[0]+e[o+5]*g[1]+e[o+6]*g[2],e[o+8]*g[0]+e[o+9]*g[1]+e[o+10]*g[2])}
+  // A wing unfolds from nothing. In a space that is squashed to a tenth the nearest place is not the nearest in
+  // the world, so what seems to touch a short wing is held against points all over it, where they really are.
+  const near=(b,e,o,x,y,z)=>{const s=from(b.field,e,o,x,y,z);if(s<=0||s>.13||hypot(e[o],e[o+4],e[o+8])<1.5)return s
+   const w=my.fromArray(e,o).invert().elements,p=b.skin;let best=.0169
+   for(let i=0;i<p.length;i+=3){const u=p[i],v=p[i+1],t=p[i+2];best=min(best,(w[0]*u+w[4]*v+w[8]*t+w[12]-x)**2+(w[1]*u+w[5]*v+w[9]*t+w[13]-y)**2+(w[2]*u+w[6]*v+w[10]*t+w[14]-z)**2)}
+   return best**.5}
   const corners=list.map(p=>new Float32Array(p.pts.length))
   for(const frame of frames){
    st=frame.st;t=frame.t??f/60
@@ -354,14 +383,15 @@ for(const id of who){
     // How far a point lands from where its last step was taking it.
     const spots=LIMBS.flatMap(([name,[k]])=>{const o=k*4,m=P().addScaledVector(c[o],.125).addScaledVector(c[o+1],.375).addScaledVector(c[o+2],.375).addScaledVector(c[o+3],.125);return [[name+', middle',m],[name+', end',c[o+3].clone()]]})
     spots.push(['head',P(0,.6,0).applyMatrix4(B[1])]);track3.push(spots)
-    if(f>2)for(const [i,[name,p]] of spots.entries()){const a=track3[f-2][i][1],b=track3[f-3][i][1];note(name,'its own way',hypot(p.x-2*a.x+b.x,p.y-2*a.y+b.y,p.z-2*a.z+b.z),p.x,p.y,p.z)}
+    if(f>(move?1:2))for(const [i,[name,p]] of spots.entries()){const a=track3[f-2][i][1],b=track3[f-3]?.[i][1];note(name,move?'one frame':'its own way',move?hypot(p.x-a.x,p.y-a.y,p.z-a.z):hypot(p.x-2*a.x+b.x,p.y-2*a.y+b.y,p.z-2*a.z+b.z),p.x,p.y,p.z)}
     continue}
+   if(!${drinks}&&d.holds){const i=list.findIndex(p=>p.b===28),own=cans[d.holds];if(list[i].field!==own.field){list[i]={...list[i],...own};corners[i]=new Float32Array(own.pts.length)}}
    list.forEach((p,i)=>{const e=B[p.b].elements;up[i]=abs(e[0])+abs(e[1])+abs(e[2])>1e-4;if(!up[i])return
     inv[i].copy(B[p.b]).invert();v.set(...p.c).applyMatrix4(B[p.b]);mid[i]=[v.x,v.y,v.z,p.r*sqrt(max(e[0]**2+e[1]**2+e[2]**2,e[4]**2+e[5]**2+e[6]**2,e[8]**2+e[9]**2+e[10]**2))]
     const q=p.pts,w=corners[i];for(let n=0;n<q.length;n+=3){const x=q[n],y=q[n+1],z=q[n+2];w[n]=e[0]*x+e[4]*y+e[8]*z+e[12];w[n+1]=e[1]*x+e[5]*y+e[9]*z+e[13];w[n+2]=e[2]*x+e[6]*y+e[10]*z+e[14]}})
    const K8=act.kart?frame.karts:null
    const solid=(i,x,y,z)=>{const m=mid[i];return up[i]&&(x-m[0])**2+(y-m[1])**2+(z-m[2])**2<(m[3]+.13)**2?from(list[i].field,inv[i].elements,0,x,y,z):9}
-   const bit=(m,k,x,y,z)=>{const o=(m*PARTS+k)*ROW,b=garage3[m].bits[k];return (x-K8[o+16])**2+(y-K8[o+17])**2+(z-K8[o+18])**2<(b.r*1.12+.13)**2?from(b.field,K8,o,x,y,z):9}
+   const bit=(m,k,x,y,z)=>{const o=(m*PARTS+k)*ROW,b=garage3[m].bits[k];return (x-K8[o+16])**2+(y-K8[o+17])**2+(z-K8[o+18])**2<(b.r*1.12+.13)**2?(b.name==='wing'?near(b,K8,o,x,y,z):from(b.field,K8,o,x,y,z)):9}
    const torso=list.findIndex(p=>p.b===0)
    // Nobody sees what goes on inside the body, or inside the kart when all three hide it.
    const hidden=(x,y,z)=>solid(torso,x,y,z)<0||K8&&bit(0,0,x,y,z)<0&&bit(1,0,x,y,z)<0&&bit(2,0,x,y,z)<0
@@ -377,15 +407,17 @@ for(const id of who){
     list.forEach((q,i)=>{
      if(!up[i]||own.includes(q.b))return
      // The arm that holds the can ends at it.
-     if((q.b===16||q.b===28)&&hypot(B[q.b].elements[12]-p[end],B[q.b].elements[13]-p[end+1],B[q.b].elements[14]-p[end+2])<.5)return
+     const o=B[q.b].elements,near=(q.b===16||q.b===28)&&hypot(o[12]-p[end],o[13]-p[end+1],o[14]-p[end+2])<.5
      let out=q.b!==0,worst=-9,at=0
-     for(let m=0;m<TUBE;m++){const s=solid(i,p[m*3],p[m*3+1],p[m*3+2]);if(!out){if(s>=w)out=true;continue}if(w-s>worst&&(q.b===0||seen[n][m])){worst=w-s;at=m*3}}
+     // A leg begins inside the body, wherever that leans.
+     for(let m=n>1&&q.b===0?TUBE/5|0:0;m<TUBE;m++){if(near&&hypot(o[12]-p[m*3],o[13]-p[m*3+1],o[14]-p[m*3+2])<.45)break
+      const s=solid(i,p[m*3],p[m*3+1],p[m*3+2]);if(!out){if(s>=w)out=true;continue}if(w-s>worst&&(q.b===0||seen[n][m])){worst=w-s;at=m*3}}
      if(!out)note(name,'torso, all along',.2,p[54],p[55],p[56]);else if(worst>0)note(name,q.name,worst,p[at],p[at+1],p[at+2])
     })})
    // Gloves, shoes, the can and heads against solids.
    list.forEach((p,i)=>{const a=p.b;if(!up[i]||a===0||a===2||a===15)return
     list.forEach((q,j)=>{const b=q.b
-     if(!up[j]||a===b||b===16||b===28||((a===1||a===20)&&b!==15&&b!==20)||a<15&&b<15&&b>8&&(p.name===q.name||a>b)||(a===16||a===28)&&(b===9||b===10))return
+     if(!up[j]||a===b||b===16||b===28||((a===1||a===20)&&b!==15&&b!==20)||a<15&&b<15&&b>8&&(p.name===q.name||a>b)||(a===16||a===28)&&(b===9||b===10)&&B[a].elements.slice(12,15).every((v,k)=>abs(v-B[b].elements[12+k])<.3))return
      if((a===1&&b===0)||(a===20&&b===0))return
      const l=mid[i],m=mid[j];if((l[0]-m[0])**2+(l[1]-m[1])**2+(l[2]-m[2])**2>(l[3]+m[3])**2)return
      let worst=0,at=-1;const w=corners[i]
@@ -407,16 +439,19 @@ for(const id of who){
   for(const [key,c] of live)shut(rows.get(key),c)
  }
 }
-return JSON.stringify({done:acts.length,measured,recorded:round(recorded),took:round(performance.now()-t0),rows:[...rows.values()]})
+return JSON.stringify({done:acts.length,measured,recorded:recorded,took:Date.now()-t0,rows:[...rows.values()]})
 })()`
-const port=+env.PORT||8640
-const run=(drivers,n)=>new Promise((done,fail)=>{
- const e={...env,PORT:String(port+2*n),HASH:'#seed=5&drinks='+(env.DRINKS==='0'?0:1)};if(jobs>1)delete e.DEBUG_PORT
- const child=spawn('node',['tools/drive.mjs','Digit2:.13','Enter:.13','ArrowUp:.3','='+probe(drivers)],{env:e});let out='',err=''
+const port=+env.PORT||8640,seeds=(env.SEED||'5').split(',')
+const run=(drivers,n,seed)=>new Promise((done,fail)=>{
+ const e={...env,PORT:String(port+2*n),HASH:'#seed='+seed+'&drinks='+(env.DRINKS==='0'?0:1)};if(jobs>1)delete e.DEBUG_PORT
+ const child=env.BROWSER?spawn('node',['tools/drive.mjs','Digit2:.13','Enter:.13','ArrowUp:.3','='+probe(drivers,seed)],{env:e}):spawn('node',['tools/bare.mjs'],{env:e});let out='',err=''
+ if(!env.BROWSER)child.stdin.end(probe(drivers,seed))
  child.stdout.on('data',b=>out+=b);child.stderr.on('data',b=>err+=b)
  child.on('close',()=>{const line=out.split('\n').find(l=>l.startsWith('{"done"'));line?done(JSON.parse(line)):fail(Error('Nothing measured\n'+out.slice(-600)+err.slice(-1500)))})
 })
-const parts=await Promise.all(Array.from({length:Math.min(jobs,wanted.length)},(_,n)=>run(wanted.filter((_,i)=>i%jobs===n),n)))
+// Every seed is a job, or several with some of the drivers each when there are more jobs than seeds.
+const share=min0(Math.ceil(jobs/seeds.length),wanted.length),queue=seeds.flatMap(seed=>Array.from({length:share},(_,n)=>({seed,drivers:wanted.filter((_,i)=>i%share===n)}))),parts=[]
+await Promise.all(Array.from({length:min0(jobs,queue.length)},async(_,n)=>{for(let q;q=queue.shift();){const p=await run(q.drivers,n,q.seed);for(const r of p.rows){r.seed=q.seed;if(seeds.length>1)r.act+=', seed '+q.seed}parts.push(p)}}))
 const {done}=parts[0],rows=parts.flatMap(p=>p.rows),names=['Pip','Bram','Zing','Lulu','Nubbs','Mo & Jo'],measured=parts.reduce((a,p)=>a+p.measured,0)
 if(env.TIMES)console.error(parts.map(p=>`${p.measured} frames, recorded in ${p.recorded} ms, all in ${p.took} ms`).join('\n'))
 // The same fault on several karts is one place. Its longest contact and its deepest one may be different ones.
@@ -426,16 +461,17 @@ for(const r of rows){const [kind,kart]=r.b.split(': '),key=[r.id,r.act,r.a,kind]
  if(r.hold){if(kart)e.holds.push(kart);if(!e.hold||r.hold.depth>e.hold.depth)e.hold=r.hold}
  if(kart&&r.peak.depth>.1)e.peaks.push(kart);if(!e.peak||r.peak.depth>e.peak.depth)e.peak=r.peak}
 const list=[...by.values()].sort((a,b)=>a.act.localeCompare(b.act)||a.id-b.id||b.peak.depth-a.peak.depth)
-const say=(r,c,karts)=>console.log([r.act.padEnd(44),(names[r.id]??'#'+r.id).padEnd(8),(r.a+' in '+r.b+(karts.length?' ('+(karts.length===3?'all karts':karts.join(', '))+')':'')).padEnd(46),(Math.round(c.depth*100)+' cm').padStart(6),('at '+c.t.toFixed(2)+' s').padStart(11),('for '+(c.n/60).toFixed(2)+' s').padStart(11),c.at.map(v=>v.toFixed(2)).join(' ').padStart(18),' '+c.doing].join(' '))
+const say=(r,c,karts)=>console.log([r.act.padEnd(44),(names[r.id]??'#'+r.id).padEnd(8),(r.a+' in '+r.b+(karts.length?' ('+(karts.length===3?'all karts':karts.join(', '))+')':'')).padEnd(46),((c.depth*100).toFixed(1)+' cm').padStart(8),('at '+c.t.toFixed(2)+' s').padStart(11),('for '+(c.n/60).toFixed(2)+' s').padStart(11),c.at.map(v=>v.toFixed(2)).join(' ').padStart(18),' '+c.doing].join(' '))
 const cm=Math.round(min*100)
 if(jump){
  list.sort((a,b)=>b.peak.depth-a.peak.depth);for(const r of list)say(r,r.peak,[])
- console.log(`${list.length} places jerk more than ${cm} cm in a frame, in ${new Set(list.map(r=>r.act)).size} of ${done} acts, the worst ${Math.round((list[0]?.peak.depth??0)*100)} cm`)
+ console.log(`${list.length} places ${env.JUMP==='2'?'go further':'jerk more'} than ${cm} cm in a frame, in ${new Set(list.map(r=>r.act)).size} of ${done} acts, the worst ${Math.round((list[0]?.peak.depth??0)*100)} cm`)
 }else{
  const stay=list.filter(r=>r.hold),deep=stay.filter(r=>r.hold.depth>.1),pass=list.filter(r=>r.peak.depth>.1&&!(r.hold?.depth>.1))
  console.log(`Deeper than ${cm} cm for a quarter of a second or more:`);for(const r of stay)say(r,r.hold,r.holds)
  console.log('\nDeeper than 10 cm for less:');for(const r of pass)say(r,r.peak,r.peaks)
  if(all){console.log('\nThe rest:');for(const r of list)if(!stay.includes(r)&&!pass.includes(r))say(r,r.peak,[])}
  console.log(`\n${list.length} places deeper than ${cm} cm, in ${new Set(list.map(r=>r.act)).size} of ${done} acts, ${measured} frames. ${stay.length} of them last a quarter of a second without a break, ${deep.length} of those deeper than 10 cm. ${pass.length} more are deeper than 10 cm for a shorter time`)
+ if(seeds.length>1){console.log('\nThe deepest of each seed:');for(const seed of seeds){const r=list.filter(r=>r.seed===seed).reduce((a,r)=>!a||r.peak.depth>a.peak.depth?r:a,null);if(r)say(r,r.peak,r.peaks);else console.log('none, seed '+seed)}}
  process.exitCode=deep.length+pass.length?1:0
 }
