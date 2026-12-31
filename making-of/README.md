@@ -298,8 +298,10 @@ Who does what, from 17:40 on 30 December:
 | 23:39 | The lead builder's answer to "you hardly steer" is on the main branch, switched off: pink bubbles painted on the inside of a bend, which fill the drift's pressure sooner for whoever aims at them, a kart that carries its heading out of a bend for a third of a second, and, as a second variant, a little more speed on the plain straights. 3,240 simulated races say it rewards aiming and leaves the comfortable line alone. Whether a player feels that is another question, so two critics from the other two model families now drive three builds called A, B and C, without being told which is which or what was changed ([their brief](critics/brief-round-3.md)). |
 | 23:50 | The reviewer reads the new first card and finds one more way into a wall: a phone locked upright that reloads in the middle of a race steered full left for a quarter of a second, while the card asking to turn the phone still covered the controls. Fixed and read again within twenty minutes. Every fault the reviewer found in the phone tonight was found with a simulated hand; what a real hand finds is the owner's to say. |
 | 00:35 | The blind comparison is in: both critics rank the two builds with bubbles above the game as it stood, and want one more race 8 and 8 or 9 against 6 and 7. See Round 3 below. |
-| 00:50 | The phone maintainer (GPT-6.3 Astra) reads the sound builder's three commits of the evening, the last Claude-written code nobody else had read: no blocker, four findings, all fixed in one commit. A phone that had been out of reach for a second played its sounds late, all at once; now a sound older than 0.3 s is dropped. |
+| 00:43 | The phone maintainer (GPT-6.3 Astra) reads the sound builder's three commits of the evening, the last Claude-written code nobody else had read: no blocker, four findings, all fixed in one commit. A phone that had been out of reach for a second played its sounds late, all at once; now a sound older than 0.3 s is dropped. |
 | 00:52 | The reviewer's third read ([the report](review/game-round-3.md)), of everything the GPT-family builders wrote since the second: nothing critical or major. The switched-off experiment is inert (540 simulated races and ten in a browser matched the build before it), the analog axes cannot put a kart where keys cannot, and every place now shows the same finish time. Three minor findings; the first is that lifting off the gas after a pop is faster than holding it, by up to a second a lap in the heavy kart. Still unread by another family at this hour: the Claude-written drawing and scenery code, which the Claude reviewer had only skimmed. |
+| 00:57 | Two answers to the comparison land in the same minute. The lead builder mends what the critics found in the bubbles: tyres count and not the kart's centre, a near miss says CLOSE!, a can that is already full gets a longer pop from the paint, a kart that drives over them without drifting gets a splash of fizz and "DRIFT HERE!", and the hint retires after two successes. And the track builder, told that neither critic had noticed the lamp stakes but both had said why one course felt faster ("pipes close to both rails, arches overhead"), takes the stakes out and stands big things close beside the plainest straights: bendy straws that cross over the Bay's landing straight, parasols as tall as a house, steam mains, a moored regatta, party hats. |
+| 01:12 | The owner is asked whether the bubbles go on for everybody, with a picture and both links. Until he answers the game drives as it did. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -437,9 +439,13 @@ All three critics of the second round had said the same thing about the driving:
 - And what the simulation could not have said: "Started the drift at the bend entry and held it over the patch: the meter was already gold, so the patch gave nothing and wrote nothing. The most natural way to drive gets no reward."
 - An answer nobody asked the builds for: both said the straights of Highpour Falls feel faster than those of Splashcap Bay at the same speed, because pipes, arches and water pass close by. The lamp stakes tried on the Bay that evening were not mentioned by either.
 
-The switch stays off until the faults are mended and the owner has seen it: it paints every road.
+The faults were mended within the hour (the picture is from after: a can that was already full, and what it now gets). The switch stays off until the owner has seen it: it paints every road. The mended version has not been driven by a critic.
 
-![The bubbles on Splashcap Bay](media/build/seams-bay.jpg)
+![The bubbles on Splashcap Bay, after the critics](media/build/seams-long-pop.jpg)
+
+The same straight of the Bay before and after the track builder's answer, from the driver's seat:
+
+![Bendy straws over the Bay's landing straight](media/build/roadside-bay-straws.jpg)
 
 ### The phone, second try (22:09, 30 December)
 
