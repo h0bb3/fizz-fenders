@@ -126,6 +126,8 @@ try{
  }
  // Choose between the two buttons with the keyboard alone.
  await tv.mouse.move(5,5)
+ const pink=id=>tv.evaluate(id=>getComputedStyle($(id)).backgroundColor===getComputedStyle($('over').firstElementChild).borderBottomColor,id)
+ const labels=()=>tv.evaluate(()=>[...document.querySelectorAll('#rematch button kbd')].filter(k=>k.offsetWidth).map(k=>k.textContent))
  const press=async key=>{await tv.keyboard.press(key);await frames()}
  for(let mode=0;mode<4;mode++){
   await tv.evaluate(id=>selectMode(id),mode)
@@ -151,8 +153,36 @@ try{
   for(const [key,id] of [['ArrowRight','toGarage'],['ArrowLeft','again'],['Tab','toGarage'],['Tab','again'],['ArrowRight','toGarage']]){
    await press(key)
    assert.equal(await chosen(),id,key+' on the result screen')
-   assert.ok(await tv.evaluate(id=>$(id).matches(':focus-visible')&&getComputedStyle($(id)).backgroundColor===getComputedStyle($('over').firstElementChild).borderBottomColor,id))
+   assert.ok(await pink(id))
+   assert.deepEqual(await labels(),id==='again'?['ENTER','Q']:['R','ENTER'])
   }
+  // A mouse on the other button looks different, and its click means that button.
+  const before=await tv.evaluate(()=>({heat,totals:totals.join()}))
+  await tv.locator('#again').hover()
+  assert.ok(await pink('toGarage')&&!await pink('again'))
+  await tv.locator('#again').click()
+  await tv.waitForFunction(()=>state!=='won'&&state!=='over')
+  assert.deepEqual(await tv.evaluate(()=>({state,heat,totals:totals.join()})),
+   {state:'playing',heat:mode===1?2:0,totals:before.totals},'A click on Race again followed the keyboard choice')
+  if(mode===1)assert.match(before.totals,/[1-9]/)
+  await tv.mouse.move(5,5)
+  await finish()
+  await tv.locator('#rematch').waitFor()
+  // Two keys before the same frame only choose. Enter needs a choice that was on screen.
+  for(const [keys,id] of [[['Enter','ArrowRight'],'toGarage'],[['Enter','ArrowLeft'],'again'],[['ArrowRight','Enter'],'toGarage'],[['ArrowLeft','Enter'],'again'],[['Tab','Enter'],'toGarage']]){
+   await tv.evaluate(keys=>{for(const type of ['keydown','keyup'])for(const code of keys)dispatchEvent(new KeyboardEvent(type,{code}))},keys)
+   await frames()
+   assert.ok(await tv.evaluate(()=>state==='won'||state==='over'),keys.join(' and ')+' in one frame left the result screen')
+   assert.equal(await chosen(),id)
+  }
+  // Leaving clears the choice at once, not when the browser next lays out the page.
+  assert.ok(await tv.evaluate(()=>{
+   const was=state
+   show('title')
+   const clear=document.activeElement===document.body
+   show(was)
+   return clear
+  }))
   // Tips swallow the key that closes them.
   await press('Slash')
   assert.equal(await tv.evaluate(()=>state),'help')

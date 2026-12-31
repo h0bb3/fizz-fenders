@@ -18,6 +18,8 @@ function show(next) {
   }
   const previous=state
   state = next;
+  // The next result begins with nothing chosen, also where a hidden button keeps its focus.
+  for(const id of ['again','toGarage'])$(id).blur()
   phoneScreen(next,previous)
   for(const pad of gamepads)if(pad)pad.fire=false
   for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
@@ -70,11 +72,13 @@ function frame(timestamp) {
   if (!waiting && (state === 'over' || state === 'won')) {
     // The page keeps Tab and Enter from the browser, so the choice between
     // the two buttons is made here. A key held over the line isn't a press.
-    const garage = $('toGarage'), chosen = () => document.activeElement === garage;
+    const garage = $('toGarage'), before = document.activeElement, chosen = () => document.activeElement === garage;
     if (_pressed.has('Tab')) (chosen() ? $('again') : garage).focus();
     if (_pressed.has('ArrowLeft')) $('again').focus();
     if (_pressed.has('ArrowRight')) garage.focus();
-    if (chosen() && _pressed.delete('Enter')) _pressed.add('KeyQ');
+    // Enter only takes a choice that has been on screen for a frame.
+    if (document.activeElement !== before) _pressed.delete('Enter');
+    else if (chosen() && _pressed.delete('Enter')) _pressed.add('KeyQ');
   }
   if (waiting) {                       // an iris or a title card: any key only skips it
     _stepPressed.clear();
@@ -126,7 +130,9 @@ function frame(timestamp) {
 // Only the labelled controls start a round. A click anywhere else can
 // enable sound without also accepting a rematch.
 $('go').onclick=()=>{startRound(); $('go').blur()}
-$('again').onclick=()=>_pressed.add('Enter')
+// Enter would follow the keyboard's choice. While the iris shuts, R would
+// start the race a second time, and any other key only hurries it on.
+$('again').onclick=()=>_pressed.add(reelBusy()?'Enter':'KeyR')
 // A burst of clicks can land on Play or a picker where Garage stood.
 // Keep the guard until the clicks move away or the burst stops.
 let garageClick

@@ -184,7 +184,7 @@ h2{font-size:5vw;color:var(--sun)}
 #graphicsHelp strong{font:normal 11vmin Lilita;color:var(--sun);text-shadow:0 .075em var(--pink);text-transform:uppercase}
 #graphicsHelp p{max-width:31em;line-height:1.28}
 /* Give Q a distinct tail at couch distance. */
-#toGarage kbd,#paused .garageKey{font-family:Arial,sans-serif;font-weight:900}
+#toGarage kbd:not(.moved),#paused .garageKey{font-family:Arial,sans-serif;font-weight:900}
 #fizzClass{display:inline-flex;align-items:center;gap:.45em;font-size:1.48em;padding:.57em .8em;border-radius:.54em;box-shadow:0 .24em #08072670;vertical-align:middle;transform:skew(-7deg);background:var(--ink);margin-right:.67em}
 #fizzClass kbd{background:var(--lime)}
 #fizzClass span{display:inline-flex;align-items:end;gap:.13em}
@@ -228,7 +228,10 @@ h2{font-size:5vw;color:var(--sun)}
 #over-detail .stats{font-size:.77em}
 #rematch{margin:1em 0 0;display:flex;align-items:center;justify-content:center;gap:1em}
 #rematch button{padding:.52em .6em .64em;background:#312d56;border-radius:.5em;white-space:nowrap}
-#rematch button:hover,#rematch button:focus-visible{background:var(--pink)}
+#rematch button:hover{background:#514a86}
+#rematch button:focus-visible{background:var(--pink)}
+/* ENTER stands on the button it presses. */
+#rematch:not(:has(#toGarage:focus)) .moved,#rematch:has(#toGarage:focus) button kbd:not(.moved){display:none}
 
 #guide button{background:transparent;padding:0;color:var(--lime)}
 #guide button kbd{background:var(--lime);box-shadow:0 .14em #1dbca0}
