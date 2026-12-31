@@ -542,3 +542,28 @@ Share of passes that hit, Full Fizz and Geyser, 72 passes per figure: yesterday 
 - `line`, `seams`, `sound race` and `sound midnight` pass.
 - Each fault fails its suite at the right check: steering counts as input, no time back, a second splash, the clock held during a soda, Splashcap 428 back at 5 m.
 - **Not run:** the other suites, frame times, real phones. I listened to nothing. The limbs (fcb1d38) were not part of this read.
+
+# Garage by keyboard
+**Verdict: yes, one keyboard route restarts the race when the player means Garage, then and now: move towards Garage with an arrow or Tab, then press Enter.** Arrows and Tab do nothing, and Enter always means "race again". Q and Escape always reach the Garage.
+
+23acc5e and d6d4d96^ behave the same in Race, Cup heat 1, last heat, Cap Chase and time trial (77 keys each):
+
+| Key | Result screen |
+|---|---|
+| Q, Escape | Garage (a Cup's points are cleared) |
+| Enter, R | Next race, heat or cup |
+| / | Tips; the next key only closes them, Q too |
+| M / C held | Sound / finish cam |
+| G, Space, arrows, Tab, X, E, all others | Nothing |
+
+- **Focus:** on no button at arrival, and Tab cannot move it. If something else focuses Garage, Enter still restarts.
+- **After a mouse click on Garage:** now you are in the Garage, where Enter or Space starts a race as usual. On d6d4d96^ the click itself restarted, and Q then did nothing.
+- **Held over the finish:** nothing fires, on release either. Tapping Enter through the finish restarts at once; tapping drift or drink keys does not.
+- **Enter, then Q while the iris closes (0.95 s):** the race starts anyway.
+- **Keyboard plus phone:** same keys, and the phone's Garage button works.
+
+**What the owner met:** most likely the mouse click. By keyboard, only arrow or Tab plus Enter fits.
+
+**Smallest fix**, in `frame()` before `runReel`, on `over`/`won`: Right focuses Garage, Left "again", Tab swaps; Enter with Garage focused counts as Q. Six lines, tried on a scratch copy in four modes: Right or Tab + Enter gives Garage, plain Enter still races, steering held over the line changes nothing. The pink highlight is already in the CSS.
+
+**Not tested:** other browsers than Chromium, a real phone, the phone as P1 on the old tree.
