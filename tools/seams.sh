@@ -42,19 +42,24 @@ drive 1 'assert=handling===1&&seams.length===6&&recordKey("bottle",0)==="clean-l
  Escape:.1 KeyQ:.1 Tab:.1 'assert=!painted.parent&&world.userData.seamRoad.parent===world' \
  '=circuits.every((spec,i)=>{
  selected=i;reset()
- return seams.length&&seams.every(a=>track(a.s).k*a.side>.006&&abs(a.x)+seamRadius<limit&&
+ // On a reversal a kart is still crossing the road. Test a centre
+ // approach and the inside lane there, and the rail on settled bends.
+ const crossing={bay:[428,487,887],mill:[340],marina:[265,697,841]}[spec.scenery]||[]
+ return seams.length&&crossing.every(s=>seams.some(a=>a.s===s))&&
+  seams.every(a=>track(a.s).k*a.side>.006&&abs(a.x)>=seamRadius&&abs(a.x)+seamRadius<limit&&
   a.s-seamLength/2>10&&a.s+seamLength/2<lengthM-10&&
   spec.drinks.every(s=>abs(a.s-s)>seamLength/2+3)&&
   (a.s+seamLength/2<jumpS-64||a.s-seamLength/2>jumpS)&&
   [-1,1].some(side=>[-seamLength/2,0,seamLength/2].every(d=>[-seamRadius,seamRadius].every(x=>side*(track(a.s+d,a.x+x).p.y+4)>0)))&&
   vehicles.every(v=>{
    const p={turn:a.side,slide:a.side,fat:v.heavy}
-   return onBubbles(p,0,a.side*(railLimit(p)-.02)-a.x)===1
+   const line=x=>onBubbles(p,0,a.side*x-a.x)===1
+   return crossing.includes(a.s)?line(0)&&line(5):line(railLimit(p)-.02)
   })&&
   !(spec.boost||[]).some(([s,e])=>s<a.s+seamLength/2&&e>a.s-seamLength/2)&&
   !(spec.gap&&a.s+seamLength/2>=jumpS&&a.s-seamLength/2<=jumpS+spec.gap[1])&&
   !(spec.midnight&&a.s+seamLength/2>=lengthM-204))
- })||(()=>{throw Error("bad bubble placement or rail contact")})()' \
+ })||(()=>{throw Error("bad bubble placement or tyre contact")})()' \
  '=selected=0;reset();true' 'assert=painted.parent===world&&world.userData.seamRoad===painted' \
  Digit4:.1 Enter:.1 '=countdown=0;botReady=Infinity
  for(const p of cars.slice(0,4)){

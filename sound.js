@@ -278,7 +278,6 @@ function toll(){
  if(!bell)return
  const paused=state==='paused'||state==='help'&&_helpFrom==='paused'
  if(!partying())return stopClock(paused)
- if(freeze)return stopClock(true)
  const now=ctx.currentTime
  while(bell.pending.length&&bell.pending[0].at<=now)bell.pending.shift()
  for(const v of bell.pending)if(!v.placed&&v.at<=now+.06){placeStroke(v);v.placed=true}
@@ -287,12 +286,15 @@ function toll(){
  // The last-lap change is announced at least .6 s ahead. Finish the
  // old bar on its own beat, then strike in the new key at the change.
  while(bell.left){
-  const next=bell.next<now?now+.02:bell.next
+  // Still Soda slows the band and hushes the effects bus. The clock
+  // keeps striking at the original interval, even through the silence.
+  // Align only when starting, never to the new bar chosen on thaw.
+  const start=bell.next<now,next=start?now+.02:bell.next
   const old=tune?.name==='last'&&leaving?.name==='race'&&next<tune.started-.001
   const band=old?leaving:tune,loop=band&&loops[band.name]
   const beat=loop?.[1]?loop[0]/loop[1]/4:.27
   let at=next
-  if(loop?.[1])at=band.started+Math.ceil((next-band.started)/beat-1e-6)*beat
+  if(start&&loop?.[1]&&!freeze)at=band.started+Math.ceil((next-band.started)/beat)*beat
   if(old&&at>=tune.started-.001){bell.next=tune.started;continue}
   bell.next=at
   if(at>now+.6)return
@@ -300,7 +302,7 @@ function toll(){
   const v=source('twelve',place,shots.twelve.db,{at,rate:inLast(at)?2**(2/12):1})
   v.at=at;v.place=place;v.placed=at<=now+.06;placeStroke(v)
   voices.set(v.s,v);bell.pending.push(v);count('twelve:-1')
-  bell.left--;bell.next=at+beat
+  bell.left--;bell.next=old?min(at+beat,tune.started):at+beat
  }
 }
 // Gates passed since the start. A rewind does not count one twice.

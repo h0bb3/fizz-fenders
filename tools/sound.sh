@@ -102,15 +102,19 @@ interrupt='=(()=>{
  show("paused");tick()
  if(before.length<2||queue().length)throw Error("clock during pause")
  show("playing");tick()
- if(!queue().length)throw Error("no clock on resume")
- player.threat={id:6,left:1};tick()
- if(queue().length)throw Error("clock while slowing")
- player.threat=null;tick({hush:true})
- if(queue().length)throw Error("clock in silence")
- tick()
  const back=queue()
  tick({muted:true})
- if(!back.length||back.some(v=>v.cancelled))throw Error("mute changed clock phase")
+ if(!back.length||back.some(v=>v.cancelled))throw Error("resume or mute changed clock phase")
+ player.threat={id:6,left:1};tick()
+ if(back.some(v=>v.cancelled))throw Error("clock stopped while slowing")
+ player.threat=null;player.stuck=1.35;tick({hush:true})
+ if(back.some(v=>v.cancelled))throw Error("clock stopped in silence")
+ window.sodaStart=ctx.currentTime
+ return true
+})()'
+changeKey='=(()=>{
+ const tick=()=>soundFrame(0,musicState())
+ cue("midnight",null,player.obj.position);tick()
  player.lap=laps;tick()
  window.change=soundFrame.check().started
  return true
@@ -124,7 +128,14 @@ drive KeyV: "$ready" "$log" "$watch" 'assert=!soundFrame.check().newYear.some(c0
  'assert=(()=>{const b=heardOf("burst").map(x=>x[1]);return b.length>4&&b.every((x,i)=>!i||x-b[i-1]>.2)&&new Set(heardOf("burst").map(x=>x[0])).size===3})()' "$levels" 'assert=peak<1' \
  '=said.length=0;player.s=lengthM-225;player.v=46;player.x=0;1' 'until=player.s>=lengthM' '=heardOf("gate").map(x=>x[0]).join()' \
  'assert=heardOf("gate").map(x=>x[0]).join()==="gate10,gate9,gate8,gate7,gate6,gate5,gate4,gate3,gate2,gate1"' "$levels" 'assert=peak<1&&!soundFrame.check().failed' \
- "$interrupt" 'until=strokes.some(v=>!v.cancelled&&v.at>change+.2)' \
+ '=strokes.length=0;clock=2;true' "$interrupt" \
+ "$(is 'c.freeze==="silent"&&c.effects.gain.value<.01&&c.ctx.currentTime>sodaStart+.7')" \
+ 'assert=strokes.some(v=>!v.cancelled&&v.at>sodaStart+.6)' \
+ "$(is '!c.freeze&&c.effects.gain.value>.9&&c.ctx.currentTime>sodaStart+4')" \
+ 'assert=(()=>{const t=strokes.filter(v=>!v.cancelled),beat=36.923083/128
+  return t.length===12&&t.every((v,i)=>!i||Math.abs(v.at-t[i-1].at-beat)<.005)
+ })()' \
+ "$changeKey" 'until=strokes.some(v=>!v.cancelled&&v.at>change+.2)' \
  'assert=strokes.filter(v=>!v.cancelled&&v.at>=change-.001).every(v=>Math.abs(v.rate-2**(2/12))<.001)&&strokes.some(v=>!v.cancelled&&Math.abs(v.at-change)<.001)' \
  Escape: KeyQ: 'assert=state==="title"&&strokes.every(v=>v.cancelled||v.at<=soundFrame.check().ctx.currentTime)' '=said.length=0;clock=18.9;1' 'until=clock>=21.4' 'assert=said.length===0'
 }
