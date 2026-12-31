@@ -225,18 +225,18 @@ async function race(transport){
     await wait(()=>!reelBusy())
     await pads[0].getByText('Pause',{exact:true}).waitFor()
     // Every phone drives with levels, whichever way it steers. The second
-    // takes the steering with its stick: full gas and full lock in the
-    // corner, and straight ahead again although the phone is held askew.
+    // steers with its stick: full gas and full lock in the corner, and
+    // straight ahead again although the phone is held askew, because the
+    // first grip of the race took that pose as its neutral.
     await wait(()=>[0,1,2,3].every(i=>padAxes[i].active&&padAxes[i][0]===1))
-    await pads[1].locator('#hint',{hasText:'Tilt steers'}).waitFor()
+    await pads[1].locator('#recentre:enabled').waitFor()
     const corner=await stick(pads[1],1,1)
     await wait(()=>padAxes[1][0]===1&&padAxes[1][3]===1&&phone[1]===9)
-    await pads[1].locator('#hint',{hasText:'Stick steers'}).waitFor()
     await corner(0,1)
     await wait(()=>padAxes[1][0]===1&&padAxes[1][3]===0)
     // The first phone is tilted like a hand in a slalom, 20° each way, and
     // its sensor reports 120 times a second.
-    await pads[0].locator('#hint',{hasText:'Tilt steers'}).waitFor()
+    await pads[0].locator('#recentre:enabled').waitFor()
     await tv.evaluate(()=>{
       window.swung=[0,0]
       room.on('change',p=>{ if(p===phones[0]?.pad)swung=[Math.min(swung[0],p.input.steer),Math.max(swung[1],p.input.steer)] })
@@ -378,8 +378,8 @@ async function race(transport){
       await wait(()=>room?.code)
       const pad=pads[0]
       await pad.goto(await tv.locator('#qr').getAttribute('href'))
-      // This time the stick steers, a whole joystick under the right thumb:
-      // the phone stands still, 8° askew.
+      // This time the driver steers with the stick, a whole joystick under
+      // the right thumb: the phone stands still, 8° askew.
       await begin(0,pose(8))
       await pad.locator('#cast .pick').first().waitFor()
       await tap(0,'ready')

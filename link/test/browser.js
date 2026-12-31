@@ -64,10 +64,10 @@ try {
   await wait(()=>link.pads[1]?.connected)
   if (!safari) await wait(()=>link.pads[1]?.transport === 'rtc')
   // The start card. Both phones have a sensor that says nothing yet, so
-  // their sticks steer.
+  // only their sticks steer.
   await enter(a)
   await enter(b)
-  await a.locator('#hint',{hasText:'Stick steers'}).waitFor()
+  await a.getByText('No tilt sensor · the stick steers').waitFor()
   if (process.env.SHOTS) {
     await host.screenshot({path:'../.work/host.png'})
     await a.screenshot({path:'../.work/controller.png'})
@@ -122,11 +122,10 @@ try {
   await a.mouse.up()
   await a.locator('#menu').tap()
   // The sensor of the first phone comes to life, held sideways: tilting
-  // steers, Centre takes a new neutral, and a push of the stick into its
-  // corner takes the steering back.
+  // steers, Centre takes a new neutral, and the stick adds to the tilt.
   const tilt = wheel => a.evaluate(({beta,gamma})=>hold(beta,gamma),pose(wheel))
   await tilt(0)
-  await a.locator('#hint',{hasText:'Tilt steers'}).waitFor()
+  await a.locator('#recentre:enabled').waitFor()
   await wait(()=>link.pads[0].input.steer === 0)
   await tilt(15)
   await wait(()=>link.pads[0].input.steer > .33 && link.pads[0].input.steer < .39)
@@ -139,8 +138,9 @@ try {
   await tilt(25)
   await wait(()=>link.pads[0].input.steer > .3)
   const push = await stick(a,-1,1)
+  await wait(()=>link.pads[0].input.steer < -.5 && link.pads[0].input.steer > -.75)
+  await tilt(10)
   await wait(()=>link.pads[0].input.steer === -1)
-  await a.locator('#hint',{hasText:'Stick steers'}).waitFor()
   await push(0,0)
   await a.mouse.up()
   await wait(()=>link.pads[0].input.steer === 0 && !link.pads[0].input.gas)

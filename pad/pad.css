@@ -141,8 +141,8 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #drive {grid-template:42fr 58fr/31fr 22fr 47fr; gap:2.5vmin 3vmin}
 #drink {grid-area:1/1}
 #drift {grid-area:2/1}
-.steer {display:grid; grid-template-rows:auto 1fr auto; gap:2vmin; grid-area:1/2/3/3; min-width:0; text-align:center}
-#recentre {width:100%}
+.steer {display:grid; grid-template-rows:1fr auto 1fr; gap:2vmin; grid-area:1/2/3/3; min-width:0; text-align:center}
+#recentre {width:100%; align-self:start}
 #recentre:disabled {visibility:hidden}
 #wheel {display:grid; align-items:center; pointer-events:none}
 .track {position:relative; border:1px solid #ffffff22; background:var(--surface); height:11vmin; border-radius:14vmin;
@@ -155,12 +155,11 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #stick span {position:absolute; left:0; right:0; text-align:center; font-size:6vmin; pointer-events:none}
 #stick .gas {top:2.5vmin; color:var(--accent)}
 #stick .brake {bottom:2.5vmin; color:var(--danger)}
-/* The gate the knob moves in: a slot while tilting steers, a square when the stick does. */
-#stick b {position:absolute; left:calc(50% + var(--ox,0px)); top:calc(50% + var(--oy,0px)); width:calc(var(--knob) + 10px); height:calc(var(--reach,56px)*2 + var(--knob) + 10px);
+/* The gate the knob moves in: a square, so full gas and full lock meet in its corner. */
+#stick b {position:absolute; left:calc(50% + var(--ox,0px)); top:calc(50% + var(--oy,0px)); width:calc(var(--reach,56px)*2 + var(--knob) + 10px); height:calc(var(--reach,56px)*2 + var(--knob) + 10px);
  transform:translate(-50%,-50%); border-radius:calc(var(--knob)/2 + 5px); border:2px solid #ffffff38; background:#0c0a2a66; pointer-events:none}
-#stick.both b {width:calc(var(--reach,56px)*2 + var(--knob) + 10px)}
-#stick.both b:before,#stick.both b:after {content:'‹'; position:absolute; top:50%; left:1.2vmin; transform:translateY(-55%); font-size:8vmin; opacity:.45}
-#stick.both b:after {content:'›'; left:auto; right:1.2vmin}
+#stick b:before,#stick b:after {content:'‹'; position:absolute; top:50%; left:1.2vmin; transform:translateY(-55%); font-size:8vmin; opacity:.45}
+#stick b:after {content:'›'; left:auto; right:1.2vmin}
 /* The stick under the left thumb: the same pad, mirrored. */
 .lefty #drive {grid-template-columns:47fr 22fr 31fr}
 .lefty #drink {grid-area:1/3}

@@ -19,7 +19,8 @@ export function pose(wheel,back=35,side=1){
 // event, and `screenAngle` is what the screen reports (90: top edge left).
 export async function fakeSensor(page){
   await page.addInitScript(()=>{
-    window.screenAngle=90
+    // A phone: upright at angle 0, sideways at 90.
+    window.screenAngle=innerWidth>innerHeight?90:0
     if(screen.orientation)Object.defineProperty(screen.orientation,'angle',{get:()=>screenAngle})
     // `screenType` plays a system that has turned its screen and not yet its page, or the other way round.
     if(screen.orientation){
