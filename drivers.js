@@ -17,6 +17,8 @@ function buildToon(parent,id){
  }
  return {head,grip,wave,toon:drawing}
 }
+// How far the wings are turned up while they are out, as drawCar() has it. The legs keep above them.
+const flapOf=air=>air>0?.21+.1*sin(air*6):0
 // Translate a car into acting. Nothing is written back to it.
 function acting(p,title,film,kick){
  const done=state==='won'||state==='over'
@@ -30,7 +32,7 @@ function acting(p,title,film,kick){
  const live=film||!title&&!p.finish,beset=p.stuck||p.rewind||p.hic||p.spin
  return {mode,speed:clamp(p.v/58),steer:p.turn,drift:film?abs(p.slide)>.4&&p.pressure>0?Math.sign(p.slide):0:p.drift,pressure:p.pressure,
   boost:p.boost>0||p.jet>0||p.surf>0,pop:kick,hit:p.spin>0?max(.01,1-p.spin/.4):0,air:glideLift(p.air),
-  under:clamp((-p.obj.position.y-1.5)/3),back:!film&&!title&&lookingBack(p),bump:p.bump/.33,
+  flap:flapOf(p.air),under:clamp((-p.obj.position.y-1.5)/3),back:!film&&!title&&lookingBack(p),bump:p.bump/.33,
   hiccups:!title&&p.hic>0,hic:!title&&p.hic>0&&p.hicJolt>0?max(.01,1-p.hicJolt/.22):0,
   yank:title?0:p.rewind>0||p.yanked>0?1:p.tethered>0?.65:p.drag>.05?.3:0,still:!title&&p.stuck>0,
   // The recording does not know who held what, so the films leave the drinks out.
@@ -121,7 +123,7 @@ function poseToon(k,p,dt,title,poseTime,kick){
 function hauntDriver(k){return k.toon?k.toon.haunt():[]}
 // a is a row of the recording: how it steered, slid, flew and boosted at speed v.
 function poseGhost(k,dt,{turn,slide,air,boost,v}){
- k.toon?.update({speed:clamp(v/58),steer:turn,drift:abs(slide)>.4?Math.sign(slide):0,pressure:abs(slide)>.4?.6:0,boost:boost>0,air:glideLift(air)},dt)
+ k.toon?.update({speed:clamp(v/58),steer:turn,drift:abs(slide)>.4?Math.sign(slide):0,pressure:abs(slide)>.4?.6:0,boost:boost>0,air:glideLift(air),flap:flapOf(air)},dt)
 }
 
 // The driver lives under the suspended body. Forward is -Z.
