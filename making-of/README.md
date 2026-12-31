@@ -317,6 +317,10 @@ Who does what, from 17:40 on 30 December:
 | 10:06 | The owner has played on a real computer with real phones in real hands, for the first time, and sends five points in his own words. "There is no sound from the computer unless you click somewhere inside the tab. Good sound from phone." The drink you hold must be clearer, "with good icons", and "can we hold the power up in the hand instead?" of the can that shows the drift. The phone should not ask whether you tilt or use the joystick: "just run them both all the time?" Arms go through legs when the drivers bow and sulk on the podium. And "pressing garage on the end race screen seems to restart the race?" None of the eight critics, the three code reviews or the simulated phones had found any of the five. |
 | 10:09 | The five points are dealt out. The artist, started again, gets the arms and the icons; the pad builder gets both ways of steering at once; and since the lead builder was stopped in the night, a new GPT-6.3 Astra builder takes over its files for the sound and the Garage button. The icons and the drink in the hand are a change of look, so they are built behind a switch and shown to the owner first. |
 | 10:11 | A fresh GPT-6.3 Astra reader has read the removal of the first controller: nothing critical, eleven findings. The major one it found by doing it: on a square screen the "turn your phone" card cannot be dismissed, and the phone steers the kart from behind it. Six of the others are tests that the move to the new pad had made weaker, one of them an assertion that could no longer fail because the thing it looked for was gone. |
+| 10:18 | The first two of the owner's points are fixed, ten minutes after the new builder started: the big screen now says that it needs one click or key press for sound, for as long as its sound is not running, and Garage on the results screen has a button of its own. |
+| 10:25 | Two more points from the owner. "When steering the arms are also through the legs." And the races are too short to learn a course: "3-5 laps depending on the length of the course should do it." |
+| 10:39 | The arms. The artist does not look for them by eye: a new tool steps every act of all six drivers in all three karts at the pace of their springs and lists where a limb is inside something else. It finds 2,387 places that last a quarter of a second or more, 1,878 of them deeper than 10 cm, in all 59 acts; in the bow the arm was 20 cm into the leg for 2.4 seconds. After the fix 32 are left, none deeper than 10 cm. Legs are now placed before arms, and each limb goes round what is already there. |
+| 10:57 | The drink in the hand, and seven icons, behind a switch that is off until the owner has seen them: each icon is one thing from the soda fountain doing what the drink does to somebody. The can that showed the drift pressure is gone from the hand, as he suggested. He is asked at 11:10, with before-and-after pictures and a link. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -480,7 +484,21 @@ The owner held it and asked for two more things: a stick that also steers, and a
 
 ![The joystick under the left thumb](media/build/phone-joystick-left.png)
 
+### The owner plays (31 December)
+
+Arms through legs, as he saw them in the bow, and after the fix:
+
+![The bow, before and after](media/build/bow-before-after.jpg)
+
+The seven drink icons as proposed to him, and the drink in the hand in one quarter of a shared screen:
+
+![The seven drink icons](media/build/drink-icons.jpg)
+
+![The drink in the hand, before and after](media/build/drink-in-hand-quarter.jpg)
+
 ## Bloopers
+
+- **Five things in ten minutes (31 December).** Eight blind critics, three code reviews by another model family and a few hundred simulated phones had been over the game when the owner sat down with a real phone in front of a real computer. Within minutes he had five things none of them had found, the first being that the game was silent: he had joined with a phone, so the browser tab had never been clicked, and a browser plays nothing before that. Every test of ours had pressed a key first.
 
 - **The acting nobody saw (20:27 to 01:13).** The artist built a finish: everyone cranes for the line, the winner stretches into a cheer, the beaten one jumps and slumps. It was checked in still pictures, shown to the owner in a still picture, and met by critics who look mostly at still pictures. In motion it had never played: the race behind the shot restarted every driver in every frame. A reviewer from another model family found it five hours later by counting updates. "My earlier reports of this acting rested on still pictures, which hid the fault."
 
