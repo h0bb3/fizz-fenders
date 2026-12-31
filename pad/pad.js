@@ -6,7 +6,7 @@ import {play, follow, volume, nextVolume} from './sound.js'
 
 const $ = id => document.getElementById(id)
 const input = neutral()
-let phase, waking = false, resultTimer
+let phase, waking = false, resultTimer, waved = false
 let send = () => {}, lock, toastTimer
 // The pad is held sideways: tilting steers, and so does the stick under one
 // thumb, while the other has Drift and Drink (grip.js, `wheelpad` below).
@@ -345,6 +345,8 @@ function startCorner(action) {
 function gauges(g) {
   follow(g)
   const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
+  // This driver has crossed the line and the race goes on for the others.
+  const done = live && !!g.done
   // Before anything below sends a frame: what this host reads decides its shape.
   if (hostAxes !== !!g.axes) {
     hostAxes = !!g.axes
@@ -374,19 +376,27 @@ function gauges(g) {
   $('title').textContent = g.driver
   $('number').setAttribute('aria-label','You are P'+g.player+' · '+g.driver)
   $('speed').hidden = !title || !g.speed
-  $('place').textContent = g.tips ? 'Tips on TV' : title ? g.readyCount+'/'+g.players+' ready' : g.place
+  // The clock that the first finisher started, for whoever still drives.
+  $('place').textContent = g.tips ? 'Tips on TV' : title ? g.readyCount+'/'+g.players+' ready' :
+    live && !done && g.left > 0 ? g.place+' · '+g.left+' s' : g.place
   $('lobby').hidden = !title
-  $('drive').hidden = !live
+  if (done !== waved) {
+    waved = done
+    // Nothing held on the way over the line is driven on behind the flag.
+    reset()
+    send()
+  }
+  $('drive').hidden = !live || done
   // The race is on again, and a phone held still in a bend says nothing new.
   if (resumed) wheelpad.resume()
   $('nav').hidden = $('menu').hidden = true
-  $('pit').hidden = title || live
+  $('pit').hidden = title || (live && !done)
   $('ready').hidden = !title
   $('ready').textContent = g.ready ? 'Ready ✓' : 'Ready'
   $('ready').setAttribute('aria-pressed',!!g.ready)
   $('start').hidden = !title || !g.leader
   $('start').disabled = g.tips || !g.canStart
-  $('rear').hidden = !live && !(finished && g.film)
+  $('rear').hidden = done || (!live && !(finished && g.film))
   $('rear').textContent = finished ? 'Finish cam' : 'Rear'
   startCorner(live && g.leader ? (g.card ? 'skip' : 'pause') : null)
   $('pause').hidden = !live || !g.leader
@@ -401,11 +411,11 @@ function gauges(g) {
     $('track').disabled = g.tips || !g.leader || g.cup
     $('mode').disabled = g.tips || !g.leader
     $('driver').disabled = $('kart').disabled = g.tips || g.ready
-  } else if (!live) {
-    $('result').textContent = finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : 'On the big screen'
-    $('goHome').hidden = $('next').hidden = !g.leader || g.phase === 'help'
-    $('waiting').hidden = g.leader || g.phase === 'help'
-    $('waiting').textContent = 'Waiting for P'+g.captain
+  } else if (!live || done) {
+    $('result').textContent = done ? 'Finished · '+g.place : finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : 'On the big screen'
+    $('goHome').hidden = $('next').hidden = done || !g.leader || g.phase === 'help'
+    $('waiting').hidden = !done && (g.leader || g.phase === 'help')
+    $('waiting').textContent = !done ? 'Waiting for P'+g.captain : g.left > 0 ? 'The others have '+g.left+' s' : 'Waiting for the others'
     $('next').textContent = finished ? g.next : 'Resume'
   } else {
     const color = Number.isInteger(g.color) ? '#'+(g.color&0xffffff).toString(16).padStart(6,'0') : ''

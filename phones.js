@@ -210,7 +210,14 @@ function publishPhones(){
    kart:vehicles[model].name,track:cup?'All '+cupIds.length:circuits[zone].name,
    mode:modes[modeId].name,cup,speed:typeof raceClass==='function'?raceClass().name:null
   })
-  if(phase==='playing'&&!chase&&!trial)race.place+=' · Lap '+p.lap+'/'+laps
+  // A seat that has crossed the line waits for the others: `done`, and no
+  // lap to count. `left` is what the finish clock (`finishTimer`) leaves
+  // the rest of the field, in whole seconds, for every phone in the race.
+  if(phase==='playing'&&!chase&&!trial){
+   if(p.finish)race.done=1
+   else race.place+=' · Lap '+p.lap+'/'+laps
+   if(finishTimer>0)race.left=Math.ceil(finishTimer)
+  }
   // The phones follow the game's look: while the big drink pictures are behind
   // their switch (`bigDrinks` in drinkart.js), `art` says that the switch is on.
   if(phase==='playing'&&typeof bigDrinks!=='undefined'&&bigDrinks)race.art=1
