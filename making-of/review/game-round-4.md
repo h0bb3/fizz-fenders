@@ -399,3 +399,86 @@ Default against `#seams=0`, same seeds, 30 solo races per cell (all five race co
 - Each fault fails its suite at the right check: no cut, coasting counted as idle, 100 m on Full Fizz, the label over the lap box, no hint refresh, "Sound failed" only for a total failure, the slider without the mouse.
 - `link/test/grip.js` passes over both transports, run one at a time (the first try, both together, hit my own 280 s limit in the second half). It covers "Finished", the clock on both phones and Pause.
 - **Not checked:** real phones (tilt was a simulated sensor), the real-time profile, frame times, and the suites this commit does not touch.
+
+---
+
+# Seventh commit: 08cc22d (clock strokes) and 397a591 (moved bubbles, tips, records) against c2872f1
+
+**Verdict:** both can stay. With no stall the twelve strokes are the same as before to the millisecond, and a 450 ms stall no longer makes a hole. N1 to N6 are closed. But two things around the clock sound different from before, which the owner should know (Q1), and the marks went too far in on seven bends: drivers who hit them yesterday now miss (Q2).
+
+## 08cc22d, the clock
+
+How: `sound.js` itself, parent and new, run in node against a simulated audio clock with the same frames, 40 starting points per case. Then once in a real page.
+
+| Case | Parent | 08cc22d |
+|---|---|---|
+| No stall: 60 fps, 30 fps, jitter, 20 to 45 ms frames, one and four seats | 3,840 strokes | same time, level, side and pitch: largest difference 0 |
+| Stall 100 ms | hole in 5 of 40 | none |
+| Stall 250 ms | 26 of 40 | none |
+| Stall 450 ms | 40 of 40, gap up to 3 beats | none |
+| Stall 600 ms | 40 of 40, up to 3 beats | none |
+| Stall 900 ms (longer than the look-ahead) | up to 4 beats | up to 3 beats, then on the beat again |
+| Stall 1,500 ms | up to 7 beats | up to 5 beats |
+
+- **Always twelve,** also after a stall longer than the look-ahead. A stroke that falls inside a stall keeps the level it was given up to 0.6 s earlier: at most 2.7 dB off when driving past the clock at 45 m/s.
+- **The beat:** all on the band's beat. New and better: when the last lap is announced the strokes stay on the old band's beat until the bar where the tune changes. The parent went over to the new tune's grid as soon as the last lap was announced.
+- **Nothing left behind:** restart, pause and garage, garage directly, course change in the same frame: no stroke starts after the frame that leaves. If that very frame is stalled, a stroke queued for the stall is heard, which cannot be avoided. Never twice.
+- **Pause** holds the rest and goes on afterwards. Tips opened from pause no longer lose the rest (the parent did).
+- **Real page:** undisturbed, 450 ms stall and 2 s hidden tab: twelve strokes, one beat apart. 1,000 ms: twelve with one gap of 2 beats. Restart and garage: nothing queued.
+
+## Findings
+
+### Q1 (for the owner's ear, not a fault): two cases do not sound as before
+- **Still Soda:** the parent went on striking through the warning, and struck unheard in the silence. Now the clock stops at the warning and gives the remaining strokes when the band is back. Example: 4 strokes, 3.1 s without, then 8.
+- **Finish:** the parent went on striking over the shot of the line. Now it stops when the last driver is home. That follows the rule in AGENTS.md (only the bell and the crowd there), but it is a change.
+
+### Q2 (minor): seven marks are now too far in for the drivers who hit them yesterday
+- **Why:** all seven come just after the road has turned the other way. The kart is still in the middle of the road at the mark (mean 1 m on the wrong side to 2.6 m inside), so it passes outside the paint. Nobody is at the rail there, so the rail rule helps no one.
+- **See it:** share of passes that hit, Full Fizz and Geyser, 18 races per course and driver:
+
+| Mark now | Good line: yesterday, now | Rail-hugger: yesterday, now | With 3.7 m inset (line, hugger) |
+|---|---|---|---|
+| Splashcap Bay 428 | 96, 68 % | 82, 25 % | 90, 76 % |
+| Splashcap Bay 487 | 69, 14 % | 99, 24 % | 36, 78 % |
+| Splashcap Bay 887 | 100, 21 % | 99, 42 % | 74, 86 % |
+| Boilworks 340 | 62, 28 % | 24, 3 % | 62, 18 % |
+| Marina 265 | 48, 0 % | 78, 1 % | 16, 18 % |
+| Marina 697 | 100, 98 % | 97, 6 % | 100, 82 % |
+| Marina 841 | 74, 7 % | 93, 48 % | 33, 69 % |
+
+- 72 to 90 passes per figure. All seven are the first mark after the road has turned the other way.
+- **They can be reached on purpose:** a driver who steers for the mark hits five of them in 90 to 100 % of passes, 428 in 69 % and Boilworks 340 in 33 % (yesterday 93 and 68 %).
+- **Suggestion:** give these seven yesterday's inset (2.5 to 3.5 m) or 3.7 m, and check the rail contact only where karts reach the rail. Moving them 12 or 22 m later did not help. The other 22 marks are fine as they are: the always-drifting driver now hits Splashcap 112 in 88 % (yesterday 36 to 38 %), which was the critic's strip.
+
+### Q3 (minor, your decision): a ghost from yesterday ran on other marks
+- **Where:** the keys are still `-seams2`. Nothing is lost, but the lap is not quite the same: the best lap of all my drivers is 0.13 to 0.37 s slower than yesterday in nine of ten course and class pairs (0.08 s faster on Boilworks, Full Fizz). A record from yesterday is therefore a little harder to beat, and its ghost cuts where there is no paint now.
+- **Suggestion:** the default was out for about a day. If Q2 is changed too, change the marks once more and then give the keys a new number, once. Otherwise leave it.
+
+## 397a591: N1 to N6
+| Point | Closed? | By doing |
+|---|---|---|
+| N1 lost records | **Yes** | "New handling, new records" under the course name in Race and Time Trial when only stock saves exist. Not in Cup, Cap Chase, with two players, on Easy Pop, or where there is no old record. Clear of the other text at five sizes. |
+| N2 run-ups | **Yes** | Marina 551 to 510 m, Twist-Off 342 to 328 m; both end before the 64 m run-up. 510 lies at the entry of the bend, but 86 to 95 % of the good drivers hit it. |
+| N3 prompt for ever | **Yes** | Gas only, two and a half laps: at most six marks (4 to 13 showings, the count includes interruptions at the same mark). |
+| N4 tips and labels | **Yes** | Bubbles come after "Shake it", "CLOSE!" is explained, and at gold RELEASE stays. During an attack at gold the bar keeps a "LONG POP" tab. "APEX!" itself is still not explained; the word comes with FIZZ or LONG POP, which is enough. |
+| N5 unknown value | **Yes** | `#seams=3` and `#seams=` give the default and its records. |
+| N6 reflections | **Yes** | Lost and restored graphics: no paint in the capture (it was there before). The paint is back on the road afterwards. |
+
+- **Placement:** all 29 marks are clear of the start, ramps with a 64 m run-up, racks, gaps, strips and numerals, and on the inside. Every mark now touches the tyres of a kart drifting along the rail, light and heavy; yesterday 7 of 29 did for the heavy kart and 2 for the light one.
+- **Tip against the game:** true. It is hidden on Easy Pop, also when opened from pause, and fits in every mode at five sizes. The tip about straights is right for the default and hidden for `#seams=1`.
+
+## The pace matrix, 60 solo races per figure
+| Driver, class | No bubbles | Yesterday | Now |
+|---|---|---|---|
+| Drifting beginner, Full Fizz: wins | 38 % | 62 % | 55 % |
+| Always drifting, Full Fizz | 18 % | 25 % | 32 % |
+| Good line, Full Fizz: time, median of largest lead | 74.0 s, 117 m | 71.4 s, 144 m | 72.0 s, 138 m |
+| Drifting beginner, Geyser | 3 % | 8 % | 5 % |
+| Tour (drifts in every bend), Geyser | 43 % | 77 % | 67 % |
+| Good line, Geyser | 63.3 s, 86 m | 61.4 s, 105 m | 62.0 s, 96 m |
+
+- A small step back towards the field, mostly because of Q2. 55 against 62 % is within chance for 60 races. The gas-only driver is last as before, Easy Pop is the same in every figure, and no CPU was timed out.
+- **Cap Chase:** 108 rounds per driver: gas-only never wins, the good line holds the cap for 18.0 s (yesterday 18.4), the beginner wins 29 % (31 %).
+
+## Tests
+`seams`, `fenders` and the `midnight` part of `sound` pass here. **Not run:** the other `sound` parts and suites (the artist's round), frame times, real devices. I listened to nothing.
