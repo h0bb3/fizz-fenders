@@ -15,11 +15,12 @@
 // A place is one part in another, for one driver in one act. Two lists come out: what stays deeper than MIN
 // (metres, default .04) for a quarter of a second without a break, and what is deeper than 10 cm for
 // a shorter time. Exits with 1 when anything at all is deeper than 10 cm.
-// DRINKS=1 gives the drivers a drink to hold, and measures all seven drinks at once as one shape.
+// DRINKS=1 puts a drink in the hand all the time, not only when the round gave one, and every drink is
+// measured as all seven at once. DRINKS=0 measures the look of #drinks=0.
 // JUMP=1 lists jerks instead. Compare them with an earlier version: every change of act has some.
 // ROOT=<folder> measures the game in another folder with this tool.
 import {spawn} from 'node:child_process'
-const {env}=process,min=+(env.MIN??(env.JUMP?.25:.04)),all=!!env.ALL,jump=!!env.JUMP,drinks=!!env.DRINKS,jobs=max(1,+(env.JOBS??1))
+const {env}=process,min=+(env.MIN??(env.JUMP?.25:.04)),all=!!env.ALL,jump=!!env.JUMP,drinks=env.DRINKS==='1',jobs=max(1,+(env.JOBS??1))
 function max(a,b){return a>b?a:b}
 const wanted=env.DRIVER?.split(',').map(Number)??[0,1,2,3,4,5]
 const probe=drivers=>`(()=>{
@@ -410,7 +411,7 @@ return JSON.stringify({done:acts.length,measured,recorded:round(recorded),took:r
 })()`
 const port=+env.PORT||8640
 const run=(drivers,n)=>new Promise((done,fail)=>{
- const e={...env,PORT:String(port+2*n),...drinks?{HASH:'#seed=5&drinks=1'}:{}};if(jobs>1)delete e.DEBUG_PORT
+ const e={...env,PORT:String(port+2*n),HASH:'#seed=5&drinks='+(env.DRINKS==='0'?0:1)};if(jobs>1)delete e.DEBUG_PORT
  const child=spawn('node',['tools/drive.mjs','Digit2:.13','Enter:.13','ArrowUp:.3','='+probe(drivers)],{env:e});let out='',err=''
  child.stdout.on('data',b=>out+=b);child.stderr.on('data',b=>err+=b)
  child.on('close',()=>{const line=out.split('\n').find(l=>l.startsWith('{"done"'));line?done(JSON.parse(line)):fail(Error('Nothing measured\n'+out.slice(-600)+err.slice(-1500)))})

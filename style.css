@@ -335,7 +335,7 @@ button#enableSound{position:fixed;z-index:91;top:1.6%;left:2%;margin:0;padding:.
 #hud.quad:not([hidden])~#enableSound{bottom:calc(2.5% + 7.1vw);font-size:min(1.4vw,2vh)}
 #over.show~#enableSound{left:auto;right:2%}
 #review:not([hidden])~#enableSound{top:12%}
-/* #drinks=1: the drink you hold as a big picture */
+/* The drink you hold as a big picture. #drinks=0 has the first pocket. */
 [data-field="pocket"].big{right:3%;top:3.2%;display:flex;flex-direction:column;align-items:center;padding:0;background:none;border:0;box-shadow:none;transform:none;font-size:1.5vw;white-space:nowrap}
 [data-field="pocket"].big img{position:static;width:12.4vw;height:auto;aspect-ratio:1;transform:none;animation:served .34s cubic-bezier(.3,1.7,.5,1)}
 [data-field="pocket"].big span{position:relative;margin-top:-.5em;padding:.3em .6em .36em;border:.14em solid var(--ink);border-radius:.4em;box-shadow:0 .14em var(--ink);transform:rotate(-2deg)}

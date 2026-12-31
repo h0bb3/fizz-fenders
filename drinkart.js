@@ -1,6 +1,6 @@
 // The seven drinks as big pictures, one object each and what it does to somebody. The same objects
-// are in the driver's hand (toon.js). #drinks=1 shows them. Without it the printed seals stay.
-const bigDrinks=launchParam('drinks')==='1'
+// are in the driver's hand (toon.js). #drinks=0 shows the printed seals and the can of pressure instead.
+const bigDrinks=launchParam('drinks')!=='0'
 // 420 units square, drawn in ink and flat paint like the drivers, with a cream edge so that it reads
 // on any ground. Nothing here may look like another game's item: no box, no question mark, no star.
 function drinkCard(id,size=320){

@@ -72,7 +72,7 @@ nice -n 19 env HZ=12 node tools/drive.mjs Tab:.1 :.1 Tab:.1 Enter:.1 ArrowUp:3 \
  'assert=tabLane(player)===tabLane({lap:1})&&tabs[0].visible&&!tabs[1].visible' ArrowUp:.55 'assert=player.tabs===1'
 # The drink in the hand. It pops up with the pocket, leaves with a throw, and nothing else throws it: not a
 # new round, not a CPU that uses another one than it held. It never turns inside out on its way.
-nice -n 19 env HZ=60 HASH='#seed=5&drinks=1' node tools/drive.mjs size=1440x900 Digit4:.13 Enter:.13 ArrowUp:3.3 \
+nice -n 19 env HZ=60 node tools/drive.mjs size=1440x900 Digit4:.13 Enter:.13 ArrowUp:3.3 \
  '=const holds=p=>p.kart.pilot.toon.holds,still=()=>{for(const p of cars){p.item=0;p.x=p.vx=0;p.safe=10;p.s=200-p.i*24}return true
  },turned=p=>p.kart.pilot.toon.uniforms.bones.value[28].determinant()<0;botReady=Infinity;still();player.item=6;true' ArrowUp:.3 \
  'assert=holds(player)===6&&$("pocket").className==="big"&&!holds(cars[1])' '=reset();true' :.017 \
@@ -99,3 +99,6 @@ nice -n 19 env HZ=60 HASH='#seed=5&drinks=1' node tools/drive.mjs size=1440x900 
  '=sweep(26,5)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
  '=sweep(26,8)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
  'assert=shown>2&&!hidden'
+# The first look, printed seals and no drink in the hand, is one switch away.
+nice -n 19 env HZ=24 HASH='#seed=5&drinks=0' node tools/drive.mjs Enter:.13 ArrowUp:3.3 '=botReady=Infinity;player.item=6;true' ArrowUp:.3 \
+ 'assert=!bigDrinks&&!player.kart.pilot.toon.holds&&$("pocket").className==="drink6"'

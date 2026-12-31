@@ -9,7 +9,7 @@
 //   (progress of a spin, 0 = none), air 0..1, under 0..1, back bool, bump 0..1}
 // Drinks (all optional): {hiccups bool, hic 0..1 (one jolt, 0 = between two), yank 0..1 (dragged
 //   backwards), rope -1|0|1 (which hand holds on to somebody else), still bool (stopped in time), gloat 0..1,
-//   drink 0..7 (the one in the hand, an index of items. Only with #drinks=1), used 0..7 (the one that was just used)}
+//   drink 0..7 (the one in the hand, an index of items. Not with #drinks=0), used 0..7 (the one that was just used)}
 // {alarm 1..0 (how long until a drink aimed at him lands), alarmSide -1|1 (1 = the thrower is to the left)}
 // At the finish line: {reach true, cheer true with mode 'win', beaten seconds since with mode 'lose' after .36, lineSide -1|1 (1 = the winner is to the left)}
 // In the garage: {greet seconds since this driver was picked}. Each has a greeting of 1.7 s.
@@ -884,7 +884,7 @@ function make(index) {
           fingers = wave.lerp(d > 0 ? V(-1, .15, 0) : V(-.9, .5, .4), b); if (d > 0 && b > .8) flat = trunk
         }
       }
-      // With #drinks=1 the hand holds the drink and nothing else. Without one, the arm of a drift is thrown out for balance.
+      // The hand holds the drink and nothing else. Without one, the arm of a drift is thrown out for balance.
       if (cupped) {
         const k = thrown ? 1 - thrown / .26 : 0, up = g.gloat * .30 * abs(sin(t * 12)) + g.air * .38 + g.hit * .3 + .035 * sin(t * 5.2) * (1 - g.speed * .4)
         if (g.hit < .3 && g.yank < .8 && g.still < .4 || thrown) free.set(d * ((twins ? 1.70 : id === 'bram' ? 1.60 : 1.46) + .06 * g.speed * sin(t * 2.6)), (twins ? 1.30 : 1.40) + .14 * g.drift + up, .06)

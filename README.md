@@ -61,6 +61,8 @@ Keep the code private. The website pairs phones via Cloudflare and [Kart Link](l
 
 ## Seven drinks
 
+Every driver holds their drink in one hand, so you can see what the others have in store for you.
+
 The gold tab switches sides each lap. Drink racks alternate between two menus. Each time a menu returns, the cans shift one lane to the left, wrapping around to the right. The back of the pack gets stronger attacks and the leader gets more defence. In Cap Chase the targeting favours the carrier. When **Block + Boost** appears, use your drink for a short boost and 1.45 seconds of protection or wait for a target.
 
 | Drink | What to do |
