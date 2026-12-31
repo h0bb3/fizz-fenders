@@ -72,7 +72,8 @@ drive Digit4:.2 "$ready" "$meter" KeyB:.15 KeyN:.15 KeyH:.15 \
  '=for(let i=0;i<4;i++)cue("tell",cars[i],1);1' "$(is '[0,1,2,3].every(i=>h("tell1-"+i+":"+i)>=1)')" "$levels" \
  '=cars[2].s=diveIn-10;1' ArrowUp+KeyW+KeyI+Numpad8:.8 "$(is 'c.seat[2].water.frequency.value<4000&&c.seat[0].water.frequency.value>9000&&c.wash.frequency.value>5000&&c.wash.frequency.value<12000')" \
  '=for(let i=0;i<4;i++)for(const n of ["pop","hit"])cue(n,cars[i],n==="hit"?1:2);1' ArrowUp+KeyW+KeyI+Numpad8:2 "$levels" 'assert=peak>.05&&peak<1' \
- '=(()=>{const t=performance.now();for(let i=0;i<2000;i++)soundFrame(.016,musicState());return "sound costs "+((performance.now()-t)/2000).toFixed(3)+" ms a frame with four seats"})()'
+ '=(()=>{const t=performance.now();for(let i=0;i<2000;i++)soundFrame(.016,musicState());return "sound costs "+((performance.now()-t)/2000).toFixed(3)+" ms a frame with four seats"})()' \
+ "$(is 'c.seat.every(s=>Object.keys(s.loop).length===4)')" Escape:.1 KeyQ:.2 Digit1:.2 Enter:.1 ArrowUp:3 "$(is 'seats===1&&c.seat.map(s=>Object.keys(s.loop).length).join()==="4,0,0,0"&&c.seat[0].loop.engine.g.gain.value>.05')"
 }
 modes() {
 # The title card plays the gramophone, the time trial keeps it, Cap Chase speeds up for its last ten seconds.
@@ -80,7 +81,25 @@ REEL=1 drive KeyV:.2 "$ready" Enter:.1 :1.9 "$(is 'reel.act==="card"&&c.tune==="
 drive KeyT:.2 "$ready" Enter:.1 ArrowUp:3 "$(is 'trial&&c.tune==="rag"')" Escape:.1 KeyQ:.2 KeyG:.2 Enter:.1 ArrowUp:3 "$(is 'chase&&c.tune==="race"')" \
  '=takeCap(player);1' "$(is 'h("cap:0")===1')" '=lock=0;cars[1].v=30;takeCap(cars[1]);1' "$(is 'h("caplost:0")===1')" '=time=chaseLength-9.9;1' ArrowUp:2.6 "$(is 'c.tune==="last"')"
 }
+turns() {
+# The band turns to the last lap on a bar. Until then the old tune is heard, in its own key. A restart
+# before that bar silences both, and nothing plays into the next countdown.
+ear='=(()=>{const c=soundFrame.check(),m=c.ctx.createAnalyser();m.fftSize=2048;c.still.connect(m);window.music=()=>{const x=new Float32Array(2048);m.getFloatTimeDomainData(x);return Math.max(...x.map(Math.abs))};return 1})()'
+drive KeyV:.2 "$ready" "$ear" Enter:.1 ArrowUp:2.15 "$(is 'c.tune==="race"')" \
+ '=(async()=>{player.s=lengthM-3;for(let i=0;i<150&&soundFrame.check().tune!=="last";i++)await new Promise(r=>setTimeout(r,5));const c=soundFrame.check();window.early=[c.started-c.ctx.currentTime>.4,soundFrame.raised(),music()>.01];return early.join()+", bar in "+(c.started-c.ctx.currentTime).toFixed(2)})()' 'assert=early.join()==="true,false,true"' \
+ KeyR:.05 :.95 '=(async()=>{let top=0;for(let i=0;i<20;i++){top=Math.max(top,music());await new Promise(r=>setTimeout(r,25))}window.rest=top;return "music in the next countdown "+top.toFixed(4)})()' 'assert=countdown>0&&rest<.002' \
+ ArrowUp:2 "$(is 'c.tune==="race"&&!soundFrame.raised()')" '=player.s=lengthM-8;1' ArrowUp:2.8 "$(is 'c.tune==="last"&&soundFrame.raised()')"
+# A pause in the middle of a Still Soda's warning holds the record at the speed it had.
+drive KeyV:.2 "$ready" Enter:.1 ArrowUp:2.6 \
+ '=reset();countdown=0;time=10;botReady=Infinity;for(const p of cars){p.s=55+p.i*15;p.v=40;p.x=p.i?6:0;p.safe=p.i>1?99:0}player.safe=0;cars[1].s=player.s-15;cars[1].item=6;fire(cars[1]);!!player.threat' \
+ ArrowUp:.4 "$(is 'c.freeze==="slowing"&&c.rate<.95')" Escape:.05 :.15 '=window.was=soundFrame.check().rate' :1.6 "$(is 'state==="paused"&&Math.abs(c.rate-was)<.001&&was>.4&&was<.95&&!c.seat[0].warning')" \
+ Escape:.05 "$(is '!!c.seat[0].warning&&h("warn6:0")===2')" '=(async()=>{const seen=[];for(let i=0;i<12&&soundFrame.check().freeze!=="silent";i++){seen.push(soundFrame.check().rate);await new Promise(r=>setTimeout(r,25))}window.seen=seen;return "held at "+was.toFixed(3)+", then "+seen.map(x=>x.toFixed(2)).join(" ")})()' \
+ 'assert=seen.length>4&&seen.every((x,i)=>x<=was+.001&&(!i||x<=seen[i-1]+.001))&&seen.at(-1)<was' ArrowUp:2.6 "$(is '!c.freeze&&c.rate===1&&h("slowing")===1')"
+}
 fallback() {
+# One file gone must not take the others with it: Ogg missing brings the MP3, both missing only that sound.
+drive '=window.net=fetch;window.fetch=(u,...a)=>net(/tick.ogg|(go|lap)[.]/.test(u)?"sound/none":u,...a);1' KeyV:.2 '=(async()=>{for(let i=0;i<80&&Object.keys(soundFrame.check().buffers).length<soundFrame.check().names.length-2;i++)await new Promise(r=>setTimeout(r,100));return 1})()' \
+ "$(is 'c.names.filter(n=>!c.buffers[n]).sort().join()==="go,lap"&&!!c.failed&&c.format==="ogg"')"
 # A tab nobody sees is silent and goes on when it shows again, with the band and with the old oscillators.
 rest='=(async()=>{const see=async h=>{Object.defineProperty(document,"hidden",{value:h,configurable:true});document.dispatchEvent(new Event("visibilitychange"));await new Promise(r=>setTimeout(r,100));return _audio.state};window.rested=[await see(true),(_unlockSound(),await see(true)),await see(false)].join();dispatchEvent(new Event("pagehide"));await new Promise(r=>setTimeout(r,100));rested+=","+_audio.state;dispatchEvent(new Event("pageshow"));await new Promise(r=>setTimeout(r,100));return rested+=","+_audio.state})()'
 # MP3 stands in where a browser cannot read Ogg Opus. Without any files the race is whole and silent.
@@ -90,4 +109,4 @@ drive '=window.net=fetch;window.fetch=()=>Promise.reject(Error("offline"));1' Ke
  '=fetch=net;dispatchEvent(new Event("online"));1' ArrowUp:2.5 "$ready" "$whole" ArrowUp:.3 "$(is 'c.tune==="race"')"
 HASH='#seed=5&sound=synth' drive KeyV:.2 Enter:.1 ArrowUp:3 'assert=synth&&onCue===null&&typeof soundFrame==="undefined"&&!!motor' "$rest" 'assert=rested==="suspended,suspended,running,suspended,running"'
 }
-if [ $# = 0 ]; then race; drinks; shutter; midnight; four; modes; fallback; else "$1"; fi
+if [ $# = 0 ]; then race; drinks; shutter; midnight; four; modes; turns; fallback; else "$1"; fi

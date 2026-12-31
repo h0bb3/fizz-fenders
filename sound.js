@@ -38,13 +38,15 @@ const buffers={},last={},worn={},heard={},voices=new Map()
 
 const decode=bytes=>new Promise((yes,no)=>ctx.decodeAudioData(bytes,yes,no)?.catch(no))
 async function fetchSound(name){
+ let error,unread=false
  for(const type of format==='ogg'?['ogg','mp3']:['mp3']){
   const r=await fetch('sound/'+name+'.'+type)
-  if(!r.ok)throw Error(name+' '+r.status)
+  if(!r.ok){error=Error(name+' '+r.status);continue}
   const bytes=await r.arrayBuffer()
-  try{buffers[name]=await decode(bytes);format=type;return}
-  catch(e){if(type==='mp3')throw e}                  // no Ogg Opus here: older Safari
+  try{buffers[name]=await decode(bytes);if(unread)format=type;return}
+  catch(e){error=e;unread=true}                      // no Ogg Opus here: older Safari
  }
+ throw error
 }
 // Asks for what is still missing. When the network was away it asks again, ever more seldom.
 const asked=new Set(all)
@@ -59,7 +61,8 @@ function load(names=[]){
 async function fetchAll(queue){
  if(!queue.length)return
  let error
- await fetchSound(queue.shift())                     // settles the format before the rest is asked for
+ // The first one settles the format for the rest. Should it be missing, the others still come.
+ try{await fetchSound(queue.shift())}catch(e){error=e}
  await Promise.all(Array.from({length:6},async()=>{
   while(queue.length){const name=queue.shift();try{await fetchSound(name)}catch(e){error=e}}
  }))
@@ -101,7 +104,7 @@ function shot(name,p,{db=0,at=0,rate=1,side=null}={}){
   db-=min(7,2*(worn[key]-1));rate*=.92+.16*Math.random()
  }
  last[key]=now;count(key)
- if(spec.tuned&&tune?.name==='last')rate*=2**(2/12)  // the band plays the last lap a tone up
+ if(spec.tuned&&inLast(at))rate*=2**(2/12)  // the band plays the last lap a tone up
  if(name==='shutter')seat[i].shutter.pan.value=places[seats-1][i]
  let place=null
  if(side!==null){place=ctx.createStereoPanner();place.pan.value=side;place.connect(room)}
@@ -118,12 +121,16 @@ function barAfter(t){
  const [length,bars]=loops[tune.name],bar=length/bars
  return tune.started+Math.ceil((t-tune.started)/bar)*bar
 }
+// Until that bar the tune before it is still heard, and still in its own key.
+let leaving=null
+const inLast=(at=0)=>tune?.name==='last'&&max(at,ctx.currentTime)>=tune.started-.01
 function play(name){
  const now=ctx.currentTime;let at=now+.02,out=.35
  if(tune){
   // The band turns the page on a bar line. A snare roll of .55 s leads into it.
   if(name==='last'&&tune.name==='race'&&!freeze){at=barAfter(now+.6);out=.06;shot('lap',null,{at:at-.55})}
-  fade(tune,at,out)
+  if(leaving?.until>now)fade(leaving,now+.02,.06)
+  fade(tune,at,out);leaving=tune;leaving.until=at+out*2
  }
  tune=null;freeze='';glide(still.gain,1,.02)
  if(!name)return
@@ -168,6 +175,10 @@ function direct(){
 }
 // Still Soda. The record slows while the warning runs, then the whole room is silent for as long as
 // somebody at the screen is stuck. The band comes back in on a bar line.
+// A pause holds the record at the speed it had, and it slows on from there.
+let slow=null
+const slowed=now=>slow?slow.from+(.3-slow.from)*clamp((now-slow.at)/slow.length):1
+const turning=now=>leaving?.until>now?[tune,leaving]:[tune]
 function holdStill(hush){
  const banded=tune&&loops[tune.name]&&state==='playing'&&!countdown
  const threat=cars.find(p=>p.human&&p.threat?.id===6)?.threat
@@ -175,16 +186,23 @@ function holdStill(hush){
  if(hush){
   if(freeze!=='silent'){freeze='silent';glide(still.gain,0,.008);glide(effects.gain,0,.008);count('silence')}
  }else if(threat&&banded){
-  if(!freeze){
-   const rate=tune.s.playbackRate;freeze='slowing';count('slowing')
-   rate.setValueAtTime(1,now);rate.linearRampToValueAtTime(.3,now+threat.left)
+  if(freeze!=='slowing'){
+   if(!freeze){slow=null;count('slowing')}
+   slow={from:freeze==='held'?slow.from:1,at:now,length:max(.02,threat.left)};freeze='slowing'
+   for(const {s} of turning(now)){s.playbackRate.setValueAtTime(slow.from,now);s.playbackRate.linearRampToValueAtTime(.3,now+slow.length)}
+  }
+ }else if(threat&&tune&&state==='paused'&&(freeze==='slowing'||freeze==='held')){
+  if(freeze==='slowing'){
+   slow.from=slowed(now);freeze='held'
+   for(const {s} of turning(now)){s.playbackRate.cancelScheduledValues(now);s.playbackRate.setValueAtTime(slow.from,now)}
   }
  }else if(freeze){
   freeze='';glide(still.gain,1,.01)
   if(banded){
    const [length,bars]=loops[tune.name],bar=bars?length/bars:0,name=tune.name
    const offset=bar?mod(Math.round((now-tune.started)/bar)*bar,length):mod(now-tune.started,length)
-   fade(tune,now,.03);tune=source(name,still,tunes[name],{offset});tune.started=now-offset;count('back in')
+   for(const v of turning(now))fade(v,now,.03)
+   leaving=null;tune=source(name,still,tunes[name],{offset});tune.started=now-offset;count('back in')
   }
  }
  glide(effects.gain,hush?0:state==='paused'?0:1,hush?.008:.04)
@@ -193,6 +211,8 @@ function holdStill(hush){
 // ---- what every seat hears of its own kart
 function mixSeat(p,active){
  const me=seat[p.i],here=active&&p.i<seats&&!p.finish
+ // Somebody who left takes their motor along.
+ if(p.i>=seats)for(const name in me.loop){fade(me.loop[name]);delete me.loop[name]}
  for(const name of beds)if(here&&!me.loop[name]&&buffers[name])me.loop[name]=source(name,me.bus,-90)
  const set=(name,db,rate)=>{
   const v=me.loop[name];if(!v)return
@@ -210,6 +230,7 @@ function mixSeat(p,active){
  glide(me.water.frequency,under?900:20000,.05)
  // The warning ends on the strike, with its last call .4 s before. Less time means a later entry.
  const threat=here&&!p.autopilot&&p.threat
+ // A pause ends it as well, and afterwards it enters again where the threat has got to.
  if(me.warning&&(!threat||me.warning.threat!==threat)){fade(me.warning);me.warning=null}
  if(threat&&!me.warning&&threat.id<7&&buffers['warn'+threat.id]&&threat.left>.05){
   me.warning=source('warn'+threat.id,me.bus,warningLevel-less*.4,{offset:max(0,warningTime-threat.left)})
@@ -341,7 +362,7 @@ addEventListener('keydown',event=>{
  if(step&&!event.ctrlKey&&!event.metaKey)setVolume(volume+step)
 })
 // The band plays the last lap a tone up. The phones follow the key.
-soundFrame.raised=()=>tune?.name==='last'
+soundFrame.raised=()=>!!tune&&inLast()
 addEventListener('online',()=>{if(again)again=1})
 // For the checks: what is playing and how often each sound was heard, by name and seat (-1 is the room).
 soundFrame.check=()=>({format,volume,failed,names:[...new Set(all)],newYear,buffers,loading,tune:tune?.name||'',started:tune?.started,freeze,heard,seat,ctx,out,trim,wash,duck,still,effects,rate:tune?.s.playbackRate.value})
