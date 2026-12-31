@@ -306,9 +306,10 @@ function cpu(p,t,dt){
  // The long race has a faster second gear when running well behind.
  const race=!chase&&!trial
  const catchUp=race?clamp((gap-32)*.13,0,3.8):0
- // Beyond 100 m a long breakaway could leave the whole field timed out.
- // Recover on throttle and during pops, easing out before the duel.
- const recoverSpeed=race?clamp((gap-100)*.08,0,12):0
+ // Close long breakaways on throttle and pops. On Easy Pop leave
+ // beginners extra room to pull away before the faster recovery starts.
+ const recoveryGap=skill<0?100:55
+ const recoverSpeed=race?clamp((gap-recoveryGap)*.08,0,12):0
  const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp+recoverSpeed-abs(t.k)*(75-16*skill)+skill*3.6
  // Better drivers stay on the throttle through the end of a pop.
  // A pack of six can surf each other almost continuously. Scale how
@@ -456,13 +457,16 @@ function parkFinisher(p){
  p.threat=p.straw=p.aim=null
  for(const key of ['v','vx','turn','drift','slide','pressure','boost','surf','jet','air','land','hop','kick','spin','guard','reflect','deflect','pulse','bubble','strawSide','strawTime','strawPop','drag','thaw','flipTime','hic','hicJolt','rewind','stuck','scrape','wall','bump','braking','flinch','sip','laugh','tethered','yanked','shot','item','developUntil'])p[key]=0
 }
+// Solo only needs to settle the CPUs. A split field gets time for the
+// slower seats to drive home, with more room at lower class speeds.
+function finishAllowance(){return seats===1?10:raceClass().finishSeconds}
 function driveField(dt){
  for(let p of cars)if(!p.finish){
   const from=p.s
   tickCar(p,dt)
   if(!chase&&p.s>=finishLine){
    p.finish=crossedAt(from,p.s,finishLine,dt)
-   if(p.human&&!finishTimer){hero=p.i;finishTimer=10}
+   if(p.human&&!finishTimer){hero=p.i;finishTimer=finishAllowance()}
   }
  }
  for(let a of cars)for(let b of cars){
@@ -479,7 +483,7 @@ function driveField(dt){
 }
 // Complete the CPU sprint under the same rules as the visible race.
 // No estimated times, extra player inputs, effects or ticks of replay.
-// The first local finish starts the existing ten-second cutoff.
+// Use only the time left on the first local finisher’s clock.
 let settlingGrid=false
 function finishField(dt){
  if(cars.some(p=>p.human&&!p.finish)||cars.every(p=>p.finish))return

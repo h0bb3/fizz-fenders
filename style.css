@@ -344,3 +344,10 @@ button#enableSound{position:fixed;z-index:91;top:1.6%;left:2%;margin:0;padding:.
 [data-field="pocket"].big+[data-field="range"]{top:calc(3.2% + 15.6vw)}
 .split [data-field="pocket"].big+[data-field="range"]{top:calc(3.2% + 10.4vw)}
 @keyframes served{from{transform:scale(.15) rotate(-40deg)}}
+/* The finish clock stays visible through pickups, warnings and lap calls. */
+[data-field="cutoff"]:not([hidden]),.watching [data-field="liveSeat"]{display:block;width:max-content;background:var(--ink);color:var(--sun);border-radius:.46em;padding:.28em .62em .35em;font:1.55vw/1.1 Lilita;box-shadow:0 .16em var(--pink);white-space:nowrap}
+[data-field="cutoff"]{margin-top:.45em}
+[data-field="liveSeat"],.watching [data-field="speed"],.watching [data-field="rivals"],.watching [data-field="mirror"],.watching [data-field="locks"]{display:none}
+.watching [data-field="pop"]{top:5%;font-size:min(2.7vw,5vh)}
+.watching [data-field="liveSeat"]{position:absolute;bottom:5%;left:50%;transform:translateX(-50%) skew(-6deg);color:var(--lime);font-size:1.28vw;text-transform:uppercase}
+.quad [data-field="cutoff"]:not([hidden]),.quad.watching [data-field="liveSeat"]{font-size:min(1.24vw,2.25vh)}

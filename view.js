@@ -529,6 +529,26 @@ function driftGauge(p,el,cue,apex){
  bar.style.backgroundColor=p.pressure===1?'#ffcd21':p.pressure>=.38?'#ff3460':'#ffb4a1'
  bar.style.backgroundPositionY=(clock%1*2).toFixed(2)+'em'
 }
+// A finished seat follows the next local player in seat order. Passing a
+// rival never changes the shot. Each lens moves independently of the driver.
+const watching=[]
+function nextRacer(p){
+ if(p.finish&&finishTimer>0)for(let j=1;j<seats;j++){
+  const other=cars[(p.i+j)%seats]
+  if(!other.finish)return other
+ }
+ return null
+}
+function followRacer(cam,p,i){
+ if(cam.view?.enabled)cam.clearViewOffset()
+ const a=track(p.s,p.x),lift=glideLift(p.air)*4.65
+ const side=clamp(-p.x*.6+2.6*sin(clock*.64+i*2),-5,5)
+ cam.position.copy(a.p).addScaledVector(a.f,8.6).addScaledVector(a.r,side).addScaledVector(a.u,3.8+lift*.5)
+ cam.up.copy(a.u).lerp(Y,.35)
+ cam.lookAt(a.p.addScaledVector(a.u,1.65+lift))
+ cam.near=3.25;cam.fov=views===2?60:50
+ cam.updateProjectionMatrix()
+}
 function hud(p,$){
  const playing=state==='playing'&&p.i<views
  $('hud').hidden=!playing
@@ -536,7 +556,12 @@ function hud(p,$){
  const rank=rankOf(p)
  const cue=drinkHUD(p,$)
  $('mirror').hidden=!lookingBack(p)
- if(!chase)setText($('score'),views>1?'P'+(p.i+1)+' · '+roster[p.id].name:formatScore(time))
+ const watch=watching[p.i]
+ $('hud').classList.toggle('watching',!!watch)
+ $('cutoff').hidden=finishTimer<=0
+ if(finishTimer>0)setText($('cutoff'),Math.ceil(finishTimer)+' s LEFT')
+ if(watch)setText($('liveSeat'),'LIVE · P'+(watch.i+1)+' '+roster[watch.id].name+' · '+Math.ceil(finishLine-watch.s)+' m left')
+ if(!chase)setText($('score'),watch?'P'+(p.i+1)+' · '+formatScore(p.finish):views>1?'P'+(p.i+1)+' · '+roster[p.id].name:formatScore(time))
  if(!trial)markup($('place'),rank+'<small>'+ordinal(rank).slice(1)+'</small>')
  $('heatName').hidden=!cup||time>1.3
  if(!$('heatName').hidden)setText($('heatName'),circuits[zone].name.toUpperCase())
@@ -550,7 +575,7 @@ function hud(p,$){
  markup($('speed'),Math.round((p.stuck?0:p.v)*3.6)+' <small>KM/H</small>')
  const tally=p.developUntil>time&&p.developUntil-time<=1.55
  $('pop').classList.toggle('tally',tally)
- setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):tally?(p.frozenCount?'FROZE ×'+p.frozenCount:'ALL ESCAPED!'):p.noticeTime>0?p.notice:!p.v&&time>1?(phones[p.i]?'TAP GAS':gamepads[p.i]?'A GAS':['↑ GAS','W GAS','I GAS','8 GAS'][p.i]):finishTimer>0?Math.ceil(finishTimer)+' s':'')
+ setText($('pop'),countdown>0?Math.ceil(countdown/.62):p.finish?'FINISHED!':chase&&time>42?Math.ceil(chaseLength-time):tally?(p.frozenCount?'FROZE ×'+p.frozenCount:'ALL ESCAPED!'):p.noticeTime>0?p.notice:!p.v&&time>1?(phones[p.i]?'TAP GAS':gamepads[p.i]?'A GAS':['↑ GAS','W GAS','I GAS','8 GAS'][p.i]):'')
  const apex=handling?seamHint(p,$):''
  if(handling)setText($('seamHint'),p.drift?'':apex)
  driftGauge(p,$('charge'),cue,apex)
@@ -579,8 +604,8 @@ function renderRace(){
  const racing=state==='playing'||state==='paused'||state==='help'&&_helpFrom==='paused'
  if(views>1)renderer.setScissorTest(true)
  for(let i=0;i<views;i++){
-  const cam=cams[i],p=cars[i],x=i%2*w,y=innerHeight-h*(1+Math.floor(i/2))
-  const viewDir=lookingBack(p)?-1:1
+  const cam=cams[i],p=watching[i]||cars[i],x=i%2*w,y=innerHeight-h*(1+Math.floor(i/2))
+  const viewDir=watching[i]||lookingBack(p)?-1:1
   cam.updateMatrixWorld()
   lensPoint(eyeSelf,p,cam)
   for(let o of cars){
@@ -598,9 +623,9 @@ function renderRace(){
      opponent&&(views>=3||distance>(views===2?11:24)))
    }
   }
-  seeThrough(p,racing,viewDir>0)
+  seeThrough(cars[i],racing,viewDir>0)
   if(trial&&ghost&&racing)ghost.visible=ghost.visible&&ghostS>p.s-1.6&&viewDir>0
-  if(racing){seatMarkers(p,cam,racing);markTargets(p,cam)}
+  if(racing&&!watching[i]){seatMarkers(p,cam,racing);markTargets(p,cam)}
   showDrinks(p,racing,viewDir,cam)
   const ahead=tabS-mod(p.s,lengthM)
   for(const [j,g] of tabs.entries()){
@@ -659,9 +684,15 @@ function draw(dt){
  particles(dt);drawRibbons()
  const n=title?1:seats
  if(views!==n){views=n;layout()}
- for(let i=0;i<huds.length;i++)hud(cars[i],huds[i])
+ for(let i=0;i<huds.length;i++){
+  watching[i]=title?null:nextRacer(cars[i])
+  hud(cars[i],huds[i])
+ }
  liveBoard()
- for(let i=0;i<views;i++)moveCamera(cams[i],title?cars[hero]:cars[i],dt,title)
+ for(let i=0;i<views;i++){
+  if(watching[i])followRacer(cams[i],watching[i],i)
+  else moveCamera(cams[i],title?cars[hero]:cars[i],dt,title)
+ }
  mixSound(player)
  hushFountain(state==='playing'&&cars.some(p=>p.human&&p.stuck))
 }

@@ -134,7 +134,17 @@ const strategies={
 }
 function clampLane(x){return Math.max(-4.2,Math.min(4.2,x))}
 runInThisContext(source('vehicles.js'))
-if(process.env.TRIAL_LIFT){
+if(process.env.CHECK_RECOVERY){
+ // A solo breakaway gets no extra time from the multiplayer allowance.
+ // Even the slowest field must still reach the line on its own wheels.
+ const courses=runInThisContext(source('tracks.js')+'\ncircuits.map(c=>!c.arena)')
+ for(const [zone,race] of courses.entries())if(race){
+  Object.assign(process.env,{ZONE:zone,CLASS:0})
+  const r=run(strategies.line,34,0,false)
+  if(!r.finished||r.rank!==1||r.dnf)throw Error('Easy Pop course '+zone+' · rank '+r.rank+' · DNFs '+r.dnf)
+  console.log('Easy Pop course',zone,'· ideal line won, all CPUs finished')
+ }
+}else if(process.env.TRIAL_LIFT){
  // Same solo time trial twice. Lift only above cruise speed after a boost.
  const courses=runInThisContext(source('tracks.js')+'\ncircuits.map(c=>!c.arena)')
  const classes=runInThisContext(source('classes.js')+'\nfizzClasses.length')

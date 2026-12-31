@@ -26,6 +26,8 @@ Pick Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo with **← →**. 
 | Cap Chase | G | Hold the cap longest in 45 seconds. |
 | Time Trial | T | Beat the course target, then your ghost. One solo lap without drinks. |
 
+In multiplayer Race and Fizz Cup, the first local finish starts a countdown. You have **45 seconds in Easy Pop, 35 in Full Fizz and 30 in Geyser** to cross the line. Finished players watch a live shot of a friend still racing. Once everyone is home, the results appear immediately.
+
 The cup runs **Splashcap Bay (4 laps) → Boilworks (4) → Moonjuice Marina (5) → Highpour Falls (3) → Midnight Pop (5)**. The sixth course, **Twist-Off**, is the figure-eight ring for Cap Chase. Start there or cycle through all six.
 
 **Steal the cap** with a bump, 0.21 s surfing gold fizz or a Cap Quake hit. In first? Pull 50 m ahead of the carrier. After a grab, Quake unlocks at 0.85 s and other steals at 1.95 s. Keep moving to score. Far behind? Hold gas for a Fizz Tow back to the pack.

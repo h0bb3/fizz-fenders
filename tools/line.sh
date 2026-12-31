@@ -36,7 +36,7 @@ browser Digit2:.13 Enter:.13 ArrowUp+KeyW:4 \
  '=function splitFinish(early,late){
    time=late;player.finish=early;cars[1].finish=late
    for(const p of cars){p.s=finishLine-(p.i<2?0:3*p.i);p.v=43;p.x=-6+2.4*p.i;p.vx=0}
-   finishTimer=10;recordRunIn()
+   finishTimer=finishAllowance();recordRunIn()
    collectLine();true
   }splitFinish(41.52449,41.54551);true' :.16 \
  'assert=state==="won"&&cars.every(p=>p.finish)&&$("finishCall").innerText.includes("22 ms")' \
@@ -53,9 +53,26 @@ run='=for(const p of cars){p.s=finishLine-53-p.i*3.7;p.next=99;p.boost=p.surf=0;
 browser Digit2:.13 Enter:.15 ArrowUp:3.6 "$run" ArrowUp+KeyW:2.4 \
  'assert=lineFilm.close&&!player.x&&(()=>{lineFilm.elapsed=1.35;const cue=lineCue(cars[1]);return cue.beaten>0&&cue.lineSide===-1})()'
 # One player is still on lap one when the other enters the last lap.
-# No film or cutoff until the actual finish. A late seat gets ten seconds.
+# No film or cutoff until the actual finish. Even a stationary player sees the full countdown.
 browser KeyP:.1 Digit2:.1 Enter:.1 ArrowUp+KeyW:3 \
  '=botReady=Infinity;Object.assign(player,{lap:laps-1,s:finishLine-lengthM-2,v:45});true' ArrowUp:.2 \
  'assert=player.lap===laps&&$("lap").innerText==="HEAT 1/"+cupIds.length+" · LAP 4 / 4"&&huds[1]("lap").innerText.endsWith("LAP 1 / 4")&&!finishTimer&&!lineFilm.end&&!tape.frames.length' \
- '=player.s=finishLine-2;true' ArrowUp:.2 'assert=player.finish&&finishTimer>9.7&&lineFilm.end&&tape.stamp' \
- :9.5 'assert=state==="playing"&&finishTimer>0' :.5 'assert=state!=="playing"&&!cars[1].finish&&lineFilm.duration&&totals.reduce((a,b)=>a+b)===28'
+ '=player.s=finishLine-2;true' ArrowUp:.2 'assert=player.finish&&finishTimer>34.7&&finishTimer<=35&&lineFilm.end&&tape.stamp&&watching[0]===cars[1]&&!watching[1]' \
+ 'assert=huds[1]("cutoff").innerText==="35 s LEFT"&&$("liveSeat").innerText.includes("LIVE · P2")' \
+ '=window.firstStamp=lineFilm.end;window.spectator=cams[0].position.clone();true' :9.5 \
+ 'assert=state==="playing"&&finishTimer>25&&cams[0].position.distanceTo(spectator)>.1' \
+ Escape:.1 '=window.heldTime=finishTimer;true' :1 'assert=state==="paused"&&finishTimer===heldTime' Escape:.1 \
+ :24.9 'assert=state==="playing"&&finishTimer>0&&huds[1]("cutoff").innerText==="1 s LEFT"&&lineFilm.end===firstStamp' :.6 'assert=state!=="playing"&&!cars[1].finish&&lineFilm.duration&&totals.reduce((a,b)=>a+b)===28'
+
+# A late driver can finish beyond ten seconds. Follow the next unfinished
+# seat without moving the finish clock or waiting after the last crossing.
+browser KeyZ:.1 Digit4:.1 Enter:.1 ArrowUp+KeyW+KeyI+Numpad8:4 \
+ '=for(const p of cars){p.s=finishLine-(p.i===0?2:p.i===1?150:800);p.lap=laps;p.v=48};botReady=Infinity;true' \
+ ArrowUp+KeyW+KeyI+Numpad8:.2 'assert=finishTimer>29.7&&finishTimer<=30&&watching[0]===cars[1]' \
+ KeyW+KeyI+Numpad8:5 'assert=cars[1].finish&&watching[0]===cars[2]&&watching[1]===cars[2]&&finishTimer<25' \
+ KeyI+Numpad8:6 'assert=state==="playing"&&!cars[2].finish&&finishTimer<19' \
+ KeyI+Numpad8:12 'assert=state!=="playing"&&cars.slice(0,4).every(p=>p.finish)&&cars[3].finish-player.finish>10&&finishTimer>0' \
+ Enter:.1 'assert=!finishTimer&&!watching.some(Boolean)&&huds.every(h=>h("cutoff").hidden)'
+browser KeyZ:.1 :.1 KeyZ:.1 'assert=finishAllowance()===10' Digit2:.1 Enter:.1 ArrowUp+KeyW:4 \
+ '=player.s=finishLine-2;player.lap=laps;true' ArrowUp+KeyW:.2 'assert=finishTimer>44.7&&finishTimer<=45'
+nice -n 19 env CHECK_RECOVERY=1 node tools/pace.mjs
