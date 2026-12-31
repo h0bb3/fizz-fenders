@@ -168,6 +168,8 @@ function sheet(open) {
   const buttons = $('sheet').querySelectorAll('button')
   for (const button of buttons) button.inert = open
   if (open) setTimeout(() => { for (const button of buttons) button.inert = false },350)
+  // Driving goes on, and a phone held still in a bend says nothing new.
+  else wheelpad.resume()
 }
 tap('gear', () => sheet($('sheet').hidden))
 tap('done', () => sheet(false))
@@ -348,6 +350,7 @@ function gauges(g) {
     hostAxes = !!g.axes
     axes()
   }
+  const resumed = phase !== g.phase && live
   if (phase !== g.phase) {
     // Until the first screen arrives, Ready is a generic controller bit.
     // Carry an early tap into the garage once, as an ordered game action.
@@ -374,6 +377,8 @@ function gauges(g) {
   $('place').textContent = g.tips ? 'Tips on TV' : title ? g.readyCount+'/'+g.players+' ready' : g.place
   $('lobby').hidden = !title
   $('drive').hidden = !live
+  // The race is on again, and a phone held still in a bend says nothing new.
+  if (resumed) wheelpad.resume()
   $('nav').hidden = $('menu').hidden = true
   $('pit').hidden = title || live
   $('ready').hidden = !title

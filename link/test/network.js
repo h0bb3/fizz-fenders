@@ -21,6 +21,11 @@ export async function fakeSensor(page){
   await page.addInitScript(()=>{
     window.screenAngle=90
     if(screen.orientation)Object.defineProperty(screen.orientation,'angle',{get:()=>screenAngle})
+    // `screenType` plays a system that has turned its screen and not yet its page, or the other way round.
+    if(screen.orientation){
+      const type=Object.getOwnPropertyDescriptor(ScreenOrientation.prototype,'type').get
+      Object.defineProperty(screen.orientation,'type',{get(){ return window.screenType||type.call(this) }})
+    }
     window.hold=(beta,gamma)=>{
       clearInterval(window.sensor)
       const fire=()=>window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta,gamma}))
