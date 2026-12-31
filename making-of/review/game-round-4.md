@@ -482,3 +482,63 @@ How: `sound.js` itself, parent and new, run in node against a simulated audio cl
 
 ## Tests
 `seams`, `fenders` and the `midnight` part of `sound` pass here. **Not run:** the other `sound` parts and suites (the artist's round), frame times, real devices. I listened to nothing.
+
+---
+
+# Eighth commit: bec2535 (finish clock, sound counts) and c0f26e1 (clock through Still Soda, seven strips), with the road change f2320e8
+
+**Verdict:** both are correct and can stay. P1, P2, P3, Q1a and Q2 are closed. I found nothing that must be fixed; two remarks at the end.
+
+## bec2535: P1 to P3
+| Point | Closed? | By doing |
+|---|---|---|
+| P1 tilted phone | **Yes** | Steering 0, 0.01, 0.2 and 1 without a thumb: 12.9 s each. Also with three phones over the real link, one laid 20 degrees to the side. |
+| P2 time back | **Yes** | One tap on gas, brake or drift 1 s after the cut: 3.7 to 25.7 s. The first deadline held in every case, to the millisecond. |
+| P3 sounds that play twice | **Yes** | With a second splash 0.25 s later, `sound race` fails: "splash:0 played 2 times". |
+
+| What "gives the time back" could do wrong | Result |
+|---|---|
+| Tap on gas each 7 s, never driving | No cut. The race ends at 35.0 s, as it would without the rule. Each 8.5 s: three cuts, three returns, 35.0 s. Each 12 s: 35.0 s. |
+| Back in the last 0.1 s | 0.1 to 22.1 s, ends at 35.0 s. |
+| Two idle, one returns and drives | The clock is back for both. When the returned driver is home, the other gets a new 8 + 5 s: 28.0 s in all. |
+| Finished driver presses gas; drink, look back, steering | Nothing comes back. |
+| Rolled by a bump after the cut | Nothing comes back, ends at 12.9 s. |
+| Gas while held by a Still Soda after the cut | Comes back. |
+| Phones | Screen and three phones: 5, 4, 3, then 25, 24 on all. More than 1 s apart in 1 of 107 samples (the moment of the cut). |
+| Pause for 20 s after the cut | Clock and removed seconds stand still. |
+| Restart, next Cup heat | All three values are 0, also with gas held into the heat. Five heats, each with a cut: points for all, cup ends normally. Cut, back, home at 14.0 s: 2nd place and its points. |
+| Solo, Cap Chase | Not touched. |
+
+## c0f26e1: the clock
+- **Still Soda:** `sound.js` of the parent of 08cc22d against now, on the simulated audio clock. The warning, the strike and the return of the band placed at each of the twelve strokes, slightly before and after, with one and four seats, seat 1 or 3 caught, and five lengths of warning and silence. **28,872 strokes: no difference** in time, level, side or pitch. Always twelve.
+- **In the real game,** muted, with a real can thrown at three moments: twelve strokes, one beat apart, one or two of them in the silence. The same when P2 of two is caught, and when a computer is caught (no silence then).
+- **Stalls:** the whole table from the seventh read is unchanged: none lost up to 600 ms. A 250 or 450 ms stall in the warning, at the strike, in the silence or at the return: no hole in 96 runs (the old parent: 73 of 96).
+- **No stall:** 3,840 strokes, still no difference.
+- **Mixed cases:** last lap announced before or during a soda, two sodas in a row, pause in the silence: twelve strokes. Finish or garage in the silence: nothing afterwards.
+
+## c0f26e1: the seven strips
+Share of passes that hit, Full Fizz and Geyser, 72 passes per figure: yesterday / 397a591 / now.
+
+| Mark | Inset now | Good line | Rail-hugger | Aims for it | Always drifting |
+|---|---|---|---|---|---|
+| Splashcap 428 | 1.8 | 96 / 68 / **100** | 82 / 25 / **96** | 93 / 69 / 99 | 7 / 1 / 40 |
+| Splashcap 487 | 1.8 | 69 / 14 / **90** | 99 / 24 / **100** | 100 / 90 / 100 | 90 / 81 / 89 |
+| Splashcap 887 | 2.3 | 100 / 21 / **100** | 99 / 42 / **100** | 100 / 100 / 100 | 3 / 1 / 6 |
+| Boilworks 340 | 1.8 | 62 / 28 / **94** | 24 / 3 / **68** | 68 / 33 / 92 | 14 / 8 / 17 |
+| Marina 265 | 1.8 | 48 / 0 / **78** | 78 / 1 / **87** | 100 / 92 / 100 | 1 / 1 / 1 |
+| Marina 697 | 2.4 | 100 / 98 / **100** | 97 / 6 / **98** | 100 / 98 / 100 | 2 / 0 / 3 |
+| Marina 841 | 1.8 | 74 / 7 / **98** | 93 / 48 / **100** | 100 / 100 / 100 | 89 / 24 / 92 |
+
+- As good as yesterday or better on all seven for the first three drivers. The always-drifting driver misses 887, 265 and 697, as the builder says, and did so yesterday too.
+- **Placement:** all 29 marks are clear of the start, the 64 m run-ups, racks, gaps, strips and numerals. The other 22 still reach a kart at the rail.
+- **On the road after f2320e8:** measured against the road mesh at 30 points per mark: every mark lies 3.5 to 5.1 cm above the road, none buried, none beside it. Twist-Off 328 is 400 m from the changed stretch. Highpour 1182 lies at its end: paint 4.5 to 5.0 cm above the road, and dry (lowest point 3.5 m above the sea).
+- **Pace** on Splashcap, Boilworks and Marina, 54 races per figure: good line on Full Fizz 73.1 to 72.5 s, largest lead 142 to 145 m; on Geyser 63.1 to 62.3 s, 100 to 116 m. Beginner's time on Full Fizz the same (85.9 s). Gas-only never wins, no CPU timed out, Easy Pop the same in every figure.
+
+## Remarks (nothing to do now)
+- **A phone that drops out after the cut:** the CPU takes the kart, but the seconds do not come back, and the seat gets DNF. Before the cut the CPU keeps the clock open. That driver had not touched anything for 8 s, so I would leave it.
+- **Marina 402 and 928:** not among the seven, but the good line now hits them in 63 and 36 % (yesterday 100 and 60 %). A driver who aims for them hits both in 99 % or more. Look at them the next time marks are moved.
+
+## Tests
+- `line`, `seams`, `sound race` and `sound midnight` pass.
+- Each fault fails its suite at the right check: steering counts as input, no time back, a second splash, the clock held during a soda, Splashcap 428 back at 5 m.
+- **Not run:** the other suites, frame times, real phones. I listened to nothing. The limbs (fcb1d38) were not part of this read.
