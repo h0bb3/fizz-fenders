@@ -498,7 +498,7 @@ The seven drink icons as proposed to him, and the drink in the hand in one quart
 
 ## Bloopers
 
-- **Five things in ten minutes (31 December).** Eight blind critics, three code reviews by another model family and a few hundred simulated phones had been over the game when the owner sat down with a real phone in front of a real computer. Within minutes he had five things none of them had found, the first being that the game was silent: he had joined with a phone, so the browser tab had never been clicked, and a browser plays nothing before that. Every test of ours had pressed a key first.
+- **Five things nobody had found (31 December).** Eight blind critics, three code reviews by another model family and the simulated phones had been over the game when the owner sat down with a real phone in front of a real computer. He came back with five things none of them had found, the first being that the game was silent: he had joined with a phone, so the browser tab had never been clicked, and a browser plays nothing before that. No check of ours had asked whether the big screen makes a sound when only phones touch the game.
 
 - **The acting nobody saw (20:27 to 01:13).** The artist built a finish: everyone cranes for the line, the winner stretches into a cheer, the beaten one jumps and slumps. It was checked in still pictures, shown to the owner in a still picture, and met by critics who look mostly at still pictures. In motion it had never played: the race behind the shot restarted every driver in every frame. A reviewer from another model family found it five hours later by counting updates. "My earlier reports of this acting rested on still pictures, which hid the fault."
 
