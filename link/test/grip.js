@@ -116,6 +116,21 @@ async function drive(transport){
     await p.evaluate(({beta,gamma})=>hold(beta,gamma),pose(0))
     await wait(()=>phones[0].pad.input.steer===0)
   }
+  // Something changes and a finger comes down within milliseconds, before
+  // the page has looked at anything. The page stands still for a moment
+  // right after the change (a phone does that), the touch waits, and it is
+  // the first thing the page takes when it moves again, ahead of its clocks.
+  const justAfter=async(p,change,touch)=>{
+    const stalled=p.evaluate(change=>{
+      new Function(change)()
+      const began=performance.now()
+      while(performance.now()-began<150);
+    },change)
+    await new Promise(done=>setTimeout(done,40))
+    const touched=touch()
+    await stalled
+    await touched
+  }
   // The message on a phone and its Centre button do not lie over each other.
   const clearOfCentre=p=>p.evaluate(()=>{
     const [a,b]=['toast','recentre'].map(id=>document.getElementById(id).getBoundingClientRect())
@@ -1276,6 +1291,44 @@ async function drive(transport){
       }
       await lie(10)
       await mix.waitForTimeout(200)
+      // The screen ends a turn without a word and the thumb lands at once,
+      // before anybody has looked: it is taken in the picture as it is,
+      // and keeps its gas.
+      // (A press of the mouse here and below: the page takes it the moment
+      // it moves again, where a touch sent by a test comes a frame later.)
+      await mix.mouse.move(x,y)
+      await justAfter(mix,'window.screenAngle=270',()=>mix.mouse.down())
+      await mix.mouse.move(x,y-reach)
+      await mix.waitForTimeout(300)
+      assert.equal((await axesOf())[0],1,'a thumb that landed right after a turn nobody told of')
+      await mix.mouse.up()
+      await mix.evaluate(()=>{ window.screenAngle=90 })
+      // Centre is pressed as the screen begins to turn, before anybody has
+      // looked. A neutral is taken from the tilt as it can be believed at
+      // that moment, and there is none: the press does nothing, and the
+      // bend is steered as before when the screen has sorted itself out.
+      // (Pressed the same way while nothing turns, it centres.)
+      const button=await mix.locator('#recentre').boundingBox()
+      await mix.mouse.move(button.x+button.width/2,button.y+button.height/2)
+      const press=()=>Promise.all([mix.mouse.down(),mix.mouse.up()])
+      await lie(20)
+      await wait(bend=>Math.abs(phones[0].pad.input.steer-bend)<.03,tilted(20))
+      await justAfter(mix,'',press)
+      await wait(()=>phones[0].pad.input.steer===0)
+      await mix.getByText('Centred').waitFor({state:'hidden'})
+      await lie(0)
+      await wait(bend=>Math.abs(phones[0].pad.input.steer+bend)<.03,tilted(20))
+      await justAfter(mix,"window.screenType='portrait-primary'",press)
+      await mix.waitForTimeout(200)
+      const said=await mix.locator('#toast').isVisible()
+      await mix.evaluate(()=>{ window.screenType=undefined })
+      await mix.waitForTimeout(300)
+      assert.ok(!said&&near(await steerOf(),-tilted(20)),'Centre pressed as the screen began to turn: steering '+await steerOf()+(said?', and it said so':''))
+      // Level is straight ahead again for what follows.
+      await mix.locator('#recentre').tap()
+      await wait(()=>phones[0].pad.input.steer===0)
+      await lie(10)
+      await mix.waitForTimeout(200)
       await land()
       await thumb(0,0)
       await lie(0)
@@ -1616,18 +1669,71 @@ async function drive(transport){
       await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
       await leave(lying)
       const lieAt=wheel=>lying.evaluate(({beta,gamma})=>hold(beta,gamma),pose(wheel))
+      const steers=(low,high)=>wait(([low,high])=>phones[0].pad.input.steer>=low&&phones[0].pad.input.steer<=high,[low,high])
       await lieAt(25)
       await lying.locator('#recentre:enabled').waitFor()
       await lying.waitForTimeout(1500)
       const began=Date.now()
       await lying.evaluate(()=>{ window.screenAngle=90 })
-      await wait(()=>phones[0].pad.input.steer>.6&&phones[0].pad.input.steer<.8)
+      await steers(.6,.8)
       const took=Date.now()-began
       assert.ok(took<1600,'the right angle was believed after '+took+' ms')
       await lieAt(-25)
-      await wait(()=>phones[0].pad.input.steer<-.6&&phones[0].pad.input.steer>-.8)
+      await steers(-.8,-.6)
       await lying.locator('#recentre').tap()
       await wait(()=>phones[0].pad.input.steer===0)
+      // The same with a driver who grips at once, level, and gives gas:
+      // the wrong picture is believed after a second, and the neutral is
+      // read in it. The screen says 90, with its event, and the thumb is
+      // let go of. When that is believed, the neutral goes with the
+      // picture it was read in: level is straight ahead again, a turn to
+      // the left steers left, and the next grip takes a new neutral.
+      await lying.reload()
+      await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
+      await leave(lying)
+      const righted=()=>lying.evaluate(()=>{
+        window.screenAngle=90
+        screen.orientation.dispatchEvent(new Event('change'))
+        dispatchEvent(new Event('orientationchange'))
+      })
+      await lieAt(0)
+      await lying.locator('#recentre:enabled').waitFor()
+      await stick(lying,0,1)
+      await wait(()=>padAxes[0].active&&padAxes[0][0]===1)
+      await lying.waitForTimeout(1500)
+      await righted()
+      await lying.mouse.up()
+      await lieAt(25)
+      await steers(.6,.8)
+      await lieAt(0)
+      await steers(0,0)
+      await lieAt(-10)
+      await steers(-.3,-.1)
+      await stick(lying,0,0)
+      await steers(0,0)
+      await lieAt(-20)
+      await steers(-.3,-.1)
+      await lying.mouse.up()
+      // And with a thumb that comes down again 15° over while the right
+      // picture is not yet believed, and stays: it is the grip that takes
+      // the new neutral, from the first reading in that picture.
+      await lying.reload()
+      await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
+      await leave(lying)
+      await lieAt(0)
+      await lying.locator('#recentre:enabled').waitFor()
+      await stick(lying,0,1)
+      await lying.waitForTimeout(1500)
+      await righted()
+      await lieAt(15)
+      await stick(lying,0,1)
+      await lying.waitForTimeout(1300)
+      assert.deepEqual([await tv.evaluate(()=>phones[0].pad.input.steer),await tv.evaluate(()=>padAxes[0][0])],[0,1],'a thumb that was down when the right picture was believed')
+      await lieAt(40)
+      await steers(.6,.8)
+      await lieAt(5)
+      await steers(-.3,-.1)
+      await lying.mouse.up()
       await lying.reload()
       await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
       await leave(lying)
@@ -1648,7 +1754,7 @@ async function drive(transport){
       }
       await lying.close()
       await wait(()=>!connectedPads.has(0))
-      console.log(transport,'a screen that said the wrong angle for seconds is put right',took,'ms after it says the right one; a page opened or reloaded in the middle of a race takes its neutral at the first grip')
+      console.log(transport,'a screen that said the wrong angle for seconds is put right',took,'ms after it says the right one, and a neutral read in the wrong picture goes with it; a page opened or reloaded in the middle of a race takes its neutral at the first grip')
     }
 
     // ---- The first layout is gone: a phone that had chosen it gets this pad ----
@@ -1969,7 +2075,22 @@ async function drive(transport){
       assert.ok(await steerOfSeat(1)<-.25,'the old neutral until the grip')
       assert.deepEqual([await steerOfSeat(0),await tv.evaluate(()=>padAxes[0][0])],[0,1],'a thumb held through the restart')
       await home.mouse.up()
-      await stick(still,0,0)
+      // The second driver's thumb lands as the screen begins to turn,
+      // before anybody has looked. A neutral is taken from the tilt as it
+      // can be believed at that moment, and there is none: the thumb
+      // waits, and takes it when the screen has sorted itself out, with
+      // the phone 10° over by then.
+      const zone=await still.locator('#stick').boundingBox()
+      await still.mouse.move(zone.x+zone.width/2,zone.y+zone.height/2)
+      await justAfter(still,"window.screenType='portrait-primary'",()=>still.mouse.down())
+      await lieAt(still,10)
+      await still.waitForTimeout(200)
+      await still.evaluate(()=>{ window.screenType=undefined })
+      await still.waitForTimeout(300)
+      assert.equal(await steerOfSeat(1),0,'a thumb that landed as the screen began to turn')
+      await lieAt(still,0)
+      await wait(()=>phones[1].pad.input.steer<-.1&&phones[1].pad.input.steer>-.3)
+      await lieAt(still,10)
       await wait(()=>phones[1].pad.input.steer===0)
       await still.mouse.up()
       await still.waitForTimeout(200)

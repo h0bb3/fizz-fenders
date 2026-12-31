@@ -156,10 +156,11 @@ tap('ready', () => {
 // The system has turned the screen: nothing held may survive the picture
 // turning under the thumbs. What turns it is the screen's angle and nothing
 // else, and the system tells of it in several events, some of them late
-// and sometimes in none. So the angle is looked at, at every such event
-// and many times a second. Whatever is held when it has changed is let go,
-// once, and a thumb that lands after that keeps its hold whatever is said
-// later about the same turn.
+// and sometimes in none. So the angle is looked at: at every such event,
+// many times a second, and before a touch is taken, since a thumb may land
+// within milliseconds of the turn. Whatever is held when it has changed is
+// let go, once, and a thumb that lands after that keeps its hold whatever
+// is said later about the same turn.
 const framing = () => screen.orientation?.angle ?? window.orientation ?? 0
 let framed = framing()
 function reframed() {
@@ -173,6 +174,7 @@ function reframed() {
 }
 window.addEventListener('orientationchange',reframed)
 screen.orientation?.addEventListener?.('change',reframed)
+document.addEventListener('pointerdown',reframed,true)
 setInterval(reframed,50)
 
 const root = document.documentElement

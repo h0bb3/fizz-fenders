@@ -116,7 +116,14 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   function learn(fits) {
     const at = now()
     if (fits !== pair || at-looked > 250) { pair = fits; pairSince = at }
-    else if (at-pairSince >= 1000) natural = pair
+    else if (at-pairSince >= 1000 && natural !== pair) {
+      // What was believed until now was not so. A neutral is a reading,
+      // and no better than the picture it was read in: it goes with the
+      // belief, and the next grip takes a new one, or the thumb that is
+      // down does, from the first reading in the picture as it is now.
+      if (natural !== null) { zero = 0; settled = false; waiting = pointer !== null }
+      natural = pair
+    }
     looked = at
     return fits === natural
   }
@@ -145,9 +152,12 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   }
   // The one place the tilt is read: the latest gravity, in the picture as
   // it is turned now, or nothing when it cannot be believed.
-  function read(at) {
+  function look(at) {
     if (trusted()) angle = smooth(wheelAngle(inPicture(last,screenAngle(),sideways)),at)
     else if (angle !== null) { angle = null; smooth = smoother() }
+  }
+  function read(at) {
+    look(at)
     // The thumb that should have set this race's neutral is still down,
     // and this may be the first reading it can be set from.
     if (waiting) settle()
@@ -267,6 +277,7 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     return zero === angle
   }
   function centre() {
+    look(now())
     if (angle === null) return
     toast(neutral() ? 'Centred' : 'Too far over · hold the phone more level')
     drive()
@@ -277,6 +288,9 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   // then, the first reading under that same thumb sets it (see `read`).
   function settle() {
     if (settled) return
+    // From the tilt as it can be believed at this very moment, not as it
+    // was when somebody last looked.
+    look(now())
     waiting = angle === null
     if (waiting) return
     if (!neutral()) toast('Too far over · hold the phone more level')
