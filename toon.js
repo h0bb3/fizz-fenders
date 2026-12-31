@@ -8,7 +8,8 @@
 //   drift -1|0|1, pressure 0..1, boost bool, pop 0..1 (the kick just after a release), hit 0..1
 //   (progress of a spin, 0 = none), air 0..1, under 0..1, back bool, bump 0..1}
 // Drinks (all optional): {hiccups bool, hic 0..1 (one jolt, 0 = between two), yank 0..1 (dragged
-//   backwards), rope -1|0|1 (which hand holds on to somebody else), still bool (stopped in time), gloat 0..1}
+//   backwards), rope -1|0|1 (which hand holds on to somebody else), still bool (stopped in time), gloat 0..1,
+//   drink 0..7 (the one in the hand, an index of items. Only with #drinks=1)}
 // {alarm 1..0 (how long until a drink aimed at him lands), alarmSide -1|1 (1 = the thrower is to the left)}
 // At the finish line: {reach true, cheer true with mode 'win', beaten seconds since with mode 'lose' after .36, lineSide -1|1 (1 = the winner is to the left)}
 // In the garage: {greet seconds since this driver was picked}. Each has a greeting of 1.7 s.
@@ -37,8 +38,8 @@ const INK = 0x1c1022, CREAM = 0xfff4da
 
 // Bones and curves.
 const B = { torso:0, head:1, hat:2, eyeL:3, eyeR:4, pupL:5, pupR:6, browL:7, browR:8, gripL:9, gripR:10, openL:11, openR:12,
-  footL:13, footR:14, wheel:15, can:16, stars:17, dizL:18, dizR:19, head2:20, eye2L:21, eye2R:22, pup2L:23, pup2R:24, diz2L:25, diz2R:26, alarm:27 }
-const NB = 28
+  footL:13, footR:14, wheel:15, can:16, stars:17, dizL:18, dizR:19, head2:20, eye2L:21, eye2R:22, pup2L:23, pup2R:24, diz2L:25, diz2R:26, alarm:27, drink:28 }
+const NB = 29
 const K = { armL:0, armR:1, legL:2, legR:3, tail:4, neck:5, neck2:6, stem:7, stem2:8 }, NC = 9
 
 // ---------------------------------------------------------------- modelling
@@ -428,6 +429,56 @@ const shapes = new Map(), lamp = { value:new T.Vector3(1, 1, 1) }   // one light
 let sheet
 // Near and far share the art and differ in how finely it is cut. distanceMesh lets a kart's
 // detail(far) switch the driver along with everything else.
+// The seven drinks as a driver holds them: the objects of the pictures in drinkart.js. The fist is at
+// the origin and the drink stands on it. It has two faces, since it is read from behind and in front.
+const drinkShapes = []
+function drinkShape(id) {
+  if (drinkShapes[id]) return drinkShapes[id]
+  const S = new Sculpt(.8), b = B.drink, both = f => { f(1); f(-1) }, INK = 0x191432, FROTH = 0xfff6d8
+  // A straw: a tube in stripes, cut where the colour changes so that the edges stay hard.
+  const straw = (pts, r, one, two, n, o = {}) => {
+    const curve = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)))
+    for (let i = 0; i < n; i++) S.tube(b, i % 2 ? two : one, [0, .5, 1].map(k => curve.getPoint((i + k) / n).toArray()), v => r * (o.ripple?.((i + v) / n) ?? 1), { cap:0, sides:o.sides ?? 9, seg:o.seg ?? 3, gloss:.7, up:[0, 0, 1] }) }
+  if (id === 1) { // Cap Quake
+    const face = (r0, z0, r1, z1, col, o = {}) => both(k => S.lathe(b, col, [[r0, z0], [r1, z1]], { linear:true, seg:2, sides:26, minU:18, at:[0, .56, 0], rot:[k * PI / 2, 0, 0], gloss:.8, ...o }))
+    S.lathe(b, 0xff375f, [[.30, .10], [.40, .08], [.45, .0], [.50, -.09], [.44, -.10], [.30, -.05]], { linear:true, seg:10, sides:63, minU:63, flute:[21, .035], at:[0, .56, 0], rot:[PI / 2, 0, 0], gloss:1 })
+    face(.002, .125, .10, .125, 0xff375f, { ink:0 }); face(.10, .124, .22, .12, FROTH, { ink:0 }); face(.22, .12, .34, .09, 0xff375f, { ink:0 })
+    S.ball(b, 0xb01343, [0, .56, 0], [.33, .33, .10], { ink:0 })
+  } else if (id === 2) { // Straw Jets
+    for (const x of [-.13, .13]) { straw([[x, -.02, 0], [x, .60, 0], [x, 1.22, 0]], .115, 0x18a8ff, FROTH, 8); S.ball(b, 0x0a4f96, [x, 1.22, 0], [.10, .012, .10], { ink:0 }) }
+    S.lathe(b, 0xffce35, [[.05, -.075], [.27, -.075], [.27, .075], [.05, .075]], { linear:true, seg:6, sides:18, at:[0, .52, 0], scale:[1, 1, .62], gloss:1 })
+    for (const [x, y, r] of [[-.17, -.04, .15], [.17, -.04, .15], [0, -.10, .14], [-.30, -.02, .10], [.30, -.05, .10]]) S.ball(b, 0xbfe9ff, [x, y, 0], r, { seg:[10, 7] })
+  } else if (id === 3) { // Hic-Hop: the balloon itself, on a straw
+    straw([[0, -.16, 0], [0, .10, 0], [0, .36, 0]], .05, FROTH, 0x5fae0b, 5, { sides:7 })
+    S.blob(b, 0xa4ee1f, (x, y, z) => [x * .60, .74 + y * .40, z * .15], { centre:[0, .74, 0], gloss:.8 })
+    S.tube(b, 0xa4ee1f, [[-.22, .50, 0], [-.32, .34, 0], [-.44, .20, 0]], v => .13 * (1 - v) + .012, { flat:.8, sides:8, seg:6 })
+    const stroke = (k, pts) => S.tube(b, FROTH, pts.map(([x, y]) => [k * x, .74 + y, k * (.02 + .15 * sqrt(max(.05, 1 - (x / .60) ** 2 - (y / .40) ** 2)))]), .042, { sides:6, seg:max(3, pts.length * 2), cap:.12, ink:.7 })
+    both(k => { stroke(k, [[-.42, .16], [-.41, -.15]]); stroke(k, [[-.22, .17], [-.21, -.16]]); stroke(k, [[-.41, 0], [-.22, 0]]); stroke(k, [[-.08, .18], [-.07, -.16]])
+      stroke(k, [[.24, .13], [.13, .18], [.06, .07], [.06, -.06], [.13, -.16], [.24, -.12]]); stroke(k, [[.38, .17], [.375, -.03]]); stroke(k, [[.375, -.13], [.374, -.15]]) })
+  } else if (id === 4) { // Rewind Root
+    const at = (a, r = .40) => [r * cos(a), .62 + r * sin(a), 0], from = 2.75, turn = 4.75 // seen from behind it runs back round, against the clock
+    S.tube(b, 0xa84cf5, Array.from({ length:15 }, (_, i) => at(from + turn * i / 14, .40 + .022 * sin(i * 1.7))), v => .085 + .035 * v + .008 * sin(v * 40), { sides:9, seg:30, cap:.02, up:[0, 0, 1], gloss:.6 })
+    const [hx, hy] = at(from + turn + .10), a = from + turn + .10
+    S.lathe(b, 0xffce35, [[.002, -.02], [.12, -.03], [.23, -.06], [.11, .14], [.002, .34]], { linear:true, seg:7, sides:14, at:[hx, hy, 0], rot:[0, 0, a], scale:[1, 1, .6], gloss:.8 })
+    for (const [p, q] of [[2.8, 2.55], [2.9, 2.95], [2.95, 3.35], [4.0, 3.8], [5.4, 5.7]]) S.tube(b, 0xa84cf5, [at(p), at((p + q) / 2, .55), at(q, .66)], v => .045 * (1.15 - v), { sides:6, seg:5 })
+    straw([[0, -.16, 0], [0, .04, 0], [0, .24, 0]], .06, 0x7d2bd0, 0xa84cf5, 1, { sides:7 })
+  } else if (id === 5) { // Bendy Straw
+    straw([[-.12, -.22, 0], [-.12, .20, 0], [-.12, .62, 0]], .115, 0xff8215, FROTH, 5)
+    straw([[-.12, .62, 0], [-.09, .90, 0], [.10, 1.06, 0], [.30, .94, 0], [.36, .72, 0]], .115, 0xffa345, 0xff8215, 1, { seg:44, ripple:v => 1.02 + .20 * cos(v * TAU * 7.5) })
+    straw([[.36, .72, 0], [.375, .58, 0], [.38, .40, 0]], .115, FROTH, 0xff8215, 3)
+  } else if (id === 6) { // Still Soda
+    S.lathe(b, 0xffc61e, [[.02, -.14], [.25, -.14], [.33, .56]], { linear:true, seg:4, sides:18, gloss:.9 }); S.lathe(b, 0xdff2ff, [[.33, .56], [.365, .76], [.31, .76], [.02, .60]], { linear:true, seg:4, sides:18, gloss:1 })
+    // Two straws with square ends stand in it like a pause sign, and the same sign is on the glass.
+    for (const x of [-.13, .13]) { S.lathe(b, FROTH, [[.04, .50], [.088, .50], [.088, 1.18], [.045, 1.18], [.03, 1.02]], { linear:true, seg:8, sides:10, at:[x, 0, 0], gloss:.7 })
+      both(k => S.surface(b, INK, (u, v) => { const q = u * TAU, h = v * PI, c = cos(q), e = sin(q), m = max(abs(c), abs(e)), r = min(1, sin(h) * 1.9); return [x + .062 * c / m * r, .22 + .21 * e / m * r, k * (.245 + .05 * cos(h) + (.22 * e / m * r) * .115)] }, () => [x, .22, k * .2], 16, 6, { minU:16, minV:4, ink:0 })) }
+  } else { // Flip Top
+    S.lathe(b, 0x13cdb0, [[.02, -.16], [.27, -.16], [.30, -.10], [.30, .28], [.24, .42], [.12, .54], [.11, .66]], { linear:true, seg:12, sides:18, gloss:1 }); S.lathe(b, 0x0c9c8b, [[.05, .66], [.15, .66], [.15, .75], [.05, .75]], { linear:true, seg:5, sides:14, gloss:1 })
+    both(k => S.ball(b, FROTH, [0, .10, k * .20], [.19, .17, .12], { ink:0, seg:[12, 8] }))
+    for (const [x, y, r] of [[.02, .92, .17], [.22, 1.00, .19], [.10, 1.17, .18], [.36, 1.17, .16], [.26, 1.32, .14]]) S.ball(b, FROTH, [x, y, 0], r, { seg:[11, 8] })
+    S.tube(b, 0xd7dcea, [[-.13, .60, 0], [-.30, .66, 0], [-.38, .84, 0]], .028, { sides:6, seg:6 }); S.ball(b, FROTH, [-.40, .97, 0], [.15, .13, .14], { seg:[11, 8] }); S.ball(b, 0xff5c4a, [-.385, .855, 0], [.105, .045, .105], { seg:[10, 5] })
+  }
+  return drinkShapes[id] = S.build()
+}
 function geometryOf(id) {
   if (!shapes.has(id)) {
     const cut = q => { const S = new Sculpt(q); sculptHead(S, id, anatomy(castOf(id).key)); sculptBody(S, id); return S.build() }
@@ -485,11 +536,14 @@ function make(index) {
   const outline = new T.Mesh(near, new T.ShaderMaterial({ uniforms, vertexShader:LINE_V, fragmentShader:LINE_F, side:T.BackSide, fog:true })), meshes = [fill, outline]
   const size = new T.Vector4(); outline.onBeforeRender = r => { r.getCurrentViewport(size); uniforms.line.value.z = size.w; outline.material.uniformsNeedUpdate = true }
   group.add(...meshes)
+  // The drink in the hand. The same paint and the same pen, one bone of its own.
+  const cup = bigDrinks ? meshes.map(m => { const c = new T.Mesh(drinkShape(1), m.material); c.onBeforeRender = m.onBeforeRender; c.frustumCulled = false; c.visible = false; return c }) : []
+  if (bigDrinks) { group.add(...cup); for (let i = 2; i < 8; i++) drinkShape(i) }
 
   // ---- the animation
   const rnd = index * 1.7
   const g = { steer:0, speed:0, drift:0, press:0, boost:0, pop:0, hit:0, air:0, under:0, back:0, win:0, lose:0, bump:0, side:1, peek:0, hics:0, jolt:0, yank:0, rope:0, hand:1, still:0, gloat:0, greet:0, alarm:0, glance:0, reach:0, shock:0, beat:0, cheer:0, sing:0, freeL:0, freeR:0 }
-  const spr = () => ({ x:0, v:0 }), lean = spr(), tilt = spr(), stretch = spr(), back = spr(), swX = spr(), swZ = spr(), swY = spr(), hatY = spr(), yaw = spr(), pull = spr(), bow = spr(), scoop = spr()
+  const spr = () => ({ x:0, v:0 }), lean = spr(), tilt = spr(), stretch = spr(), back = spr(), swX = spr(), swZ = spr(), swY = spr(), hatY = spr(), yaw = spr(), pull = spr(), bow = spr(), scoop = spr(), pour = spr()
   const step = (q, to, k, d, dt) => { q.v += ((to - q.x) * k - q.v * d) * dt; q.x += q.v * dt }
   let t = rnd, beat = rnd, show = 0, stopped = 0, hicBefore = 0, joltFor = 0, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0, greeted = 0, greetAt = 9, lineSide = 1, alarmSide = 1, warned = 0, cheered = 0, lost = 0
   const E = new T.Euler(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), P = V(), Sc = V(), tmp = new T.Matrix4()
@@ -538,8 +592,16 @@ function make(index) {
     step(swZ, -.75 * g.yank + .20 * g.speed + .42 * g.boost + .03 * sin(t * 23) * g.speed - .1 * g.lose, 95, 6.5, dt)
     step(swY, -.42 * g.lose + .10 * g.under - .10 * g.boost, 80, 7, dt); step(hatY, g.air * .06, 130, 9, dt)
     t += dt; beat += dt * (g.under > .5 ? 1.1 : mode === 'win' || act === 'lift' ? 2.4 : act === 'clap' ? 1.7 : mode === 'lose' ? .7 : 2.0); spin += dt
-    const free = act || g.still > .5 || g.hit > .4 || g.win > .5 || g.lose > .5 || g.shock > .5 ? 1 : 0, out = g.drift > .4 && !free
-    on('freeL', free || g.greet > .4 && (id === 'pip' || id === 'lulu') || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand < 0 || (out && g.side > 0) || (g.back > .5 && g.side > 0 && !free) || 0 ? 1 : 0, 17); on('freeR', free || g.greet > .4 || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand > 0 || g.hics > .5 && g.yank < .5 || (out && g.side < 0) || (g.back > .5 && g.side < 0) || (g.air > .5 && !out) ? 1 : 0, 17)
+    // A drink pops up in the hand, and leaves it with a throw.
+    if (bigDrinks) {
+      const has = st.drink && !act && mode === 'race' ? st.drink : 0
+      if (has && has !== drink) { pour.x = .05; pour.v = 9; thrown = 0; for (const c of cup) c.geometry = drinkShape(has); drink = has } else if (!has && drink) { if (mode === 'race' && !act && !hit) thrown = .26; drink = 0 }
+      thrown = max(0, thrown - dt); step(pour, drink ? 1 : 0, 300, 17, dt); if (!drink && !thrown) pour.x = pour.v = 0
+      const other = g.rope > .5 && g.hand > 0 ? -1 : 1; if (other !== cupHand) { cupHand = other; pour.x = min(pour.x, .05) } // the right hand is on somebody's straw
+    }
+    const cupping = d => (drink || thrown) && d === cupHand
+    const free = act || g.still > .5 || g.hit > .4 || g.win > .5 || g.lose > .5 || g.shock > .5 ? 1 : 0, out = g.drift > .4 && !free && !drink
+    on('freeL', free || g.greet > .4 && (id === 'pip' || id === 'lulu') || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand < 0 || (out && g.side > 0) || (g.back > .5 && g.side > 0 && !free) || cupping(-1) ? 1 : 0, 17); on('freeR', free || g.greet > .4 || g.yank > .8 || g.gloat > .5 || g.rope > .5 && g.hand > 0 || g.hics > .5 && g.yank < .5 || (out && g.side < 0) || (g.back > .5 && g.side < 0) || (g.air > .5 && !out) || cupping(1) ? 1 : 0, 17)
     first = false
   }
 
@@ -613,7 +675,7 @@ function make(index) {
     for (const j of [0, 1]) { const c = curves[o + 1 + j]; bent[k][j].lerp(c.sub(raw[j]).clampLength(0, .7), ease); c.addVectors(raw[j], bent[k][j]) }
   }
   const trips = [0, 1].map(() => ({ kind:0, free:V(), left:V(), out:V() }))
-  let posed = 0
+  let posed = 0, drink = 0, thrown = 0, cupHand = 1
   const along = k => Array.from({ length:13 }, (_, i) => spot(k * 4, i, V()))
 
   function pose(st) {
@@ -730,7 +792,7 @@ function make(index) {
     const canUp = g.drift * (1 - g.hit) * (1 - g.win) * (1 - g.lose)
     for (const [d, grip, openB, curve, w] of [[-1, B.gripL, B.openL, K.armL, g.freeL], [1, B.gripR, B.openR, K.armR, g.freeR]]) {
       const a = sh(d), on = onRim(d), free = V(d * 1.05, 1.15, -.10), ph = beat * PI + (d > 0 ? PI / 2 : 0)
-      const holding = canUp > .3 && d === -g.side || act === 'toast' && d > 0
+      const cupped = (drink || thrown) && d === cupHand && !act, holding = cupped || !bigDrinks && canUp > .3 && d === -g.side || act === 'toast' && d > 0
       // A palm that lies on something: aim inside of it, and the hand comes to rest on the outside.
       const mine = walls[twins && d > 0 ? 1 : 0]
       let fingers, palm, flat, brim, b0 = 0
@@ -776,10 +838,17 @@ function make(index) {
           fingers = wave.lerp(d > 0 ? V(-1, .15, 0) : V(-.9, .5, .4), b); if (d > 0 && b > .8) flat = trunk
         }
       }
-      if (holding && act !== 'toast') free.set(d * ((twins ? 1.56 : 1.36) + .05 * shake), 1.98 + .20 * sin(t * 34) * (.4 + g.press), .34 + .10 * cos(t * 34))
+      // With #drinks=1 the hand holds the drink and nothing else. Without one, the arm of a drift is thrown out for balance.
+      if (cupped) {
+        const k = thrown ? 1 - thrown / .26 : 0, up = g.gloat * .30 * abs(sin(t * 12)) + g.air * .38 + g.hit * .3 + .035 * sin(t * 5.2) * (1 - g.speed * .4)
+        if (g.hit < .3 && g.yank < .8 && g.still < .4 || thrown) free.set(d * ((twins ? 1.70 : id === 'bram' ? 1.60 : 1.46) + .06 * g.speed * sin(t * 2.6)), (twins ? 1.30 : 1.40) + .14 * g.drift + up, .06)
+        if (thrown) { free.y += .75 * bell(k * .9 + .1); free.z += .35 - 1.5 * k }
+        flat = brim = undefined
+      } else if (bigDrinks && canUp > .3 && d === -g.side && w > .05) { free.set(d * (1.48 + .03 * shake), 1.70 + .10 * sin(t * 11), .10); fingers = V(d * .75, .75, .1); flat = brim = undefined }
+      else if (holding && act !== 'toast') free.set(d * ((twins ? 1.56 : 1.36) + .05 * shake), 1.98 + .20 * sin(t * 34) * (.4 + g.press), .34 + .10 * cos(t * 34))
       free.x += lean.x * .15
       // From one act to the next a hand travels. What is left of the way fades out.
-      const trip = trips[d < 0 ? 0 : 1], kind = act === 'bow' ? act : flat || brim ? 1 : act ? act : [g.win > .4, g.lose > .4, g.shock > .4, g.still > .4, g.hit > .3, g.yank > .8, g.rope > .5, g.gloat > .5, g.hics > .5, g.jolt > .5, g.greet > .3, g.back > .5, g.air > .5, holding].findIndex(Boolean)
+      const trip = trips[d < 0 ? 0 : 1], kind = act === 'bow' ? act : flat || brim ? 1 : act ? act : [g.win > .4, g.lose > .4, g.shock > .4, g.still > .4, g.hit > .3, g.yank > .8, g.rope > .5, g.gloat > .5, g.hics > .5, g.jolt > .5, g.greet > .3, g.back > .5, g.air > .5, holding || canUp > .3].findIndex(Boolean)
       if (w < .05) trip.left.set(0, 0, 0); else if (kind !== trip.kind) trip.left.add(trip.free).sub(free)
       trip.kind = kind; trip.free.copy(free); trip.left.multiplyScalar(exp(-elapsed * 16)); free.add(trip.left)
       const h = V().lerpVectors(on, free, clamp(w)); h.y += .35 * bell(w) * .5; h.x += jx
@@ -791,35 +860,42 @@ function make(index) {
         const q = place.copy(h).applyMatrix4(flat.inv); q.y = flat === trunk ? 0 : (q.y - flat.map.centre[1]) * flat.map.squat; linear(flat.m, z.copy(q)).normalize()
         y.copy(fingers).addScaledVector(z, -fingers.dot(z)).normalize().addScaledVector(z, -.30).normalize() }
       // Out of everything that is in the way: the palm first, then the fingers, or the fist and what it holds.
-      const from = V().copy(h)
+      const from = V().copy(h), standing = V(d * .16 + lean.x * .20 + g.drift * (.03 + .06 * g.press) * sin(t * 46), 1, .06 + .10 * g.speed).normalize()
       if (w > .02 && !brim) {
         const across = y && !flat ? V().crossVectors(y, palm ?? V(0, 0, 1)).normalize() : null
         const push = (up, r, side = 0) => { let moved = false; const spot = () => { place.copy(h); if (up) place.addScaledVector(y, up); if (side) place.addScaledVector(across, side); return place }
           for (const s of solids) if (shove(s, spot(), r)) { h.addScaledVector(q0, min(1, w * 5)); moved = true }
+          if (cupped && !thrown) for (const s of solids) for (const [up, r] of [[.50, .50], [.92, .42]]) if (shove(s, place.copy(h).addScaledVector(standing, up), r)) { h.x += q0.x * min(1, w * 5); h.z += q0.z * min(1, w * 5); moved = true }
           for (const s of [...rods, ...shoes]) if (!s.rim && dodge(s, spot(), r)) { h.addScaledVector(q0, min(1, w * 5)); moved = true }
           return moved }
         for (let turn = 0; turn < 5; turn++) { settle(); if (!(fist ? push(0, holding ? .27 : .20) : flat ? push(0, .105) | push(-.17, .19) : push(.04, .17) | push(.32, .13) | push(-.17, .21) | push(.15, .08, -d * .24))) break }
       }
       trip.out.lerp(from.subVectors(h, from), w > .02 ? ease : 1); h.sub(from).add(trip.out)
       const dir = h.clone().sub(a).normalize(), bulge = V(d * 1.0, w > .5 ? -.25 : -.42, w > .5 ? .25 : .42)
+      if (cupped) bulge.set(d, .12, .3)
       if (g.lose > .4) bulge.set(d, .9, 0); if (g.boost > .3 && w < .5) bulge.set(d * .5, .15, .6); else if (w < .5 && !act) bulge.y += .85 * g.air
       let cuff
       if (fist) {
         if (w < .5) { gripAt(bones[grip], d, h); cuff = at(bones[grip], 0, 0, .27) }
         else { // round the can: the arm comes in along local +Z
-          const z = dir.clone().negate(), y = V(1, .35 * d, .12).addScaledVector(z, -V(1, .35 * d, .12).dot(z)).normalize(), x = y.clone().cross(z)
+          const z = dir.clone().negate(), y = cupped ? V().copy(standing) : V(1, .35 * d, .12); y.addScaledVector(z, -y.dot(z)).normalize(); const x = y.clone().cross(z)
           bones[grip].makeBasis(x, y, z).setPosition(h); cuff = at(bones[grip], 0, 0, .27) }
         mat(openB, null, 0, 0, 0, 0, 0, 0, 0)
       } else {
         settle(); z.addScaledVector(y, -y.dot(z)).normalize(); const x = y.clone().cross(z); bones[openB].makeBasis(x, y, z).setPosition(h); cuff = at(bones[openB], 0, -.19, 0)
         mat(grip, null, 0, 0, 0, 0, 0, 0, 0)
       }
-      if (d === -1) { if (holding) bones[B.can].copy(bones[grip]); else if (g.side > 0) bones[B.can].makeScale(0, 0, 0) } else { if (holding) bones[B.can].copy(bones[grip]); else if (g.side < 0) bones[B.can].makeScale(0, 0, 0) }
-      if (holding) { const k = 1 + .55 * g.press + .05 * sin(t * 60) * g.press; bones[B.can].multiply(tmp.makeScale(k, 1 + .25 * g.press, k)) }
+      if (cupped) { // it stands in the fist with a face to the back, whichever way the fingers point
+        const z = V(-d * .22, 0, 1), q = 1.12 * pour.x * (thrown ? clamp(thrown / .10) : 1) * (1 + .06 * g.press * sin(t * 60)); z.addScaledVector(standing, -z.dot(standing)).normalize()
+        bones[B.drink].makeBasis(V().crossVectors(standing, z), standing, z).setPosition(h); bones[B.drink].multiply(tmp.makeScale(q, q, q))
+      } else if (d === -1) { if (holding) bones[B.can].copy(bones[grip]); else if (g.side > 0) bones[B.can].makeScale(0, 0, 0) } else { if (holding) bones[B.can].copy(bones[grip]); else if (g.side < 0) bones[B.can].makeScale(0, 0, 0) }
+      if (holding && !cupped) { const k = 1 + .55 * g.press + .05 * sin(t * 60) * g.press; bones[B.can].multiply(tmp.makeScale(k, 1 + .25 * g.press, k)) }
       limb(curve, a, cuff, bulge, min(long, .30 + 1.25 * a.distanceTo(cuff)), .05 * sin(t * 5 + d) * g.under + .03 * shake)
       skirt(curve, .10, solids, [...rods, ...shoes], trunk)
     }
-    if (canUp <= .3 && act !== 'toast') bones[B.can].makeScale(0, 0, 0)
+    if (!cup.length || act || !(drink || thrown)) bones[B.drink].makeScale(0, 0, 0)
+    if ((canUp <= .3 || bigDrinks) && act !== 'toast') bones[B.can].makeScale(0, 0, 0)
+    for (const c of cup) c.visible = !act && !!(drink || thrown)
     if (act) bones[B.wheel].makeScale(0, 0, 0)
 
     // the peel, or the hat ribbon
@@ -846,7 +922,7 @@ function make(index) {
     // Head and hat turn to tinted glass, 0..1, and keep their ink line. The paint goes first and hides
     // the inside of the line. For one camera: set it before each view.
     veil(v) { uniforms.veil.value = v; for (const m of meshes) m.material.transparent = v > .01 },
-    haunt() { uniforms.ghost.value = 1; for (const m of meshes) m.material.transparent = true; return meshes } }
+    haunt() { uniforms.ghost.value = 1; for (const m of meshes) m.material.transparent = true; return [...meshes, ...cup] } }
   api.settle({ mode:'idle' }, .2)
   return api
 }

@@ -9,12 +9,13 @@
 // touch, such as a hand on a cheek, is in `touch` with the depth it may have.
 // Lists what is deeper than MIN (metres, default .04) for a quarter of a second or more, and with ALL=1
 // also what only brushes by. Exits with 1 when something listed is deeper than 10 cm.
+// DRINKS=1 takes the drivers with a drink in the hand, and measures all seven drinks at once as one shape.
 // JUMP=1 lists jerks instead. Compare them with an earlier version: every change of act has some.
 import {spawnSync} from 'node:child_process'
-const min=+(process.env.MIN??.04),all=!!process.env.ALL,jump=!!process.env.JUMP
+const min=+(process.env.MIN??.04),all=!!process.env.ALL,jump=!!process.env.JUMP,drinks=!!process.env.DRINKS
 const probe=`(()=>{
 const only=${JSON.stringify(process.env.ONLY?.split(',')??null)},who=${JSON.stringify(process.env.DRIVER?.split(',').map(Number)??null)},limit=${min},jump=${jump}
-const B=['torso','head','hat','eyeL','eyeR','pupL','pupR','browL','browR','left hand','right hand','left hand','right hand','left shoe','right shoe','wheel','can','','','','head 2']
+const B=['torso','head','hat','eyeL','eyeR','pupL','pupR','browL','browR','left hand','right hand','left hand','right hand','left shoe','right shoe','wheel','can','','','','head 2','','','','','','','','drink']
 const M4=()=>new T.Matrix4(),P=(x,y,z)=>new T.Vector3(x,y,z)
 // ---- a distance field from any heap of closed shapes. Three rows of rays vote on what is inside.
 function field(tris,h){
@@ -85,13 +86,16 @@ function look(F,x,y,z){
 const soup=(geo,m,keep)=>{const a=geo.attributes.position,ix=geo.index?.array,n=ix?ix.length:a.count,t=[],v=P(),out=[]
  for(let i=0;i<n;i+=3){const tri=[0,1,2].map(k=>ix?ix[i+k]:i+k);if(keep&&!tri.every(keep))continue
   t.length=0;for(const k of tri){v.fromBufferAttribute(a,k);if(m)v.applyMatrix4(m);t.push(v.x,v.y,v.z)}out.push(...t)}return out}
-const solids=[1,2,0,9,10,11,12,13,14,15,16,20]
+const solids=[1,2,0,9,10,11,12,13,14,15,16,20,28],HELD=4
 function parts(id){
  const d=toon.make(id),geo=d.group.children[0].geometry,rig=geo.attributes.rig,made={}
  for(const b of solids){
-  const tris=soup(geo,null,i=>rig.getX(i)===b&&rig.getW(i)<2);if(!tris.length)continue
+  const tris=[]
+  if(b<28)tris.push(...soup(geo,null,i=>rig.getX(i)===b&&rig.getW(i)<2))
+  else if(bigDrinks)for(let k=1;k<8;k++){d.settle({mode:'race',drink:k},.1);tris.push(...soup(d.group.children[2].geometry))}
+  if(!tris.length)continue
   const seen=new Set(),pts=[];for(let i=0;i<tris.length;i+=3){const k=tris.slice(i,i+3).map(v=>round(v*200)).join();if(!seen.has(k)){seen.add(k);pts.push(tris[i],tris[i+1],tris[i+2])}}
-  made[b]={field:field(tris,b===0||b===1||b===2||b===20?.025:.0125),pts,name:B[b]}
+  made[b]={field:field(tris,b===0||b===1||b===2||b>=20?.025:.0125),pts,name:B[b]}
  }
  return {d,made}
 }
@@ -137,7 +141,8 @@ const acts=[
  race('drive: flies',2.4,t=>t<1.5?{air:sin(t/1.5*PI)}:{}),...both('drive: flies in a bend',2.4,(t,q)=>t<1.5?{air:sin(t/1.5*PI),steer:q}:{steer:q}),
  race('drive: dives',4,t=>({under:up(t,.3,1)})),race('drive: dives with a boost',3,t=>({under:up(t,.3,1),boost:t>1})),
  ...both('drive: looks back',3,(t,q)=>t<.5?pull(t,q):t<2?{back:true}:{}),...both('drive: looks back in a drift',3,(t,q)=>({...pull(t,q),back:t>.8&&t<2}))
-].filter(a=>!only||only.some(o=>a.name.includes(o)))
+].map(a=>!bigDrinks||!/^dri/.test(a.name)?a:{...a,name:a.name+', holding',lead:{...a.lead,drink:HELD},f:t=>({...a.f(t),drink:HELD})})
+ .filter(a=>!only||only.some(o=>a.name.includes(o)))
 // What is meant to touch, and how deep a glove may sink in.
 const touch=[
  [/bow/,/right hand/,/torso/,.09],[/wait|wave/,/hand/,/torso/,.09],[/sulk|beaten/,/hand/,/hat|head/,.09],[/clap/,/hand/,/hand/,.09],
@@ -189,16 +194,17 @@ for(let id=0;id<roster.length;id++){
      if(!inv[b]||l.own.includes(+b))continue
      // The arm that holds the can ends at it.
      if(b==='16'&&v.setFromMatrixPosition(B[16]).distanceTo(P(...l.p[36]))<.5)continue
+     if(b==='28'&&v.setFromMatrixPosition(B[28]).distanceTo(P(...l.p[36]))<.5)continue
      let out=b!=='0',worst=-9,at
      for(const [m,p] of l.p.entries()){const s=from(b,...p);if(!out){if(s>=l.w)out=true;continue}if(l.w-s>worst&&(b==='0'||l.seen[m])){worst=l.w-s;at=p}}
      if(!out)note(l.name,'torso, all along',.2,t,...l.p[18]);else if(at)note(l.name,made[b].name,worst,t,...at)
     }
    }
    // Gloves, shoes, the can and heads against solids.
-   for(const a of [9,10,11,12,13,14,16,1,20]){
+   for(const a of [9,10,11,12,13,14,16,1,20,28]){
     if(!made[a]||!inv[a])continue
     for(const b of a===1||a===20?[15,20]:[0,1,2,20,9,10,11,12,13,14,15]){
-     if(!inv[b]||a===b||a<15&&b<15&&b>8&&(made[a].name===made[b].name||a>b)||a===16&&(b===9||b===10))continue
+     if(!inv[b]||a===b||a<15&&b<15&&b>8&&(made[a].name===made[b].name||a>b)||(a===16||a===28)&&(b===9||b===10))continue
      let worst=-9,at;const q=made[a].pts,w=P()
      for(let i=0;i<q.length;i+=9){w.set(q[i],q[i+1],q[i+2]).applyMatrix4(B[a]);const s=-from(b,w.x,w.y,w.z);if(s>worst&&(s<=limit||b===0||!hidden([w.x,w.y,w.z]))){worst=s;at=[w.x,w.y,w.z]}}
      if(at)note(made[a].name,made[b].name,worst,t,...at)
@@ -218,7 +224,7 @@ for(let id=0;id<roster.length;id++){
       const e=l.w-wing(...p);if(e>flap){flap=e;where=p}}
      if(at)note(l.name,'kart: '+k.name,worst,t,...at);if(where)note(l.name,'wing: '+k.name,flap,t,...where)
     }
-    for(const a of [9,10,11,12,13,14,16,1,20]){if(!made[a]||!inv[a])continue
+    for(const a of [9,10,11,12,13,14,16,1,20,28]){if(!made[a]||!inv[a])continue
      let worst=-9,at,flap=-9,where;const q=made[a].pts,w=P()
      for(let i=0;i<q.length;i+=9){w.set(q[i],q[i+1],q[i+2]).applyMatrix4(B[a]);const s=-tin(w.x,w.y,w.z),e=-wing(w.x,w.y,w.z);if(s>worst){worst=s;at=[w.x,w.y,w.z]}if(e>flap){flap=e;where=[w.x,w.y,w.z]}}
      if(at)note(made[a].name,'kart: '+k.name,worst,t,...at);if(where)note(made[a].name,'wing: '+k.name,flap,t,...where)}
@@ -228,7 +234,7 @@ for(let id=0;id<roster.length;id++){
 }
 return JSON.stringify({done:acts.length,rows:[...rows.values()]})
 })()`
-const run=spawnSync('node',['tools/drive.mjs',':.2','='+probe],{encoding:'utf8',maxBuffer:64e6})
+const run=spawnSync('node',['tools/drive.mjs',':.2','='+probe],{encoding:'utf8',maxBuffer:64e6,env:{...process.env,...drinks?{HASH:'#seed=5&drinks=1'}:{}}})
 const line=run.stdout.split('\n').find(l=>l.startsWith('{"done"'))
 if(!line)throw Error('Nothing measured\n'+run.stdout.slice(-600)+run.stderr.slice(-2500))
 const {done,rows}=JSON.parse(line),names=['Pip','Bram','Zing','Lulu','Nubbs','Mo & Jo']

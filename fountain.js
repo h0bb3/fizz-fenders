@@ -1,6 +1,11 @@
 // The same printed seals appear on the cans, the driver's pocket and warnings.
 const drinkIcons=[],canLabels=[]
 function seal(id){
+ if(bigDrinks){
+  const art=drinkCard(id)
+  drinkIcons[id]=art.toDataURL()
+  return print(texture(320,320,c=>c.drawImage(art,0,0)),{transparent:true,alphaTest:.3,depthWrite:true})
+ }
  const img=texture(160,160,c=>{
   c.translate(80,80)
   const black='#191432',cream='#fffbe0',color='#'+items[id].color.toString(16).padStart(6,'0')
@@ -197,6 +202,11 @@ function drinkHUD(p,$){
   pocket.stamp=id+key
   pocket.className='drink'+id
   pocket.innerHTML=id?'<img alt="" src="'+drinkIcons[id]+'"><b>'+key+'</b> '+soda.name.toUpperCase():''
+  // The picture stands free, big, with the name on a ribbon under it.
+  if(bigDrinks&&id){
+   pocket.className='big'
+   pocket.innerHTML='<img alt="" src="'+drinkIcons[id]+'"><span class="drink'+id+'"><b>'+key+'</b> '+soda.name.toUpperCase()+'</span>'
+  }
  }
  // The exact same selector runs on fire. A counter, a cooling camera
  // and a rail swing have no opponent, so never paint one by mistake.

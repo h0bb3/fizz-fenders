@@ -49,8 +49,8 @@ h2{font-size:5vw;color:var(--sun)}
 [data-field="map"]{left:2%;bottom:3%;width:15%}
 [data-field="pocket"]{right:3%;top:5%;transform:skew(-8deg) rotate(2deg);padding:.65em .87em .77em;border:.17em solid var(--ink);box-shadow:0 .16em var(--ink);text-shadow:0 .08em #0005;font-size:1.8vw}
 [data-field="pocket"] b{font-weight:normal;background:var(--cream);color:var(--ink);display:inline-block;border-radius:24%;padding:0 .28em;margin-right:.26em;text-shadow:none;box-shadow:0 .12em #0003}
-[data-field="pocket"].drink1{background:var(--pink)}
-[data-field="pocket"].drink2{background:#007dd9}
+[data-field="pocket"].drink1,[data-field="pocket"] .drink1{background:var(--pink)}
+[data-field="pocket"].drink2,[data-field="pocket"] .drink2{background:#007dd9}
 [data-field="pocket"]:empty{display:none}
 [data-field="speed"]{right:3%;bottom:5%;font-size:5vw;transform:skew(-10deg)}
 [data-field="speed"] small{font-size:.41em;color:var(--sun)}
@@ -194,11 +194,11 @@ h2{font-size:5vw;color:var(--sun)}
 
 [data-field="pocket"]{padding-left:2.6em}
 [data-field="pocket"] img{position:absolute;height:2.78em;top:-.1em;left:-.39em;transform:skew(8deg) rotate(-8deg)}
-[data-field="pocket"].drink3{background:#42850c}
-[data-field="pocket"].drink4{background:#8034de}
-[data-field="pocket"].drink5{background:#d54a00}
-[data-field="pocket"].drink6{background:#985102}
-[data-field="pocket"].drink7{background:#007c72}
+[data-field="pocket"].drink3,[data-field="pocket"] .drink3{background:#42850c}
+[data-field="pocket"].drink4,[data-field="pocket"] .drink4{background:#8034de}
+[data-field="pocket"].drink5,[data-field="pocket"] .drink5{background:#d54a00}
+[data-field="pocket"].drink6,[data-field="pocket"] .drink6{background:#985102}
+[data-field="pocket"].drink7,[data-field="pocket"] .drink7{background:#007c72}
 [data-field="incoming"] img{position:absolute;height:1.88em;top:.39em;left:.35em;transform:skew(6deg)}
 [data-field="incoming"]{z-index:2;min-width:0;width:25%;padding-left:2.55em;font-size:min(1.82vw,3vh);line-height:1.04}
 [data-field="incoming"] label{margin-top:.18em;font-size:.78em}
@@ -336,3 +336,12 @@ button#enableSound{position:fixed;z-index:91;top:1.6%;left:2%;margin:0;padding:.
 #hud.quad:not([hidden])~#enableSound{top:50%;transform:translate(-50%,-50%);font-size:min(1.5vw,2vh)}
 #hud.quad:not([hidden])~#enableSound span{display:inline}
 #over.show~#enableSound{left:auto;right:2%}
+/* #drinks=1: the drink you hold as a big picture */
+[data-field="pocket"].big{right:3%;top:3.2%;display:flex;flex-direction:column;align-items:center;padding:0;background:none;border:0;box-shadow:none;transform:none;font-size:1.5vw;white-space:nowrap}
+[data-field="pocket"].big img{position:static;width:12.4vw;height:auto;transform:none;animation:served .34s cubic-bezier(.3,1.7,.5,1)}
+[data-field="pocket"].big span{position:relative;margin-top:-.5em;padding:.3em .6em .36em;border:.14em solid var(--ink);border-radius:.4em;box-shadow:0 .14em var(--ink);transform:rotate(-2deg)}
+.split [data-field="pocket"].big{font-size:1.06vw}
+.split [data-field="pocket"].big img{width:8.2vw}
+[data-field="pocket"].big+[data-field="range"]{top:calc(3.2% + 15.6vw)}
+.split [data-field="pocket"].big+[data-field="range"]{top:calc(3.2% + 10.4vw)}
+@keyframes served{from{transform:scale(.15) rotate(-40deg)}}
