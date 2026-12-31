@@ -82,14 +82,12 @@ addEventListener('keydown', event => {
   if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
   if (!event.repeat) { _pressed.add(event.code); _stepPressed.add(event.code); }
   _held.add(event.code);
-  _unlockSound();
 });
 addEventListener('keyup', event => _held.delete(event.code));
 addEventListener('blur', () => _held.clear());
 
 const _clicks = new Set()
-const wasClicked = button => _clicks.has(button)
-renderer?.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _unlockSound(); });
+renderer?.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); });
 renderer?.domElement.addEventListener('contextmenu', event => event.preventDefault());
 document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
 
@@ -136,15 +134,25 @@ function hushFountain(hush){
  effectsBus.gain.setTargetAtTime(hush?0:1,_audio.currentTime,.009)
 }
 let _audio = null, _muted = saved.get('muted', false);
+// Listen across the whole tab, including controls outside the canvas. Touch
+// can grant activation only on release. A resume request can still be blocked.
+function soundHint(){
+  $('enableSound').hidden=_muted||_audio?.state==='running'
+}
+for(const event of ['keydown','click'])addEventListener(event,_unlockSound,true)
+addEventListener('pointerup',event=>{if(event.pointerType!=='mouse')_unlockSound()},true)
 function _unlockSound() {
+  if(document.hidden||_audio?.state==='running')return
   try {
     if(!_audio){
       // The smallest buffer, 10 ms, runs dry on a busy machine, and the sound drops out.
       _audio=new AudioContext({latencyHint:.03})
+      _audio.addEventListener('statechange',soundHint)
+      soundHint()
       effectsBus=_audio.createGain()
       effectsBus.connect(_audio.destination)
     }
-    if(!document.hidden)_audio.resume()
+    _audio.resume().catch(()=>{})
   } catch {}
 }
 // A tab nobody sees makes no sound, whoever provides it. It goes on where it was when it shows again.

@@ -182,7 +182,7 @@ h2{font-size:5vw;color:var(--sun)}
 #graphicsHelp strong{font:normal 11vmin Lilita;color:var(--sun);text-shadow:0 .075em var(--pink);text-transform:uppercase}
 #graphicsHelp p{max-width:31em;line-height:1.28}
 /* Give Q a distinct tail at couch distance. */
-#rematch kbd:last-child,#paused .garageKey{font-family:Arial,sans-serif;font-weight:900}
+#toGarage kbd,#paused .garageKey{font-family:Arial,sans-serif;font-weight:900}
 #fizzClass{display:inline-flex;align-items:center;gap:.45em;font-size:1.48em;padding:.57em .8em;border-radius:.54em;box-shadow:0 .24em #08072670;vertical-align:middle;transform:skew(-7deg);background:var(--ink);margin-right:.67em}
 #fizzClass kbd{background:var(--lime)}
 #fizzClass span{display:inline-flex;align-items:end;gap:.13em}
@@ -224,7 +224,9 @@ h2{font-size:5vw;color:var(--sun)}
 #over-title{font-size:min(5vw,7.8vh)}
 #over-detail{margin:1em auto .6em}
 #over-detail .stats{font-size:.77em}
-#rematch{margin-top:1em}
+#rematch{margin:1em 0 0;display:flex;align-items:center;justify-content:center;gap:1em}
+#rematch button{padding:.52em .6em .64em;background:#312d56;border-radius:.5em;white-space:nowrap}
+#rematch button:hover,#rematch button:focus-visible{background:var(--pink)}
 
 #guide button{background:transparent;padding:0;color:var(--lime)}
 #guide button kbd{background:var(--lime);box-shadow:0 .14em #1dbca0}
@@ -324,3 +326,13 @@ h2{font-size:5vw;color:var(--sun)}
 [data-field="charge"].apex{background:#bd1147;color:white;box-shadow:0 0 0 .11em var(--cream)}
 [data-field="seamHint"]:not(:empty){position:absolute;left:50%;bottom:6%;transform:translateX(-50%) rotate(-3deg) skew(-7deg);border:.12em solid var(--cream);background:#d31055;color:white;padding:.16em .7em;border-radius:1em;font:1.55vw Lilita;box-shadow:0 .2em var(--ink);white-space:nowrap}
 .split [data-field="seamHint"]:not(:empty){font-size:min(1.3vw,2.4vh)}
+
+button#enableSound{position:fixed;z-index:91;top:1.6%;left:2%;margin:0;padding:.32em .68em .39em 2.15em;border-radius:.56em;background:var(--ink);color:var(--cream);font:1.91vw/1.1 Lilita;box-shadow:0 .14em var(--sun);text-decoration:none;white-space:nowrap}
+#enableSound svg{position:absolute;left:.45em;top:50%;transform:translateY(-50%);width:1.35em;color:var(--sun)}
+#enableSound span{color:var(--sun)}
+#hud:not([hidden])~#enableSound{top:auto;bottom:3.5%;left:27%;transform:translateX(-50%);font-size:1.58vw}
+#hud:not([hidden])~#enableSound span{display:block}
+#hud.split:not([hidden])~#enableSound{left:50%;top:47%;bottom:auto}
+#hud.quad:not([hidden])~#enableSound{top:50%;transform:translate(-50%,-50%);font-size:min(1.5vw,2vh)}
+#hud.quad:not([hidden])~#enableSound span{display:inline}
+#over.show~#enableSound{left:auto;right:2%}

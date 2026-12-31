@@ -11,8 +11,8 @@ meter='=(()=>{const c=soundFrame.check();window.peak=0;window.power={trim:[],duc
 levels='=(()=>{const db=a=>(10*Math.log10(a.reduce((x,y)=>x+y,0)/a.length+1e-12)).toFixed(1);return "peak "+peak.toFixed(3)+", output "+db(power.trim)+" dB, music "+db(power.duck)+" dB, effects "+db(power.effects)+" dB"})()'
 drive() { nice -n 19 node tools/drive.mjs "$@"; }
 race() {
-drive 'assert=!_audio&&!performance.getEntriesByType("resource").some(r=>r.name.includes("/sound/"))' \
- KeyV:.2 "$ready" "$whole" "$meter" :.6 "$(is 'c.tune==="menu"')" KeyV:.2 :.1 KeyV:.2 "$(is 'h("select:-1")>1&&player.vehicle===vehicles[0]')" \
+drive 'assert=!$("enableSound").hidden&&!_audio&&!performance.getEntriesByType("resource").some(r=>r.name.includes("/sound/"))' \
+ KeyV:.2 "$ready" "$whole" 'assert=$("enableSound").hidden' "$meter" :.6 "$(is 'c.tune==="menu"')" KeyV:.2 :.1 KeyV:.2 "$(is 'h("select:-1")>1&&player.vehicle===vehicles[0]')" \
  Enter:.1 ArrowUp:2.2 "$(is 'h("tick:-1")===3&&h("go:-1")===1&&c.tune==="race"')" '=window.raceAt=soundFrame.check().started' \
  ArrowUp:3 "$(is 'h("pickup:0")===1&&c.seat[0].loop.engine.g.gain.value>.05')" \
  ArrowUp+ArrowRight+Space:1.6 "$(is 'h("tell1-0:0")===1&&c.seat[0].loop.drift.g.gain.value>.05')" ArrowUp:.3 "$(is 'h("pop:0")===1')" \

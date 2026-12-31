@@ -1,3 +1,4 @@
+soundHint()
 $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
@@ -62,7 +63,7 @@ function frame(timestamp) {
   const dt = Math.min(Math.max(0,(now-(_last??now))/1000), .1);_last=now;       // a hidden window must not leap ahead
 
   readGamepads()
-  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); soundHint(); }
   const waiting = runReel(dt);
   if (waiting) {                       // an iris or a title card: any key only skips it
     _stepPressed.clear();
@@ -78,7 +79,7 @@ function frame(timestamp) {
     // the start. Don't switch the driver's selection underneath them.
     const starting=_pressed.has('Enter')||wasPressed('restart');
     const kept=[..._pressed].some(code => !(starting&&bindings.some(keys=>keys.includes(code))) && screenInput(code));
-    if (starting || wasClicked(0) || (!kept && state==='title' && wasPressed('action'))) startRound();
+    if (starting || (!kept && state==='title' && wasPressed('action'))) startRound();
   } else if (state === 'paused') {
     if (wasPressed('pause')) show('playing');
     else if(wasPressed('leave')) {show('title'); reset()} else if(wasPressed('restart')) startRound()
@@ -111,7 +112,25 @@ function frame(timestamp) {
   camera.position.y -= shakeY;
 }
 
-$('go').onclick=()=>{_unlockSound(); startRound(); $('go').blur()}
+// Only the labelled controls start a round. A click anywhere else can
+// enable sound without also accepting a rematch.
+$('go').onclick=()=>{startRound(); $('go').blur()}
+$('again').onclick=()=>_pressed.add('Enter')
+// The second half of a double click can land on Play (or a picker)
+// where Garage stood. Only swallow a repeat at that spot.
+let garageClick
+$('toGarage').onclick=event=>{
+ garageClick={x:event.clientX,y:event.clientY,time:event.timeStamp}
+ _pressed.add('KeyQ')
+}
+$('title').addEventListener('click',event=>{
+ const last=garageClick
+ garageClick=null
+ if(last && event.timeStamp-last.time<450 && Math.hypot(event.clientX-last.x,event.clientY-last.y)<24){
+  event.preventDefault()
+  event.stopPropagation()
+ }
+},true)
 function watchGraphics(){
  const notice=$('graphicsHelp')
  renderer.domElement.addEventListener('webglcontextlost',event=>{

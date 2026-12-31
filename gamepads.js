@@ -20,6 +20,7 @@ function readGamepads(){
  }
  for(const device of devices){
   if(!device?.connected || device.mapping!=='standard')continue
+  if(_audio?.state!=='running' && navigator.userActivation?.isActive && device.buttons.some(b=>b.pressed))_unlockSound()
   const down=n=>device.buttons[n]?.pressed
   const axis=device.axes[0]||0
   let i=gamepads.findIndex(p=>p?.index===device.index)

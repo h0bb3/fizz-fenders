@@ -43,7 +43,7 @@
  <button id="prix"></button><button id="chase"></button><button id="trial"></button><button id="party"></button>
  <div id="garage"></div>
  <button id="openPhones" disabled>Phones · Coming soon</button>
- <div id="join" hidden><a id="qr" target="_blank" rel="noopener" aria-label="Open phone controller"></a><div><span id="scanTitle">SCAN TO JOIN</span><strong id="code"></strong><div id="joinURL"></div><div id="peers"><button aria-label="Remove waiting P1">1</button><button aria-label="Remove waiting P2">2</button><button aria-label="Remove waiting P3">3</button><button aria-label="Remove waiting P4">4</button></div><div id="phoneWait" role="status"></div><div id="phoneHint" hidden>Tap a waiting number to remove</div><button id="enableSound">Enable sound</button> <button id="leaveRoom">Close room</button></div></div>
+ <div id="join" hidden><a id="qr" target="_blank" rel="noopener" aria-label="Open phone controller"></a><div><span id="scanTitle">SCAN TO JOIN</span><strong id="code"></strong><div id="joinURL"></div><div id="peers"><button aria-label="Remove waiting P1">1</button><button aria-label="Remove waiting P2">2</button><button aria-label="Remove waiting P3">3</button><button aria-label="Remove waiting P4">4</button></div><div id="phoneWait" role="status"></div><div id="phoneHint" hidden>Tap a waiting number to remove</div><button id="leaveRoom">Close room</button></div></div>
  <div id="guide">
  <div><kbd>↑</kbd> Gas</div>
  <div><kbd>←</kbd><kbd>→</kbd> Steer</div>
@@ -63,7 +63,11 @@
  <div id="photoResult" hidden></div>
  <div id="over-detail"></div>
  <p id="over-best" class="key"></p>
- <p id="rematch"><kbd>ENTER</kbd> Race again &nbsp; &nbsp; <kbd>Q</kbd> Garage</p>
+ <p id="rematch">
+  <button id="again"><kbd>ENTER</kbd> <span>Race again</span></button>
+  <span id="holdCam">Hold <kbd>C</kbd> Finish cam</span>
+  <button id="toGarage"><kbd>Q</kbd> Garage</button>
+ </p>
 </div></div>
 <div id="help" class="screen panel"><div>
 <section id="drinkTips">
@@ -99,6 +103,7 @@
  <header><span>FINISH CAM</span><strong id="rate"></strong><i id="atLine"></i></header>
  <footer><span id="filmResult"></span><span>Release to return</span><i id="elapsed"></i></footer>
 </div>
+<button id="enableSound"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 8h5l6-5v18l-6-5H2z"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>Click or press a key <span>for sound</span></button>
 <span id="best" hidden></span>
 <script src="engine.js"></script>
 <script src="art.js"></script>

@@ -71,8 +71,8 @@ function cupMenu(){
   $('go').innerHTML='<kbd>ENTER</kbd> RACE <em>❯❯</em>'
  }
  const next=cup&&heat<cupIds.length-1?'Next heat':cup?'New cup':trial?'Retry trial':chase?'Chase again':'Race again'
- $('rematch').innerHTML='<kbd>ENTER</kbd> '+next+
-  (trial||chase?'':' &nbsp; Hold <kbd>C</kbd> Finish cam')+' &nbsp; <kbd>Q</kbd> Garage'
+ $('again').querySelector('span').textContent=next
+ $('holdCam').hidden=trial||chase
 }
 function awardCup(){
  const order=sortedCars(),final=heat===cupIds.length-1

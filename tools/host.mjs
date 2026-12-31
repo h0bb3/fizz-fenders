@@ -1,0 +1,100 @@
+// The TV gets no local input until after the phone has raced and returned.
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import {createRequire} from 'node:module'
+import {createServer} from '../link/server/server.js'
+import {blockAnalytics,enter} from '../link/test/network.js'
+
+const {chromium}=createRequire(new URL('../link/package.json',import.meta.url))('playwright-core')
+const port=Number(process.env.SOFA_PORT||8646),server=createServer()
+let browser
+try{
+ server.listen(port,'127.0.0.1')
+ await once(server,'listening')
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+  args:['--mute-audio','--enable-gpu','--use-gl=angle','--use-angle='+(process.env.ANGLE||'gl'),'--ignore-gpu-blocklist',
+   '--host-resolver-rules=MAP gc.zgo.at ~NOTFOUND,MAP goatcounter.com ~NOTFOUND,MAP *.goatcounter.com ~NOTFOUND']})
+ const tv=await browser.newPage({viewport:{width:1440,height:900}})
+ const phone=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:844,height:390}})
+ for(const page of [tv,phone]){
+  await blockAnalytics(page)
+  page.setDefaultTimeout(10000)
+ }
+ await tv.addInitScript(()=>sessionStorage.setItem('fizz-fenders:invite:/','yes'))
+ await phone.addInitScript(()=>{Element.prototype.requestFullscreen=async()=>{}})
+ await tv.goto('http://127.0.0.1:'+port+'/#seed=5&iris=0&cards=0&weave=0')
+ await tv.locator('#qr canvas').waitFor()
+ await phone.goto(await tv.locator('#qr').getAttribute('href'))
+ await enter(phone,'stick')
+ await phone.locator('#cast .pick').first().waitFor()
+ const hint=tv.locator('#enableSound')
+ const qr=await tv.locator('#qr').boundingBox()
+ const box=await hint.boundingBox()
+ assert.ok(box.y+box.height<qr.y)
+ const tap=id=>phone.locator('#'+id).tap()
+ const home=phone.locator('#goHome')
+ for(const action of ['phone','Q','click']){
+  for(let mode=0;mode<4;mode++){
+   await tv.evaluate(id=>selectMode(id),mode)
+   if(action==='phone'){
+    await tap('ready')
+    await tap('start')
+   }else await tv.locator('#go').click()
+   await tv.waitForFunction(()=>state==='playing')
+   if(action==='phone')assert.ok(await hint.isVisible())
+   // Finish through the normal scoring and film in each mode.
+   await tv.evaluate(()=>{
+    countdown=0
+    time=chase?chaseLength-.1:42
+    player.s=finishLine-2
+    player.v=50
+    player.next=99
+   })
+   if(action==='phone'){
+    await home.waitFor()
+    assert.ok(await home.isDisabled())
+    const r=await home.boundingBox()
+    const touch=()=>phone.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
+    await touch()
+    await phone.waitForFunction(()=>!document.getElementById('goHome').disabled)
+    assert.equal(await tv.evaluate(()=>phaseName()),'results')
+    await touch()
+    await phone.locator('#ready').waitFor()
+    await touch()
+    await tv.waitForFunction(()=>state==='title'&&!room.locked)
+    assert.ok(await tv.evaluate(()=>!phones[0].ready&&!_audio))
+   }else{
+    await tv.locator('#rematch').waitFor()
+    if(action==='Q'){
+     await tv.keyboard.press('q')
+     await tv.waitForFunction(()=>state==='title')
+     await tv.keyboard.press('q')
+    }else{
+     // Hit-test the displayed shortcut. A programmatic click misses fall-through to the canvas.
+     const r=await tv.locator('#rematch kbd').last().boundingBox()
+     const click=()=>tv.mouse.click(r.x+r.width/2,r.y+r.height/2)
+     await click()
+     await tv.waitForFunction(()=>state==='title')
+     await click()
+    }
+   }
+   await tv.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+   assert.ok(await tv.evaluate(id=>state==='title'&&modeId===id&&!heat&&!reelBusy()&&player.model===0,mode))
+  }
+  if(action==='phone'){
+   // The same hint tracks suspension and recovery after the first click.
+   await hint.click()
+   await tv.waitForFunction(()=>_audio?.state==='running'&&$('enableSound').hidden)
+   await tv.evaluate(()=>_audio.suspend())
+   await hint.waitFor()
+   await tv.keyboard.press('k')
+   await hint.waitFor({state:'hidden'})
+   await tv.locator('#leaveRoom').click()
+   await tv.waitForFunction(()=>!room&&!phones[0])
+  }
+  console.log('Garage via',action,'passed in all four modes')
+ }
+}finally{
+ await browser?.close()
+ server.shutdown()
+}
