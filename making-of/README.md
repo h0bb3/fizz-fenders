@@ -346,6 +346,9 @@ Who does what, from 17:40 on 30 December:
 | 16:55 | A blind critic (Claude Opus 5.6, told only that there are two builds that differ in the driving) has driven the bubbles against the old driving for a full programme ([the brief](critics/brief-round-4.md), [its answers](critics/r4/claude-opus-5.6.json)) and chooses the bubbles, eight of ten sure: "the bubble strips turn each bend from a fixed rhythm into a choice of line and release, and nothing got harder for a beginner". It also finds that the tips tell a beginner in the easiest class to drift over bubbles that are not painted there, and that the first strip of the first long bend lies too far out for a driver who hugs the rail as the tip says. |
 | 17:03 | The small findings of the reviews are out: the sound hint follows the volume, the pause's volume slider works with a mouse, a player who has put the controller down no longer holds everybody for the whole allowance, and a seat's label keeps off the lap box. |
 | 17:10 | The GPT reader's read of the artist's mended third pass ([its report](review/limbs-round-5.md)), on ten races of the reader's own choosing: the deepest contact goes from 33 to 12 cm, places deeper than 10 cm from 42 to 6. The artist's own figure on its own ten races, 10.8 cm and nothing lasting, does not carry over: two lasting contacts are still there, both older than the fix. And the fix has a fault of its own: a limb that finds its way blocked now tries other ways round, and when the best way changes from one frame to the next an elbow snaps a metre and back. Not published until that is out. |
+| 17:20 | The steering as a plain sum is built: tilt and stick are added, nothing is remembered and nothing is taken over. Thirty-one tests of who has the steering are deleted, not kept green by other means. The builder's table for the owner: a thumb that wanders a third of the way sideways while it gives gas steers nothing, and a phone that a stick driver lets slip 10° during a race pulls a fifth of full lock until they press Centre. |
+| 17:35 | The critic's sunk kart on Highpour Falls is found by the GPT builder at 1,145 m and explained by the track builder: the road is at sea level in the last bend and its bank of 50° put the inside edge 3.5 m under the water for 70 m, so the water was drawn over a kart on the inside lane and the music stayed muffled as if it were diving. A road that is not diving now keeps its lower edge out of the water by leaning less. A new tool lists such stretches on every course and finds one more, 25 m on Twist-Off. Not published yet. |
+| 17:42 | The GPT reader on the plain sum ([its report](review/phone-round-6.md)): hold. Every fault of the hand-over is gone or has nothing left to happen in, and in 3,362 pairs of tilt and thumb the steering never has the wrong sign. Five faults remain, in the two things that were kept: where the stick's middle is when the page changes size under a thumb, and where the phone's neutral is (a restart keeps the last race's). They go back to the builder with the question whether the game that is out has them too. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -526,6 +529,10 @@ Both ways of steering at once, here with the stick in charge:
 Moonjuice Marina's dive, before and after:
 
 ![The Marina's dive, before and after](media/build/marina-dive-before-after.jpg)
+
+The inside of Highpour Falls's last bend, where a blind critic saw a kart under the water:
+
+![Highpour Falls, the inside of the last bend, before and after](media/build/highpour-waterline.jpg)
 
 The seven drink icons as proposed to him, and the drink in the hand in one quarter of a shared screen:
 
