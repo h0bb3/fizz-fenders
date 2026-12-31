@@ -490,6 +490,18 @@ function geometryOf(id) {
 // How far a part reaches from its centre in every direction, on a globe of 24 by 13, taken from its
 // mesh. It is what keeps a hand on a cheek and an arm outside a leg.
 const AZ = 24, EL = 13, reaches = new Map()
+// The box a globe fits in, from its own centre, and two slopes that take the shoulders off it, to be done
+// with a point beside it before any angles.
+function boxed(map) {
+  const lo = [0, 0, 0], hi = [0, 0, 0], off = [0, 0], { far } = map
+  // Between its directions a globe may bulge a little past the straight line. So look at the halfway points too, and leave some room.
+  for (let n = 0; n < EL * 2 - 1; n++) { const j = min(EL - 2, n >> 1), g = n / 2 - j, e = (n / 2 / (EL - 1) - .5) * PI, flat = cos(e) * 1.02, up = sin(e) * 1.02
+    for (let m = 0; m < AZ * 2; m++) { const a = m >> 1, b = (a + 1) % AZ, f = m / 2 - a, l = mix(mix(far[j * AZ + a], far[j * AZ + b], f), mix(far[j * AZ + AZ + a], far[j * AZ + AZ + b], f), g), way = m / 2 / AZ * TAU
+      const x = sin(way) * flat * l, y = up * l, z = cos(way) * flat * l
+      lo[0] = min(lo[0], x); lo[1] = min(lo[1], y); lo[2] = min(lo[2], z); hi[0] = max(hi[0], x); hi[1] = max(hi[1], y); hi[2] = max(hi[2], z)
+      off[0] = max(off[0], .6 * abs(x) + .8 * y); off[1] = max(off[1], .8 * y + .6 * abs(z)) } }
+  return Object.assign(map, { lo, hi, off })
+}
 function globe(centre, points) {
   const far = new Float32Array(AZ * EL)
   for (const [x, y, z] of points) { const X = x - centre[0], Y = y - centre[1], Z = z - centre[2], r = Math.hypot(X, Y, Z) || 1e-6
@@ -501,7 +513,7 @@ function globe(centre, points) {
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = was[clamp(j + b, 0, EL - 1) * AZ + (i + a + AZ) % AZ]; if (v) { n++; sum += v } } if (n) far[j * AZ + i] = sum / n }
     if (!gaps) break }
   // squat: how much faster it curves up than sideways, for the way a surface faces
-  const wide = (far[6 * AZ + 6] + far[6 * AZ + 18]) / 2; return { centre, far, most:max(...far), squat:(wide / far[(EL - 1) * AZ]) ** 2 }
+  const wide = (far[6 * AZ + 6] + far[6 * AZ + 18]) / 2; return boxed({ centre, far, most:max(...far), squat:(wide / far[(EL - 1) * AZ]) ** 2 })
 }
 function reachOf(id, A) {
   if (!reaches.has(id)) {
@@ -523,10 +535,16 @@ function canTin(x, y, z, rx, ry, rz, R, L) { const tin = roundTin(x, y, z, rx, r
 // The karts as a driver meets them, the widest of each: the tin, the pad of the seat, the wheels, the
 // fins and posts at the back and the pipes along the sills, from the driver's own origin.
 const DECK = [canTin(0, -.25, -.08, 1.12, .60, 1.485, .80, 1.66), roundTin(0, .15, -.08, .73, .265, .92), ...[-1, 1].flatMap(d => [roundTin(d * 1.22, -.32, -1.18, .46, .55, .80, 3), roundTin(d * 1.12, -.44, .975, .57, .58, .58)]), ...[-1, 1].map(d => roundTin(d * .95, .20, 1.2, .35, .77, .50, 4))]
-  .map(map => ({ map, m:new T.Matrix4(), inv:new T.Matrix4(), mid:new T.Vector3(...map.centre), span:map.most }))
+  .map(map => ({ map:boxed(map), m:new T.Matrix4(), inv:new T.Matrix4(), mid:new T.Vector3(...map.centre), span:map.most, thin:1 }))
 // The top of the tin in front of a driver and behind, for a head that is thrown that far.
 const RIDGE = [-1.6, -1.3, -1, .5, .95, 1.25, 1.55].flatMap(z => [[0, .60], [.33, .52], [-.33, .52]].map(([x, y]) => new T.Vector3(x, y, z)))
-const SILLS = [-1, 1].map(d => ({ points:[new T.Vector3(d * 1.13, -.58, -.6), new T.Vector3(d * 1.13, -.58, .4)], r:.09, mid:new T.Vector3(d * 1.13, -.58, -.1), span:.6 }))
+// A rod is points along a line and a radius. Its pieces lie in one row of numbers: start, way, length squared.
+const pieces = points => {
+  const out = new Float64Array(points.length * 7 - 7)
+  for (let i = 1, n = 0; i < points.length; i++) { const a = points[i - 1], b = points[i], x = b.x - a.x, y = b.y - a.y, z = b.z - a.z; out[n++] = a.x; out[n++] = a.y; out[n++] = a.z; out[n++] = x; out[n++] = y; out[n++] = z; out[n++] = x * x + y * y + z * z }
+  return out
+}
+const SILLS = [-1, 1].map(d => { const points = [new T.Vector3(d * 1.13, -.58, -.6), new T.Vector3(d * 1.13, -.58, .4)]; return { points, line:pieces(points), r:.09, mid:new T.Vector3(d * 1.13, -.58, -.1), span:.6 } })
 
 function make(index) {
   const c = castOf(index), id = c.key, A = anatomy(id), twins = id === 'mojo'
@@ -631,53 +649,75 @@ function make(index) {
   // ---- nothing goes through anything else
   const solids = [], rods = [], shoes = [], q0 = V(), q1 = V(), q2 = V(), q3 = V(), linear = (m, v) => { const e = m.elements, { x, y, z } = v; return v.set(e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z) }
   // mid and span: a ball round the whole solid, to be done with what is far away at once.
-  const solid = (map, m) => ({ map, m, inv:m.clone().invert(), mid:V(...map.centre).applyMatrix4(m), span:map.most * m.getMaxScaleOnAxis() })
-  const block = (map, m) => { const s = solid(map, m); solids.push(s); return s }
+  // thin: how much longer than in the world a length can be in there, at the most.
+  const thinOf = ({ elements:e }) => 1 / sqrt(min(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]))
+  const solid = (map, m, thin = thinOf(m)) => ({ map, m, inv:m.clone().invert(), mid:V(...map.centre).applyMatrix4(m), span:map.most * m.getMaxScaleOnAxis(), thin })
+  const block = (map, m, thin) => { const s = solid(map, m, thin); solids.push(s); return s }
   // The way out for a ball of radius r at p, written to q0. False when it is clear.
-  function shove({ map, m, inv, mid, span, sail }, p, r) {
-    if (sail) { // a wing: a plank out from the seat, and the way is always up
-      const x = sail.d * p.x - .55, y = p.y, out = x * sail.c + y * sail.s, up = y * sail.c - x * sail.s, over = .10 + .033 * out + r - up
-      const tip = 3 * sail.long, high = (up - .1 * sail.long - .12) / (.41 + r)
-      if (abs(out - tip) < .14 + r && abs(high) < 1) { const deep = p.z - .44 + .42 * sqrt(1 - high * high) + r; if (deep > 0 && deep < .84 + 2 * r) { q0.set(0, 0, -deep); return true } } // in front of the plate
-      if (out < -r || out > tip + r * .5 || abs(p.z + .08) > .80 + r * .7 || over <= 0 || over > .95) return false
-      q0.set(-sail.d * sail.s, sail.c, 0).multiplyScalar(over); return true
-    }
-    if (p.distanceToSquared(mid) > (span + r * 1.05) ** 2) return false
+  function shove(s, p, r) {
+    if (s.sail) return lift(s.sail, p, r)
+    const { map, mid, span } = s, x = p.x - mid.x, y = p.y - mid.y, z = p.z - mid.z, dd = x * x + y * y + z * z
+    if (dd > (span + r * 1.05) ** 2) return false
     // A hand on the wheel is just a ball.
-    if (!map) { q0.copy(p).sub(mid); const l = q0.length(); q0.multiplyScalar((span + r - l) / max(l, 1e-3)); return l < span + r }
-    const [cx, cy, cz] = map.centre; q1.copy(p).applyMatrix4(inv); q1.x -= cx; q1.y -= cy; q1.z -= cz
-    const l = q1.length()
-    if (l < 1e-3) q1.set(0, 0, 1); else q1.multiplyScalar(1 / l)
-    const u = (Math.atan2(q1.x, q1.z) / TAU + 1) * AZ, v = (Math.asin(clamp(q1.y, -1, 1)) / PI + .5) * (EL - 1), i = floor(u), j = min(EL - 2, floor(v)), f = u - i, g = v - j, a = i % AZ, b = (i + 1) % AZ, far = map.far
-    const R = mix(mix(far[j * AZ + a], far[j * AZ + b], f), mix(far[j * AZ + AZ + a], far[j * AZ + AZ + b], f), g)
-    q0.copy(q1); linear(m, q0); const scale = q0.length(), gap = R + r / scale - l
+    if (!map) { const l = sqrt(dd); if (l >= span + r) return false; q0.set(x, y, z).multiplyScalar((span + r - l) / max(l, 1e-3)); return true }
+    // In the solid's own space, from its centre. Most of what comes this far is beside it.
+    const e = s.inv.elements, c = map.centre, { lo, hi, off } = map, over = r * s.thin, W = 1 / (e[3] * p.x + e[7] * p.y + e[11] * p.z + e[15])
+    let qy = (e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]) * W - c[1]; if (qy > hi[1] + over || qy < lo[1] - over) return false
+    let qx = (e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12]) * W - c[0]; if (qx > hi[0] + over || qx < lo[0] - over) return false
+    let qz = (e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]) * W - c[2]; if (qz > hi[2] + over || qz < lo[2] - over) return false
+    if (.6 * abs(qx) + .8 * qy > off[0] + over || .8 * qy + .6 * abs(qz) > off[1] + over) return false
+    const l = sqrt(qx * qx + qy * qy + qz * qz); if (l < 1e-3) { qx = qy = 0; qz = 1 } else { const il = 1 / l; qx *= il; qy *= il; qz *= il }
+    linear(s.m, q0.set(qx, qy, qz)); const gap = radius(map.far, qx, qy, qz) + r / q0.length() - l
     if (gap <= 0) return false
     q0.multiplyScalar(gap); return true
+  }
+  // A wing: a plank out from the seat, and the way is always up.
+  function lift(sail, p, r) {
+    const x = sail.d * p.x - .55, y = p.y, out = x * sail.c + y * sail.s, up = y * sail.c - x * sail.s, over = .10 + .033 * out + r - up
+    const tip = 3 * sail.long, high = (up - .1 * sail.long - .12) / (.41 + r)
+    if (abs(out - tip) < .14 + r && abs(high) < 1) { const deep = p.z - .44 + .42 * sqrt(1 - high * high) + r; if (deep > 0 && deep < .84 + 2 * r) { q0.set(0, 0, -deep); return true } } // in front of the plate
+    if (out < -r || out > tip + r * .5 || abs(p.z + .08) > .80 + r * .7 || over <= 0 || over > .95) return false
+    q0.set(-sail.d * sail.s, sail.c, 0).multiplyScalar(over); return true
+  }
+  // What a globe reaches in a direction of length one.
+  function radius(far, x, y, z) {
+    const u = (Math.atan2(x, z) / TAU + 1) * AZ, v = (Math.asin(clamp(y, -1, 1)) / PI + .5) * (EL - 1), i = floor(u), j = min(EL - 2, floor(v)), f = u - i, a = j * AZ + i % AZ, b = j * AZ + (i + 1) % AZ
+    return mix(mix(far[a], far[b], f), mix(far[a + AZ], far[b + AZ], f), v - j)
   }
   // How far the surface of a solid is from its middle, on the way to p.
   function edge({ map, m, inv }, p) {
     const [cx, cy, cz] = map.centre; q1.copy(p).applyMatrix4(inv); q1.x -= cx; q1.y -= cy; q1.z -= cz; q1.normalize()
-    const u = (Math.atan2(q1.x, q1.z) / TAU + 1) * AZ, v = (Math.asin(clamp(q1.y, -1, 1)) / PI + .5) * (EL - 1), i = floor(u), j = min(EL - 2, floor(v)), f = u - i, a = i % AZ, b = (i + 1) % AZ, far = map.far
-    return linear(m, q1).length() * mix(mix(far[j * AZ + a], far[j * AZ + b], f), mix(far[j * AZ + AZ + a], far[j * AZ + AZ + b], f), v - j)
+    const l = radius(map.far, q1.x, q1.y, q1.z); return linear(m, q1).length() * l
   }
   // Rods are the legs, once they are placed: points along a curve, and a radius.
-  const rod = (points, r, rim) => { const a = points[0], b = points[rim ? points.length >> 1 : points.length - 1], mid = a.clone().add(b).multiplyScalar(.5); let span = 0; for (const p of points) span = max(span, p.distanceTo(mid)); return { points, r, rim, mid, span:span + r } }
-  function dodge({ points, r:R, mid, span }, p, r) {
+  const rod = (points, r, rim) => { const a = points[0], b = points[rim ? points.length >> 1 : points.length - 1], mid = a.clone().add(b).multiplyScalar(.5); let span = 0; for (const p of points) span = max(span, p.distanceToSquared(mid)); return { points, line:pieces(points), r, rim, mid, span:sqrt(span) + r } }
+  function dodge({ line, r:R, mid, span }, p, r) {
     if (p.distanceToSquared(mid) > (span + r) ** 2) return false
-    let best = 1e9
-    for (let i = 0; i < points.length - 1; i++) { const a = points[i], b = points[i + 1]; q2.subVectors(b, a); const k = clamp(q1.subVectors(p, a).dot(q2) / q2.lengthSq()); q1.addScaledVector(q2, -k); const l = q1.lengthSq(); if (l < best) { best = l; q3.copy(q1) } }
-    best = sqrt(best); if (best >= R + r) return false
+    // What has just been moved clear lies right on the edge. So the last word is about lengths, not their squares.
+    const best = sqrt(hitch(line, p, 1.01 * (R + r) ** 2)); if (best >= R + r) return false
     q0.copy(q3).multiplyScalar((R + r - best) / max(best, 1e-3)); return true
   }
-  const grab = new T.Matrix4(), place = V(), away = V(), t0 = V(), t1 = V(), m0 = V(), m1 = V(), spots = Array.from({ length:13 }, () => V())
-  const spot = (o, i, to) => { const s = i / 12, u = 1 - s; return to.copy(curves[o]).multiplyScalar(u * u * u).addScaledVector(curves[o + 1], 3 * u * u * s).addScaledVector(curves[o + 2], 3 * u * s * s).addScaledVector(curves[o + 3], s * s * s) }
+  // The nearest place on a rod, if it is nearer than best: how far, squared, and the way from there in q3, on which piece and how far along it.
+  let near2 = 0, piece = 0, along1 = 0
+  function hitch(line, { x, y, z }, best) {
+    near2 = best
+    for (let n = 0, i = 0; n < line.length; n += 7, i++) {
+      const ax = x - line[n], ay = y - line[n + 1], az = z - line[n + 2], dx = line[n + 3], dy = line[n + 4], dz = line[n + 5]
+      let k = (ax * dx + ay * dy + az * dz) / line[n + 6]; k = k < 0 ? 0 : k > 1 ? 1 : k
+      const bx = ax - dx * k, by = ay - dy * k, bz = az - dz * k, l = bx * bx + by * by + bz * bz
+      if (l < near2) { near2 = l; piece = i; along1 = k; q3.set(bx, by, bz) }
+    }
+    return near2
+  }
+  const grab = new T.Matrix4(), place = V(), away = V(), t0 = V(), t1 = V(), m0 = V(), m1 = V(), spots = Array.from({ length:13 }, () => V()), WAY = Float64Array.from({ length:52 }, (_, i) => { const s = (i >> 2) / 12, u = 1 - s; return [u * u * u, 3 * u * u * s, 3 * u * s * s, s * s * s][i & 3] })
+  const spot = (o, i, to) => { const n = i * 4, w = WAY[n], h = WAY[n + 1], k = WAY[n + 2], q = WAY[n + 3], a = curves[o], b = curves[o + 1], c = curves[o + 2], d = curves[o + 3]; to.x = a.x * w + b.x * h + c.x * k + d.x * q; to.y = a.y * w + b.y * h + c.y * k + d.y * q; to.z = a.z * w + b.z * h + c.z * k + d.z * q; return to }
   const nudge = (o, i, by) => { const s = i / 12, u = 1 - s, w1 = 3 * u * u * s, w2 = 3 * u * s * s, w = max(.15, w1 * w1 + w2 * w2); curves[o + 1].addScaledVector(by, w1 / w); curves[o + 2].addScaledVector(by, w2 / w) }
   // Two tubes that cross: move the first along the normal of both, to the side where most of it is.
-  function pass(o, r, { points, r:R, mid, span }) {
-    let best = 1e9, i0 = 0, j0 = 0, k0 = 0
-    for (let i = 0; i < 13; i++) spot(o, i, spots[i])
-    for (let i = 1; i < 12; i++) if (spots[i].distanceToSquared(mid) < (span + r) ** 2) for (let j = 0; j < points.length - 1; j++) { q2.subVectors(points[j + 1], points[j]); const k = clamp(q1.subVectors(spots[i], points[j]).dot(q2) / q2.lengthSq()), l = q1.addScaledVector(q2, -k).lengthSq(); if (l < best) { best = l; i0 = i; j0 = j; k0 = k; q3.copy(q1) } }
+  function pass(o, r, { points, line, r:R, mid, span }) {
+    const wide = (span + r) ** 2; let best = 1.01 * (R + r) ** 2, i0 = 0, j0 = 0, k0 = 0
+    for (let i = 1; i < 12; i++) if (spots[i].distanceToSquared(mid) < wide && hitch(line, spots[i], best) < best) { best = near2; i0 = i; j0 = piece; k0 = along1; away.copy(q3) }
     best = sqrt(best); if (best >= R + r) return false
+    q3.copy(away)
     t0.subVectors(spots[i0 + 1], spots[i0 - 1]).normalize(); t1.subVectors(points[j0 + 1], points[j0]).normalize(); away.crossVectors(t0, t1)
     const slant = away.length()
     if (slant > .35 && points.length > 2 && j0 + k0 > .5 && j0 + k0 < points.length - 1.5) {
@@ -695,11 +735,11 @@ function make(index) {
     const o = k * 4
     for (const j of [0, 1]) { raw[j].copy(curves[o + 1 + j]); curves[o + 1 + j].addScaledVector(bent[k][j], .6) }
     // Only what is within reach of the four points it hangs on.
-    let far = 0; mid.copy(curves[o]).add(curves[o + 3]).multiplyScalar(.5); for (let j = 0; j < 4; j++) far = max(far, mid.distanceTo(curves[o + j]))
-    const reach = s => s.sail || s.mid.distanceTo(mid) < s.span + far + r + .1, near = against.filter(reach), close = legs.filter(reach)
+    let far = 0; mid.copy(curves[o]).add(curves[o + 3]).multiplyScalar(.5); for (let j = 0; j < 4; j++) far = max(far, mid.distanceToSquared(curves[o + j])); far = sqrt(far)
+    const reach = s => s.sail || s.mid.distanceToSquared(mid) < (s.span + far + r + .1) ** 2, near = against.filter(reach), close = legs.filter(reach)
     const clear = (r, turns) => { for (let turn = 0; turn < turns; turn++) { let moved = false
       for (let i = 1; i < 12; i++) { spot(o, i, place); for (const s of near) if (!(s === trunk && i < 4) && !(k > 1 && i < 3 && s === DECK[0]) && shove(s, place, r)) { moved = true; nudge(o, i, q0); spot(o, i, place) } }
-      for (const l of close) if (pass(o, r, l)) moved = true
+      let fresh = false; for (const l of close) { if (!fresh) for (let i = 0; i < 13; i++) spot(o, i, spots[i]); fresh = !pass(o, r, l); if (!fresh) moved = true }
       if (!moved) return true } }
     const free = clear(r, 3); let shift = 0
     for (const j of [0, 1]) { const c = curves[o + 1 + j]; m0.copy(c); bent[k][j].lerp(c.sub(raw[j]).clampLength(0, .7), ease); c.addVectors(raw[j], bent[k][j]); shift = max(shift, m0.distanceTo(c)) }
@@ -787,7 +827,7 @@ function make(index) {
     // What nobody may put a hand, an arm or a leg through: the heads and, in a kart, the tin and the seat.
     solids.length = rods.length = shoes.length = 0; const sills = act ? [] : SILLS
     for (const m of Hm) block(shapes.head, m)
-    if (shapes.hat) block(shapes.hat, bones[B.hat])
+    if (shapes.hat) block(shapes.hat, bones[B.hat], solids[0].thin) // it sits on the head without a size of its own
     if (!act) solids.push(...DECK)
     const walls = solids.slice(), trunk = block(shapes.torso, torso)
     // A leg also keeps clear of the hands on the wheel, of where the arms were a frame ago, and above the wings.
