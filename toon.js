@@ -587,7 +587,7 @@ function make(index) {
     if (pop > 0 && !popBefore) { stretch.v += 10.5; swZ.v += 9; pull.v += 3 } popBefore = pop
     // What the drinks do. A hiccup throws the hat, a rewind drags the body out behind the kart.
     const hic = st.hic ?? 0; if (hic > 0 && !hicBefore) { stretch.v += 12; hatY.v += 15; tilt.v += 5 * sign(sin(t * 9)); joltFor = .24 } hicBefore = hic; joltFor -= dt
-    on('hics', st.hiccups ? 1 : 0, 9); on('jolt', joltFor > 0 ? 1 : 0, 34); on('yank', st.yank ?? 0, 20); on('rope', st.rope ? 1 : 0, 13); if (st.rope) g.hand = st.rope; on('gloat', st.gloat ?? 0, 11)
+    on('hics', st.hiccups ? 1 : 0, 9); on('jolt', joltFor > 0 ? 1 : 0, 34); on('yank', (st.yank ?? 0) * (1 - .6 * (st.gloat ?? 0)), 20); on('rope', st.rope ? 1 : 0, 13); if (st.rope) g.hand = st.rope; on('gloat', st.gloat ?? 0, 11)
     // Picked in the garage: up out of the seat, and then the turn each of them is known for.
     const hello = st.greet > 0 && st.greet < 1.7; if (hello && !greeted) { stretch.v += 9; hatY.v += 7 } greeted = hello; on('greet', hello ? 1 : 0, 13)
     // What a race or a new state cuts short is still easing out. The hello runs to its end, and the sides stay.
@@ -671,11 +671,12 @@ function make(index) {
     if (gap <= 0) return false
     q0.multiplyScalar(gap); return true
   }
-  // A wing: a plank out from the seat, and the way is always up.
+  // A wing: a plank out from the seat, where the way is always up, and a plate at the end of it.
   function lift(sail, p, r) {
-    const x = sail.d * p.x - .55, y = p.y, out = x * sail.c + y * sail.s, up = y * sail.c - x * sail.s, over = .10 + .033 * out + r - up
-    const tip = 3 * sail.long, high = (up - .1 * sail.long - .12) / (.41 + r)
-    if (abs(out - tip) < .14 + r && abs(high) < 1) { const deep = p.z - .44 + .42 * sqrt(1 - high * high) + r; if (deep > 0 && deep < .84 + 2 * r) { q0.set(0, 0, -deep); return true } } // in front of the plate
+    const x = sail.d * p.x - .55, y = p.y, out = x * sail.c + y * sail.s, up = y * sail.c - x * sail.s, tip = 3 * sail.long, over = .10 + .10 * min(1, out / tip) + r - up
+    const high = (up - .22) / (.41 + r)
+    if (abs(out - tip) < .14 + r && abs(high) < 1) { const deep = p.z - .44 + .42 * sqrt(1 - high * high) + r; if (deep > 0 && deep < .84 + 2 * r) { // in front of the plate, or over it if that is not so far
+        const rise = .22 + (.41 + r) * sqrt(max(0, 1 - ((p.z - .44) / (.42 + r)) ** 2)) - up; if (rise > 0 && rise < deep) q0.set(-sail.d * sail.s, sail.c, 0).multiplyScalar(rise); else q0.set(0, 0, -deep); return true } }
     if (out < -r || out > tip + r * .5 || abs(p.z + .08) > .80 + r * .7 || over <= 0 || over > .95) return false
     q0.set(-sail.d * sail.s, sail.c, 0).multiplyScalar(over); return true
   }
@@ -709,7 +710,7 @@ function make(index) {
     }
     return near2
   }
-  const grab = new T.Matrix4(), place = V(), away = V(), t0 = V(), t1 = V(), m0 = V(), m1 = V(), spots = Array.from({ length:13 }, () => V()), WAY = Float64Array.from({ length:52 }, (_, i) => { const s = (i >> 2) / 12, u = 1 - s; return [u * u * u, 3 * u * u * s, 3 * u * s * s, s * s * s][i & 3] })
+  const grab = new T.Matrix4(), turned = new T.Matrix4(), place = V(), away = V(), t0 = V(), t1 = V(), t2 = V(), t3 = V(), m0 = V(), m1 = V(), m2 = V(), m3 = V(), ankles = V(), spots = Array.from({ length:13 }, () => V()), WAY = Float64Array.from({ length:52 }, (_, i) => { const s = (i >> 2) / 12, u = 1 - s; return [u * u * u, 3 * u * u * s, 3 * u * s * s, s * s * s][i & 3] })
   const spot = (o, i, to) => { const n = i * 4, w = WAY[n], h = WAY[n + 1], k = WAY[n + 2], q = WAY[n + 3], a = curves[o], b = curves[o + 1], c = curves[o + 2], d = curves[o + 3]; to.x = a.x * w + b.x * h + c.x * k + d.x * q; to.y = a.y * w + b.y * h + c.y * k + d.y * q; to.z = a.z * w + b.z * h + c.z * k + d.z * q; return to }
   const nudge = (o, i, by) => { const s = i / 12, u = 1 - s, w1 = 3 * u * u * s, w2 = 3 * u * s * s, w = max(.15, w1 * w1 + w2 * w2); curves[o + 1].addScaledVector(by, w1 / w); curves[o + 2].addScaledVector(by, w2 / w) }
   // Two tubes that cross: move the first along the normal of both, to the side where most of it is.
@@ -731,24 +732,55 @@ function make(index) {
   let ease = 1
   const SLACK = .035, arms = [null, null]
   const bent = Array.from({ length:4 }, () => [V(), V()]), raw = [V(), V()]
+  const ROUND = [[.5, .1, 0], [.4, .1, .5], [.4, .1, -.5], [.35, .55, .1], [.4, -.35, .1]]
   function skirt(k, r, against, legs, trunk) {
     const o = k * 4
     for (const j of [0, 1]) { raw[j].copy(curves[o + 1 + j]); curves[o + 1 + j].addScaledVector(bent[k][j], .6) }
     // Only what is within reach of the four points it hangs on.
     let far = 0; mid.copy(curves[o]).add(curves[o + 3]).multiplyScalar(.5); for (let j = 0; j < 4; j++) far = max(far, mid.distanceToSquared(curves[o + j])); far = sqrt(far)
     const reach = s => s.sail || s.mid.distanceToSquared(mid) < (s.span + far + r + .1) ** 2, near = against.filter(reach), close = legs.filter(reach)
-    const clear = (r, turns) => { for (let turn = 0; turn < turns; turn++) { let moved = false
-      for (let i = 1; i < 12; i++) { spot(o, i, place); for (const s of near) if (!(s === trunk && i < 4) && !(k > 1 && i < 3 && s === DECK[0]) && shove(s, place, r)) { moved = true; nudge(o, i, q0); spot(o, i, place) } }
-      let fresh = false; for (const l of close) { if (!fresh) for (let i = 0; i < 13; i++) spot(o, i, spots[i]); fresh = !pass(o, r, l); if (!fresh) moved = true }
-      if (!moved) return true } }
+    const clear = (r, turns, last) => { let least = 1e9; for (let turn = 0; turn < turns; turn++) { let moved = false, deep = 0; if (last) { t2.copy(curves[o + 1]); t3.copy(curves[o + 2]) }
+      for (let i = 1; i < 12; i++) { spot(o, i, place); for (const s of near) if (!(s === trunk && i < 4) && !(k > 1 && i < 3 && s === DECK[0]) && shove(s, place, s.room && i < 11 ? r + s.room * (i < 9 ? 1 : .5) : r)) { moved = true; deep = max(deep, q0.lengthSq()); nudge(o, i, q0); spot(o, i, place) } }
+      // An elbow stays on its own side. Under a head that is thrown back it would come out on the other.
+      if (k < 2) { const d = k ? 1 : -1, x = min(.22, d * curves[o].x, d * curves[o + 3].x) - d * spot(o, 6, place).x; if (x > .01) { moved = true; nudge(o, 6, q0.set(d * x, 0, 0)) } }
+      let fresh = false; for (const l of close) { if (!fresh) for (let i = 0; i < 13; i++) spot(o, i, spots[i]); fresh = !pass(o, r, l); if (!fresh) { moved = true; deep = max(deep, away.lengthSq()) } }
+      if (!moved || last && deep < 4e-4) return true; if (last && deep < least) { least = deep; m2.copy(t2); m3.copy(t3) } }
+      if (last) { curves[o + 1].copy(m2); curves[o + 2].copy(m3) } } // no way out on all sides: the best that was seen
     const free = clear(r, 3); let shift = 0
     for (const j of [0, 1]) { const c = curves[o + 1 + j]; m0.copy(c); bent[k][j].lerp(c.sub(raw[j]).clampLength(0, .7), ease); c.addVectors(raw[j], bent[k][j]); shift = max(shift, m0.distanceTo(c)) }
     // Easing may lag behind by a few centimetres, never by more. If it moved less than that, there is nothing to look for.
-    if (!free || shift > SLACK) clear(r - SLACK, 5)
+    if (free && shift <= SLACK || clear(r, 6, true)) return
+    // Squeezed in, and pushing leads nowhere. Then it goes round another way, whichever is least deep in anything.
+    const deep = () => { let most = 0
+      for (let i = 1; i < 12; i++) { spot(o, i, spots[i]); for (const s of near) if (!(s === trunk && i < 4) && !(k > 1 && i < 3 && s === DECK[0]) && shove(s, spots[i], r)) most = max(most, q0.length())
+        for (const l of close) { const R = l.r + r, far = hitch(l.line, spots[i], R * R); if (far < R * R) most = max(most, R - sqrt(far)) } }
+      // A sleeve that had to wander far from where it was meant to go has found no way out either.
+      return most + (k > 1 ? 0 : .06) * max(0, max(curves[o + 1].distanceTo(raw[0]), curves[o + 2].distanceTo(raw[1])) - .8) }
+    let least = deep(); if (least < .06) return
+    const d = k & 1 ? 1 : -1; m2.copy(curves[o + 1]); m3.copy(curves[o + 2]); const kept = [m2.clone(), m3.clone()]
+    for (const [x, y, z] of ROUND) {
+      for (const j of [0, 1]) { const c = curves[o + 1 + j].lerpVectors(curves[o], curves[o + 3], (1 + j) / 3); c.x += d * x; c.y += y; c.z += z }
+      clear(r, 6, true); const now = deep(); if (now < least - .01) { least = now; kept[0].copy(curves[o + 1]); kept[1].copy(curves[o + 2]) }
+      if (least < .03) break }
+    for (const j of [0, 1]) { curves[o + 1 + j].copy(kept[j]); bent[k][j].subVectors(kept[j], raw[j]).clampLength(0, .7) } // and starts from there in the next frame
   }
   // Every drink is a flat sign on the fist, up to 1.4 wide and as high. Where its stand-ins sit: aside and up.
   const SIGN = [[-.34, .42], [.34, .42], [-.36, .84], [.36, .84], [-.24, 1.14], [.24, 1.14]]
-  const steps = [V(), V()], trips = [0, 1].map(() => ({ kind:0, aim:V(), was:V(), left:V(), out:V() }))
+  // A hand or a foot has a top speed in m/s, and gets there in a twenty-fifth of a second from where it was last seen. So a new act starts in two or three frames and not in one.
+  const paces = Array.from({ length:4 }, () => ({ at:V(), v:-1 }))
+  const start = (k, p, top, dt) => { const { at, v } = paces[k]; const far = min(top, v + top * 25 * dt) * dt; if (v < 0 || p.distanceTo(at) <= far) return false; p.sub(at).setLength(far).add(at); return true }
+  // The same for a hand, which goes round the heads in an arc on its way, past the side that is its own.
+  const swing = (k, p, top, dt, d) => {
+    const { at, v } = paces[k], far = min(top, v + top * 25 * dt) * dt; if (v < 0 || p.distanceTo(at) <= far) return false
+    m1.copy(solids[0].mid); if (twins) m1.add(solids[1].mid).multiplyScalar(.5)
+    const a = q1.subVectors(at, m1), b = q2.subVectors(p, m1), la = max(.01, a.length()), lb = max(.01, b.length()); a.multiplyScalar(1 / la); b.multiplyScalar(1 / lb)
+    const turn = Math.acos(clamp(a.dot(b), -1, 1)), f = far / Math.hypot(turn * (la + lb) / 2, lb - la)
+    if (f >= 1) return false
+    // What of the way ahead stands across a. Straight through the middle there is none, and then it is outwards.
+    q3.copy(b).addScaledVector(a, -a.dot(b)); if (turn > 2.6) q3.x += d * (turn - 2.6); q3.addScaledVector(a, -a.dot(q3)); if (q3.lengthSq() < 1e-8) q3.set(0, 1, 0).addScaledVector(a, -a.y); q3.normalize()
+    p.copy(m1).addScaledVector(a, cos(turn * f) * mix(la, lb, f)).addScaledVector(q3, sin(turn * f) * mix(la, lb, f)); return true }
+  const land = (k, p, dt) => { const q = paces[k]; if (dt > 0) q.v = q.v < 0 ? 0 : p.distanceTo(q.at) / dt; q.at.copy(p) }
+  const steps = [V(), V()], trips = [0, 1].map(() => ({ kind:0, aim:V(), was:V(), left:V(), out:V(), way:null }))
   let posed = 0, drink = 0, thrown = 0, cupHand = 1, served = 0
   const serve = id => { if (id !== served) for (const c of cup) c.geometry = drinkShape(id); served = id }
   const empty = () => { drink = thrown = pour.x = pour.v = 0; bones[B.drink].makeScale(0, 0, 0); for (const c of cup) c.visible = false }
@@ -771,7 +803,7 @@ function make(index) {
     const holdAt = d => { const lift = d * turn; return .12 + (lift > 0 ? .34 * (1 - exp(-lift / .34)) : (twins ? -.20 : -.34) * (1 - exp(lift / .34))) }
     const onRim = d => { const a = holdAt(d); return at(rim, d * .56 * cos(a), .56 * sin(a), .02) }
     const gripAt = (m, d, h) => m.copy(rim).multiply(tmp.makeRotationZ(d * (holdAt(d) - .12))).setPosition(h).multiply(tmp.makeRotationY(d * .95))
-    const fists = act ? [] : [[-1, g.freeL], [1, g.freeR]].flatMap(([d, w]) => { const p = onRim(d), l = 1 - clamp(w * 2), m = gripAt(new T.Matrix4(), d, p); return [[p, .17 * l], [at(m, 0, 0, .17), (twins ? .24 : .19) * l]] })
+    const fists = act ? [] : [[-1, g.freeL], [1, g.freeR]].flatMap(([d, w]) => { const p = onRim(d), l = 1 - clamp(w * 2), m = gripAt(new T.Matrix4(), d, p); return [[p, (.17 + .05 * g.back) * l], [at(m, 0, 0, .17), ((twins ? .24 : .19) + .06 * g.back) * l]] })
     const hoop = act ? [] : Array.from({ length:13 }, (_, i) => [at(rim, .56 * cos(i / 12 * TAU), .56 * sin(i / 12 * TAU), 0), .05 + .18 * g.hics])
     const shapes = reachOf(index, A)
     // head(s)
@@ -827,16 +859,17 @@ function make(index) {
     // What nobody may put a hand, an arm or a leg through: the heads and, in a kart, the tin and the seat.
     solids.length = rods.length = shoes.length = 0; const sills = act ? [] : SILLS
     for (const m of Hm) block(shapes.head, m)
-    if (shapes.hat) block(shapes.hat, bones[B.hat], solids[0].thin) // it sits on the head without a size of its own
+    // The hat sits on the head without a size of its own. A brim is thinner than its map can tell, so a sleeve stays a little farther off.
+    if (shapes.hat) block(shapes.hat, bones[B.hat], solids[0].thin).room = id === 'nubbs' ? .08 : 0
     if (!act) solids.push(...DECK)
     const walls = solids.slice(), trunk = block(shapes.torso, torso)
     // A leg also keeps clear of the hands on the wheel, of where the arms were a frame ago, and above the wings.
     const knees = walls.slice(), sleeves = act ? [] : arms.filter(Boolean)
     for (const [p, r] of fists) if (r > .03) knees.push({ mid:p, span:r })
-    if (!act && st.flap) for (const d of [-1, 1]) knees.push({ sail:{ d, c:cos(st.flap), s:sin(st.flap), long:max(.02, clamp((st.air ?? 0) * 2.7)) } })
+    const sails = act || !st.flap ? [] : [-1, 1].map(d => ({ sail:{ d, c:cos(st.flap), s:sin(st.flap), long:max(.02, clamp((st.air ?? 0) * 2.7)) } })); knees.push(...sails)
 
     // legs over the side of the can, shoes keeping time
-    const ring = act ? null : rod(hoop.map(h => h[0]), .062, true), below = [...sills, ...sleeves, ...ring && g.rope > .05 ? [ring] : []]
+    const ring = act ? null : rod(hoop.map(h => h[0]), .062, true), below = [...sills, ...sleeves, ...ring && max(g.rope, g.yank) > .05 ? [ring] : []]
     for (const [d, foot, curve] of [[-1, B.footL, K.legL], [1, B.footR, K.legR]]) {
       const hip = act && !seated ? at(torso, d * (twins ? .46 : .28), .05, 0) : V(d * (twins ? .46 : .32), .31 + up0, twins ? -.20 : -.10), tap = max(0, cos(beat * PI + (d > 0 ? 0 : PI))) ** 2, f = V(d * 1.38, .0, .08), into = lean.x * d
       let rx = -.34 * tap * idle * 1.4, ry = -d * .30, rz = 0, w
@@ -862,11 +895,14 @@ function make(index) {
         if (seated) { f.set(d * .74, .36, -1.02); rx = 1.12 + .08 * sin(t * 1.7 + d); ry = -d * (.42 + .16 * sin(t * 2.3)) }
       }
       // A shoe is two balls for this, the heel and the toe, the way it points.
-      Q2.setFromEuler(E.set(rx, ry, rz, 'YXZ')); m0.set(0, -.09, .02).applyQuaternion(Q2); m1.set(0, -.10, -.26).applyQuaternion(Q2)
-      const step = steps[d < 0 ? 0 : 1], kick = (r, turns, all) => { for (let turn = 0; turn < turns; turn++) { let moved = false; for (const w of knees) if (all || !w.sail) for (const part of [m0, m1]) if (shove(w, place.addVectors(f, part), r + (w === DECK[0] ? .09 * g.press * g.press : 0))) { f.add(q0); moved = true } if (!moved) return true } }
+      Q2.setFromEuler(E.set(rx, ry, rz, 'YXZ')); m0.set(0, -.13, -.01).applyQuaternion(Q2); m1.set(0, -.13, -.25).applyQuaternion(Q2); const over = !act && abs(rx) > 1 ? ankles.set(0, .06, .02).applyQuaternion(Q2) : null // upside down, the ankle is what hangs lowest
+      // The wing unfolds right through a shoe. It has to be on its way over it before the tip comes, two or three frames after the kart left the ground.
+      if (sails.length) { const { c, s } = sails[0].sail; f.y = max(f.y, (max(0, d * f.x - .55) * s + .40) / c) }
+      start(d < 0 ? 2 : 3, f, 20, elapsed)
+      const step = steps[d < 0 ? 0 : 1], kick = (r, turns, all) => { for (let turn = 0; turn < turns; turn++) { let moved = false; for (const w of knees) if (all || !w.sail) for (const part of [m0, m1]) if (shove(w, place.addVectors(f, part), r + (w === DECK[0] ? .09 * g.press * g.press : 0))) { f.add(q0); moved = true } if (over) for (const w of walls) if (shove(w, place.addVectors(f, over), .13)) { f.add(q0); moved = true } if (!moved) return true } }
       // The end of a wing sweeps past a foot in three frames when it folds. That may graze the shoe, but it must not kick it, so only what is deep in it moves at once.
-      mid.copy(f); const out = kick(.24, 3, true); step.lerp(f.sub(mid), ease); if (!out || step.distanceTo(f) > SLACK) { f.addVectors(mid, step); kick(.24 - SLACK, 3) } else f.addVectors(mid, step)
-      kick(.17, 1, true)
+      mid.copy(f); const out = kick(.26, 3, true); step.lerp(f.sub(mid), ease); if (!out || step.distanceTo(f) > SLACK) { f.addVectors(mid, step); kick(.26 - SLACK, 3) } else f.addVectors(mid, step)
+      kick(.19, 1, true); land(d < 0 ? 2 : 3, f, elapsed)
       mat(foot, null, f.x, f.y, f.z, rx, ry, rz, 1.06); shoes.push(rod([at(bones[foot], 0, -.09, .02), at(bones[foot], 0, -.10, -.26)], .24))
       const ankle = at(bones[foot], 0, .06, .02), fly = act ? 0 : clamp(g.air), low = act ? 0 : clamp(max(g.rope, 2 * g.yank * (1 - max(g.freeL, g.freeR) * g.yank))) * (1 - fly); limb(curve, hip, ankle, act && !seated ? V(d, .1, -.5) : V(d * .45 * (1 - fly), 1 - .9 * low, .35 * fly), act ? seated ? 1.16 : .96 : min(twins ? 1.24 : 1.32, .12 * (1 - fly) + (1.12 - .07 * fly) * hip.distanceTo(ankle)), .06 * sin(t * 4 + d) * g.under + .05 * sin(t * 31) * pull.x)
       skirt(curve, .115, knees, below); rods.push(rod(along(curve), .112))
@@ -901,10 +937,10 @@ function make(index) {
         else if (g.hit > .3) { /* as for a knock */ }
         else if (g.yank > .8) { put(d * (1.78 + .08 * sin(t * 29 + d)), 1.62 + .16 * sin(t * 33 + d * 1.7), -.62); fingers = V(d * .7, .5, -.75) } // left behind by the rest
         else if (g.rope > .5 && d === g.hand) { put(d * .92, 1.62, -.16); fingers = V(d * .15, .9, -.55) }
-        else if (g.gloat > .5 && d === -g.side) { put(d * 1.16, .86 + .32 * abs(sin(t * 12)) + .62 * g.air, .06); fingers = V(d * .3, -.4, -1); palm = V(0, 1, 0) }
-        else if (g.gloat > .5) { put(d * (1.22 + .06 * sin(t * 24)), 1.74 + .10 * sin(t * 24), .10); fingers = V(d * .9, .8, .3) }
-        else if (g.hics > .5 && g.rope < .5 && d > 0) { // a hand over the mouth, thrown off by every jolt
-          if (g.jolt < .5) { const q = unit(.12, -.34); lay(mine, q[0] * .4, A.c[1] + q[1] * .4, q[2] * .4, V(-1, -.12, 0)) } else { put(id === 'bram' || twins ? 1.70 : 1.38, 1.50, -.20); fingers = V(.8, .7, 0) } }
+        else if (g.gloat > .5 && d === -g.side) { put(d * (twins ? 1.44 : 1.16), .86 + .32 * abs(sin(t * 12)) + .62 * g.air, .06); fingers = V(d * .3, -.4, -1); palm = V(0, 1, 0) }
+        else if (g.gloat > .5) { put(d * ((twins ? 1.44 : 1.22) + .06 * sin(t * 24)), 1.74 + .10 * sin(t * 24), .10); fingers = V(d * .9, .8, .3) }
+        else if (g.hics > .5 && g.rope < .5 && d > 0) { // a hand over the mouth, thrown off by every jolt, and Jo's by a boost
+          if (g.jolt < .5 && !(twins && g.boost > .5)) { const q = unit(.12, -.34); lay(mine, q[0] * .4, A.c[1] + q[1] * .4, q[2] * .4, V(-1, -.12, 0)) } else { put(id === 'bram' || twins ? 1.70 : 1.38, 1.50, -.20); fingers = V(.8, .7, 0) } }
       }
       if (act) {
         const s = sin(ph * 2)
@@ -941,41 +977,51 @@ function make(index) {
       const h = V().lerpVectors(on, free, clamp(w)), arc = (.175 + .35 * g.lose) * bell(w); h.y += arc; h.x += jx
       const fist = w < .5 || holding, long = twins ? 1.0 : id === 'nubbs' ? 1.32 : 1.18
       const y = fist ? null : fingers ? fingers.normalize().clone() : g.lose > .4 ? V(d * .25, -1, .05).normalize() : g.back > .5 ? V(d * .25, .25, 1).normalize() : V(d * .45 + .35 * sin(ph * 2), 1, -.1).normalize()
+      if (y && !flat && trip.way) { P.copy(trip.way).negate().lerp(y, ease); if (P.lengthSq() > .05) y.copy(P).normalize() }
       // A resting palm faces out from the middle of a head, or from the axis of the body. The fingertips
       // lie against it, so that the cuff stands clear.
       const z = palm ?? V(0, 0, 1), settle = () => { if (!flat || !y) return
         const q = place.copy(h).applyMatrix4(flat.inv); q.y = flat === trunk ? 0 : (q.y - flat.map.centre[1]) * flat.map.squat; linear(flat.m, z.copy(q)).normalize()
         y.copy(fingers).addScaledVector(z, -fingers.dot(z)).normalize().addScaledVector(z, -.30).normalize(); across?.crossVectors(y, z).normalize() }
       // Out of everything that is in the way: the palm first, then the fingers, or the fist and what it holds.
-      let clear, across, open
+      let clear, across, open, held = false, firm = min(1, w * 5) // a hand on the wheel stays there
+      const behind = paces[d < 0 ? 0 : 1].v >= 0 && paces[d < 0 ? 0 : 1].at.distanceTo(h) > .1
       const from = V().copy(h), standing = V(d * .16 + lean.x * .20 + g.drift * (.03 + .06 * g.press) * sin(t * 46), 1, .06 + .10 * g.speed).normalize(), wide = cupped ? V(1, 0, d * .22).addScaledVector(standing, -standing.x - standing.z * d * .22).normalize() : null
-      if (w > .02 && !brim) {
-        across = y ? V().crossVectors(y, palm ?? V(0, 0, 1)).normalize() : null; const sleeve = fist ? w < .5 ? V().setFromMatrixColumn(gripAt(grab, d, h), 2) : V().subVectors(a, h).normalize() : null
-        const push = (up, r, side = 0) => { let moved = false; const spot = () => { place.copy(h); if (up) place.addScaledVector(fist ? sleeve : y, up); if (side) place.addScaledVector(across, side); return place }
-          for (const s of solids) if (shove(s, spot(), r)) { h.addScaledVector(q0, min(1, w * 5)); moved = true }
+      // How a fist is turned. Round the wheel it follows the rim, round a can the arm comes in along its local +Z, and on the way from one to the other it turns.
+      const wrist = m => {
+        if (w > .02) {
+          const z = V().subVectors(a, h).normalize(), y = cupped ? V().copy(standing) : V(1, .35 * d, .12); y.addScaledVector(z, -y.dot(z)).normalize(); m.makeBasis(V().crossVectors(y, z), y, z)
+          if (w < .5) { const k = 2 * w; m.makeRotationFromQuaternion(Q.setFromRotationMatrix(gripAt(grab, d, h)).slerp(Q2.setFromRotationMatrix(m), k * k * (3 - 2 * k))) }
+          // The sleeve leads on from where it was in the last frame, also when an open hand becomes a fist.
+          if (trip.way) { const x = V(), y = V(), z = V(); m.extractBasis(x, y, z); P.copy(z).lerp(trip.way, 1 - ease); if (P.lengthSq() > .05) { z.copy(P).normalize(); y.addScaledVector(z, -y.dot(z)); if (y.lengthSq() < .01) y.crossVectors(z, x); y.normalize(); m.makeBasis(x.crossVectors(y, z), y, z) } }
+        } else gripAt(m, d, h)
+        return m }
+      if ((w > .02 || behind) && !brim) {
+        across = y ? V().crossVectors(y, palm ?? V(0, 0, 1)).normalize() : null; const sleeve = V()
+        let most = 0; const push = (up, r, side = 0) => { let moved = false; const spot = () => { place.copy(h); if (up) place.addScaledVector(fist ? sleeve : y, up); if (side) place.addScaledVector(across, side); return place }
+          for (const s of solids) if (shove(s, spot(), r)) { most = max(most, q0.lengthSq()); h.addScaledVector(q0, firm); moved = true }
           // The drink on the fist gives way sideways, as far as it takes to come out from under a brim too.
-          if (cupped && !thrown) for (const [x, up] of SIGN) for (const s of [...solids, ...shoes]) if ((s.points ? dodge : shove)(s, place.copy(h).addScaledVector(standing, up).addScaledVector(wide, x), .35)) {
-            const n = q0.length(), away = Math.hypot(q0.x, q0.z), k = min(1, w * 5); if (away > .4 * n) { h.x += q0.x * k * (n / away) ** 2; h.z += q0.z * k * (n / away) ** 2 } else h.x += d * n * k; moved = true }
-          for (const s of [...rods, ...shoes]) if (!s.rim && dodge(s, spot(), r)) { h.addScaledVector(q0, min(1, w * 5)); moved = true }
+          if (cupped && !thrown) for (const [x, up] of SIGN) for (const s of [...solids, ...shoes]) if ((s.points ? dodge : shove)(s, place.copy(h).addScaledVector(standing, s.points && up < .5 ? .22 : up).addScaledVector(wide, x), s.points && up < .5 ? .24 : .35)) { // a shoe may come at it from below
+            const n = q0.length(), away = Math.hypot(q0.x, q0.z), k = firm; if (s.points) h.addScaledVector(q0, k); else if (away > .4 * n) { h.x += q0.x * k * (n / away) ** 2; h.z += q0.z * k * (n / away) ** 2 } else h.x += d * n * k; moved = true }
+          for (const s of [...rods, ...shoes]) if ((!s.rim || held) && dodge(s, spot(), r)) { most = max(most, q0.lengthSq()); h.addScaledVector(q0, firm); moved = true }
           return moved }
-        clear = (less, turns) => { for (let turn = 0; turn < turns; turn++) { settle(); if (!(fist ? push(0, (cupped ? .27 : holding ? .27 + .12 * g.press : .20) - less) | push(.19, .22 - less) : flat ? push(0, .105 - less) | push(-.17, .19 - less) | push(.34, .07 - less) | push(.16, .08 - less, -.22) | push(.16, .08 - less, .22) : push(.04, .17 - less) | push(.32, .13 - less) | push(-.17, .21 - less) | push(.15, .08 - less, -d * .24) | push(.32, .09 - less, d * .12))) return true } }
+        clear = (less, turns, last) => { let least = 1e9; for (let turn = 0; turn < turns; turn++) { most = 0; if (last) t2.copy(h); if (fist) sleeve.setFromMatrixColumn(wrist(turned), 2); else settle(); if (!(fist ? push(0, (cupped ? .27 : holding ? .27 + .12 * g.press : .20) - less) | push(.19, .22 - less) : flat ? push(0, .105 - less) | push(-.17, .19 - less) | push(.34, .07 - less) | push(.16, .08 - less, -.22) | push(.16, .08 - less, .22) : push(.04, .17 - less) | push(.32, .13 - less) | push(-.17, .21 - less) | push(.15, .08 - less, -d * .24) | push(.32, .09 - less, d * .12))) return true; if (last) { if (most < 4e-4) return true; if (most < least) { least = most; t3.copy(t2) } } } if (last) h.copy(t3) }
         open = clear(0, 5)
       }
       trip.out.lerp(from.subVectors(h, from), w > .02 ? ease : 1); h.sub(from).add(trip.out)
-      if (!open || from.distanceTo(trip.out) > SLACK) clear?.(SLACK, 5); trip.was.copy(h); trip.was.y -= arc
+      // Where it wants to go may lie behind a head. Held back to its pace, it slides round it.
+      if (act ? start(d < 0 ? 0 : 1, h, 34, elapsed) : swing(d < 0 ? 0 : 1, h, 34, elapsed, d)) { held = true; firm = 1; clear?.(flat ? 0 : SLACK, 8, true) } else if (!open || from.distanceTo(trip.out) > SLACK) clear?.(flat ? 0 : SLACK, 8, true); land(d < 0 ? 0 : 1, h, elapsed); trip.was.copy(h); trip.was.y -= arc
       const dir = h.clone().sub(a).normalize(), bulge = V(d * 1.0, w > .5 ? -.25 : -.42, w > .5 ? .25 : .42)
       if (cupped) bulge.set(d, .12, .3)
       if (g.lose > .4) bulge.set(d, .9, 0); else if (flat && !act && g.hics > .5) bulge.set(d, .8, .1); else if (flat && !act && id === 'nubbs' && g.air > .5) bulge.set(d, .25, .1)
       if (g.boost > .3 && w < .5) bulge.set(d * .5, .15, .6); else if (w < .5 && !act) bulge.y += .85 * max(g.air, g.yank)
+      if (g.gloat > .5 && g.yank > .2) bulge.set(d, .3, .1)
       let cuff
       if (fist) {
-        if (w < .5) { gripAt(bones[grip], d, h); cuff = at(bones[grip], 0, 0, .27) }
-        else { // round the can: the arm comes in along local +Z
-          const z = dir.clone().negate(), y = cupped ? V().copy(standing) : V(1, .35 * d, .12); y.addScaledVector(z, -y.dot(z)).normalize(); const x = y.clone().cross(z)
-          bones[grip].makeBasis(x, y, z).setPosition(h); cuff = at(bones[grip], 0, 0, .27) }
+        wrist(bones[grip]).setPosition(h); cuff = at(bones[grip], 0, 0, .27); trip.way = V().setFromMatrixColumn(bones[grip], 2)
         mat(openB, null, 0, 0, 0, 0, 0, 0, 0)
       } else {
-        settle(); z.addScaledVector(y, -y.dot(z)).normalize(); const x = y.clone().cross(z); bones[openB].makeBasis(x, y, z).setPosition(h); cuff = at(bones[openB], 0, -.19, 0)
+        settle(); z.addScaledVector(y, -y.dot(z)).normalize(); const x = y.clone().cross(z); bones[openB].makeBasis(x, y, z).setPosition(h); cuff = at(bones[openB], 0, -.19, 0); trip.way = y.clone().negate()
         mat(grip, null, 0, 0, 0, 0, 0, 0, 0)
       }
       if (cupped) { // it stands in the fist with a face to the back, whichever way the fingers point
@@ -984,7 +1030,7 @@ function make(index) {
       } else if (d === -1) { if (holding) bones[B.can].copy(bones[grip]); else if (g.side > 0) bones[B.can].makeScale(0, 0, 0) } else { if (holding) bones[B.can].copy(bones[grip]); else if (g.side < 0) bones[B.can].makeScale(0, 0, 0) }
       if (holding && !cupped) { const k = 1 + .55 * g.press + .05 * sin(t * 60) * g.press; bones[B.can].multiply(tmp.makeScale(k, 1 + .25 * g.press, k)) }
       limb(curve, a, cuff, bulge, min(long, .30 + 1.25 * a.distanceTo(cuff)), .05 * sin(t * 5 + d) * g.under + .03 * shake)
-      skirt(curve, .10, solids, [...rods, ...shoes], trunk)
+      skirt(curve, .10, [...solids, ...sails], [...rods, ...shoes], trunk)
       const sleeve = rod(along(curve), .10); arms[d < 0 ? 0 : 1] = sleeve; rods.push(sleeve)
     }
     if (!cup.length || act || !(drink || thrown)) bones[B.drink].makeScale(0, 0, 0)
