@@ -48,7 +48,7 @@ function drinkCard(id,size=320){
     shape(oval(x,-168,26,10),'#d9f2ff',null,8)}
    shape(P('M-60 -22H60V10H-60Z'),'#ffce35','#d89410',9,0,-9);shape(P('M-13 -30H13V18H-13Z'),cream,paper,8)
    line(P('M-40 112Q-34 100 -22 104M-8 142Q0 130 12 136M46 142Q56 134 64 142'),6,'#58c1ff')})
-  dash('M-120 -92L-62 -146','M-160 -44L-104 -96','M58 128L112 76','M104 144L146 104')
+  dash('M-116 -72L-48 -138','M-152 -82L-106 -127','M58 128L112 76','M104 144L146 104')
   break}
  case 3:{ // Hic-Hop: a hiccup hops from one to the next
   shape(P('M-118 34Q-150 -30 -112 -86Q-66 -142 18 -132Q104 -122 112 -52Q116 20 40 38Q4 47 -30 45L-104 104L-82 40Q-104 44 -118 34Z'),'#a4ee1f','#5fae0b',10,-9,-13)
@@ -58,7 +58,7 @@ function drinkCard(id,size=320){
   line(P('M-94 -98Q-60 -122 -14 -120'),8,'#fff')
   shape(P('M58 108Q50 78 82 70Q132 62 140 94Q144 128 104 130L76 146L80 128Q62 124 58 108Z'),cream,'#d8efae',9,-5,-6)
   line(P('M80 92V112M80 102H93M94 92V112M107 101V112M107 91V91M126 101Q114 98 115 106Q116 114 127 111'),6)
-  c.setLineDash([2,17]);line(P('M-58 126Q-6 64 46 112'),10);c.setLineDash([])
+  for(const [x,y,r] of [[-60,130,5],[-46,112,6],[-26,99,7],[-3,94,8],[21,98,9]]){c.fillStyle=ink;c.fill(oval(x,y,r))}
   break}
  case 4:{ // Rewind Root: a root that has turned round, and takes somebody back the way they came
   const pts=[];for(let a=-2.8;a>-7.6;a-=.05){const k=(-2.8-a)/4.8,r=112+7*Math.sin(a*5)*(1-k*.4);pts.push([Math.cos(a)*r+6,Math.sin(a)*r+4,14+13*k])}
@@ -103,7 +103,7 @@ function drinkCard(id,size=320){
  }
  // The edge: the whole outline once more in cream and once more in ink, behind the drawing.
  const [out,o]=sheet(),mask=(col,r)=>{
-  const [m,k]=sheet();k.setTransform(1,0,0,1,0,0);for(let a=0;a<TAU;a+=PI/18)k.drawImage(art,Math.cos(a)*r*size/420,Math.sin(a)*r*size/420)
+  const [m,k]=sheet();k.setTransform(1,0,0,1,0,0);for(const f of [1,.55])for(let a=0;a<TAU;a+=PI/18)k.drawImage(art,Math.cos(a)*r*f*size/420,Math.sin(a)*r*f*size/420)
   k.globalCompositeOperation='source-in';k.fillStyle=col;k.fillRect(0,0,size,size);o.drawImage(m,0,0)}
  o.setTransform(1,0,0,1,0,0)
  mask(ink,20);mask(cream,14);o.drawImage(art,0,0)
