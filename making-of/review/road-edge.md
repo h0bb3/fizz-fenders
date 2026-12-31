@@ -1,0 +1,14 @@
+**Verdict — accept f2320e8 on main. Handling and phone gauges matched exactly. No new rail kink or obstruction. One documentation nit.**
+
+I compared the game against parent 46ecc11, whose game files match bec2535. I ran 24 Highpour races and 24 Twist-Off Cap Chases with four scripted drivers, three chassis and two seeds and steering limits. At 120 Hz all six karts matched at every one of 343,544 steps, including speed, turn, lateral position, wall hits, boost, bubbles, inventory and finishes. All 171,779 gauge snapshots matched. I fed the host phone axes through `phones.js:31–55` and sampled `party.js:124`. This was a local simulation of the inputs.
+
+- All 9,600 centre samples, tangents, curvatures, lap lengths, jumps and dive limits matched. The other four plots matched in every field. Speed and steering use grade and curvature. Wall and pickup rules use lane coordinates (`race.js:196–201,274–275,341–364`, `items.js:348`).
+- At Highpour 1145 m the low edge went from 3.52 m below water to 0.602 m above. At x = −8.18 the kart went from −2.45 to +1.06 m relative to water. The underwater flag follows kart height (`engine.js:105`). Outside the 16 m transition the lowest edge was +0.601 m on Highpour and +0.602 m on Twist-Off.
+- The chase, rear and spectator cameras follow the new slope (`view.js:271–311,544–552`). At 50 m/s the largest chase position difference between builds was 4.32 m on Highpour and 1.17 m on Twist-Off. The stripe, gantry and line pose were unchanged. The high and low rails shared every edge vertex with the deck. Peak turns between successive rail segments near the edits went from 3.88° to 3.85° and 5.09° to 4.56°. I saw no corner at the joins.
+- The 1182 m bubble follows the road, still at x = −5. The outer cans at 743 m on Twist-Off shift 0.60 m with their bases (`seams.js:159`, `cup.js:34–35`). All 36 cans aligned. Highpour’s two exit hoops, posts and signs move with the road. So do Twist-Off’s posts and two pennant lines. Nearby islands and two floes shift too (`bay.js:276,303,387,472`, `landmarks.js:593`). Of 4,788 lane and sightline rays per build, only the sea registered, now confined to the Highpour dive exit. Muted local Chromium, analytics blocked.
+
+**Nit · `bay.js:29–46`, `AGENTS.md:44`.** The 16 m exemption applies to the initial limit. The smoothing spreads into it. At the 1111 m exit the roll changes from −24.36° to −18.80°. Say “exclude the first 16 m when computing the limit” and distinguish wet length from changed roll. Twist-Off’s 25 m describes the old submerged rail. Roll changes over 700–801 m there and 1098–1217 m on Highpour. Keep the easing.
+
+Evidence and matched views are in `.work/road-check/`.
+
+I repeated all 48 traces and the geometry checks on 87fb695 against 46ecc11. Same results. The wet stretch at Highpour’s dive exit shrank from 70 m to 10 m. Twist-Off’s 25 m disappeared.
