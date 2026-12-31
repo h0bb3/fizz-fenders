@@ -344,3 +344,58 @@ Default against `#seams=0`, same seeds, 30 solo races per cell (all five race co
 
 ## Tests
 `seams` and `fenders` pass here. Each of these faults makes `seams.sh` fail: the default silently back to stock, the default set to 1, Easy Pop given the bubbles and the lift, the default writing to the stock record keys, and the paint not taken off before a class change. `live.sh` also asserts the default on the published page (read, not run).
+
+---
+
+# Sixth commit: 8764108 against 7dfd4b2 (sound controls, idle finishes, labels), with 45cfb49 (the finished phone)
+
+**Verdict:** correct, and it can stay. K1, K2, K3, M1 and M3 are closed. M2 is closed for keyboard, gamepad and a phone that lies level, but **not for a phone that steers by tilt and is put down askew** (P1). That is the default way to hold a phone, so fix P1 next. Three smaller points.
+
+| Point | Closed? | By doing |
+|---|---|---|
+| K1 volume and hint | **Yes** | 0 saved, reload, + three times: the hint goes. − to 0 while driving: it comes. + takes it away. |
+| K2 partial sound failure | **Yes** | One file blocked at a time: the hint shows for each of `menu`, `rag`, `race`, `last`, `engine`, and when only `tick` arrives. It stays away when only `go` and `lap` are missing. With the network back it goes by itself. |
+| K3 slider by mouse | **Yes** | Click, drag and drag past the end at 1280x720 (one view), 1920x810 (two) and 960x540 (four). The hint lies clear of the slider and can be clicked. After Escape the arrow keys steer the kart, not the slider. |
+| M1 finished phone | **Yes** | Two phones: "Finished · 1ST / The others have 31 s", the other "6TH · Lap 1/4 · 31 s". Phone and screen were more than 1 s apart in 8 of 885 samples, and the phones follow the cut to 5. |
+| M2 stopped player | **Partly** | See P1. Otherwise: standing still, 12.9 s instead of 35; letting go at full speed, 16.3 to 16.6 s in the three classes. |
+| M3 the 55 m limit | **Yes** | Set back to 100 m, `line.sh` fails. |
+| Seat label on the lap box | **Yes** | Driven in two to four views at four sizes: 0 overlaps. The parent has 11 with the same script, all at 1920x810. |
+
+## Findings
+
+### P1 (minor, but M2 stays open where most people play): a tilted phone counts as input
+- **Where:** `race.js`, `human()`: `turn` resets `finishIdle`. A phone in tilt mode sends steering all the time, with no thumb on it. The dead zone is 4° from the driver's neutral.
+- **See it:** two phones. P1 finishes, P2 has let go and lays the phone down 8° to one side (steering 0.13): everybody waits the full 35 s. The same at 20°. Laid level, or flat on a table: 13 s. Any steering above 0 is enough; 0.01 does it.
+- **Suggestion:** drop `turn` from that condition. The clock only runs while the kart stands still, and steering moves nothing then. I tried it in a copy: the wait is 12.9 s at every steering value. `line.sh` uses a tap on `KeyA` as the sign of life; use the gas key instead.
+
+### P2 (minor, your decision): coming back after the cut does not give the time back
+- **See it:** P2 stands still for 8 s, the clock goes from 27 to 5, and P2 drives on 1 s later: DNF 4 s after that, with 22 s of the allowance never used. Nothing on the phone or the screen warns before the cut.
+- **Suggestion:** remember what was cut and give it back on the first gas; or say "Still there?" from about 5 s.
+
+### P3 (minor): `sound.sh` no longer notices a sound that plays twice
+- **Where:** `tools/sound.sh`: the checks were made at a fixed time and are now `until=`, true at the first instant. `h("splash:0")===1` passes before a second splash can come.
+- **See it:** make the splash sound again 0.25 s later (heard twice): the new `race` part passes, the parent's fails. The parent's passes without the fault.
+- **Suggestion:** after the part, one `assert` that the one-off sounds (`splash`, `surface`, `pop`, `go`) are still at 1.
+
+### P4 (minor, older than this commit): the phone of a driver who did not finish shows a place
+- **See it:** the screen says DNF, the phone "6TH · Bram". With shorter waits it is seen more often. Suggest "DNF · Bram".
+
+## What the idle rule does in the other cases
+| Case | Result |
+|---|---|
+| Coasts on purpose | Never counted while the kart moves. From full speed it takes 2.5 to 10.6 s to stop, on all six courses, and only then do the 8 s begin. |
+| Keyboard, one key held | Gas, brake or drift: the full 35 s. Drink held, look back, or left and right together: counts as idle, 12.9 s. A tap on gas each 7 s holds the clock open. |
+| Phone stalls for 3 s | The CPU takes the kart for a moment, the count starts again, no early cut. |
+| Phone stalls for 1.2 s near the end of the count | The count goes on: cut at 8 s. Reasonable. |
+| Phone gone, or gamepad lost (CPU seat) | Never idle: the full allowance, as before. When the CPU seat is home, an idle seat gets its own 8 + 5 s. |
+| One idle, one still driving | The clock stays open for the driver. The idle one's 8 s start when the driver is home, so up to 13 s more. |
+| Frozen by a Still Soda | The count starts again. |
+| Pause, restart, next Cup heat | Clock and count stand still on pause; both are 0 after a restart; the next heat works and points are given. |
+| Solo, Time Trial, Cap Chase | Not touched: no clock and no count in 70 s without input, and Cap Chase ends at 45 s. |
+| CPUs still out when the clock is cut | Six races, up to four CPUs out when P1 came home: none got DNF. |
+
+## Tests
+- `fenders`, `line`, `host.mjs` and all eight parts of `sound` pass here, `sound` on a machine with a load of about 28. The longer waits do their job.
+- Each fault fails its suite at the right check: no cut, coasting counted as idle, 100 m on Full Fizz, the label over the lap box, no hint refresh, "Sound failed" only for a total failure, the slider without the mouse.
+- `link/test/grip.js` passes over both transports, run one at a time (the first try, both together, hit my own 280 s limit in the second half). It covers "Finished", the clock on both phones and Pause.
+- **Not checked:** real phones (tilt was a simulated sensor), the real-time profile, frame times, and the suites this commit does not touch.
