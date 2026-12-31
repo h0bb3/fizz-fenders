@@ -24,7 +24,9 @@
 // DRINKS=0 measures the look of #drinks=0.
 // JUMP=1 lists jerks instead: how far a limb lands from where its last step was taking it, the worst of each
 // place. JUMP=2 lists how far it goes in a frame. Compare them with an earlier version, since every change of
-// act has some.
+// act has some. JUMP=3 lists how far the middle of a limb goes in a frame beyond what its two ends do, which
+// is an elbow that snaps while the hand rests, and any limb whose middle hangs further than 80 cm from the
+// line between its ends: that one has lost its way home, and neither the depth nor the speed tells.
 // SEED=6 drives another race, with other hands on the wheel. SEED=6,7,8 drives three and lists the deepest
 // place of each at the end:
 //   CAST=1 ONLY=race SEED=6,7,8 JOBS=3 nice -n 19 node tools/limbs.mjs
@@ -36,7 +38,7 @@ function max(a,b){return a>b?a:b}
 function min0(a,b){return a<b?a:b}
 const wanted=env.DRIVER?.split(',').map(Number)??[0,1,2,3,4,5]
 const probe=(drivers,seed)=>`(()=>{
-const only=${JSON.stringify(env.ONLY?.split(',')??null)},who=${JSON.stringify(drivers)},limit=${min},jump=${jump},move=${env.JUMP==='2'},DEEP=.1,H=1/60
+const only=${JSON.stringify(env.ONLY?.split(',')??null)},who=${JSON.stringify(drivers)},limit=${min},jump=${jump},move=${env.JUMP==='2'},alone=${env.JUMP==='3'},DEEP=.1,H=1/60
 const {round,hypot,sign}=Math
 const B=['torso','head','hat','eyeL','eyeR','pupL','pupR','browL','browR','left hand','right hand','left hand','right hand','left shoe','right shoe','wheel','can','','','','head 2','','','','','','','','drink']
 const M4=()=>new T.Matrix4(),P=(x,y,z)=>new T.Vector3(x,y,z)
@@ -379,6 +381,10 @@ for(const id of who){
    for(const k in now)now[k]=max(0,now[k]-1)
    if(st.air>0)now.air=30;if(st.hic>0||st.hiccups)now.hic=30;if(st.greet)now.greet=30;if(st.beaten||st.mode==='lose')now.sad=30
    const c=curves.value
+   if(alone){
+    const now=LIMBS.map(([,[k]])=>{const o=k*4,line=P().addVectors(c[o],c[o+3]).multiplyScalar(.5);return [c[o].clone(),P().addVectors(c[o+1],c[o+2]).multiplyScalar(.375).addScaledVector(line,.25),c[o+3].clone(),line]})
+    now.forEach(([a,m,e,line],i)=>{const l=track3[0]?.[i],out=m.distanceTo(line);if(l)note(LIMBS[i][0]+', middle','one frame, by itself',m.distanceTo(l[1])-(a.distanceTo(l[0])+e.distanceTo(l[2]))/2,m.x,m.y,m.z);if(out>.8)note(LIMBS[i][0]+', middle','the air, far out',out,m.x,m.y,m.z)})
+    track3[0]=now;continue}
    if(jump){
     // How far a point lands from where its last step was taking it.
     const spots=LIMBS.flatMap(([name,[k]])=>{const o=k*4,m=P().addScaledVector(c[o],.125).addScaledVector(c[o+1],.375).addScaledVector(c[o+2],.375).addScaledVector(c[o+3],.125);return [[name+', middle',m],[name+', end',c[o+3].clone()]]})
@@ -452,7 +458,7 @@ const run=(drivers,n,seed)=>new Promise((done,fail)=>{
 // Every seed is a job, or several with some of the drivers each when there are more jobs than seeds.
 const share=min0(Math.ceil(jobs/seeds.length),wanted.length),queue=seeds.flatMap(seed=>Array.from({length:share},(_,n)=>({seed,drivers:wanted.filter((_,i)=>i%share===n)}))),parts=[]
 await Promise.all(Array.from({length:min0(jobs,queue.length)},async(_,n)=>{for(let q;q=queue.shift();){const p=await run(q.drivers,n,q.seed);for(const r of p.rows){r.seed=q.seed;if(seeds.length>1)r.act+=', seed '+q.seed}parts.push(p)}}))
-const {done}=parts[0],rows=parts.flatMap(p=>p.rows),names=['Pip','Bram','Zing','Lulu','Nubbs','Mo & Jo'],measured=parts.reduce((a,p)=>a+p.measured,0)
+const done=parts[0].done*seeds.length,rows=parts.flatMap(p=>p.rows),names=['Pip','Bram','Zing','Lulu','Nubbs','Mo & Jo'],measured=parts.reduce((a,p)=>a+p.measured,0)
 if(env.TIMES)console.error(parts.map(p=>`${p.measured} frames, recorded in ${p.recorded} ms, all in ${p.took} ms`).join('\n'))
 // The same fault on several karts is one place. Its longest contact and its deepest one may be different ones.
 const by=new Map()
@@ -465,7 +471,7 @@ const say=(r,c,karts)=>console.log([r.act.padEnd(44),(names[r.id]??'#'+r.id).pad
 const cm=Math.round(min*100)
 if(jump){
  list.sort((a,b)=>b.peak.depth-a.peak.depth);for(const r of list)say(r,r.peak,[])
- console.log(`${list.length} places ${env.JUMP==='2'?'go further':'jerk more'} than ${cm} cm in a frame, in ${new Set(list.map(r=>r.act)).size} of ${done} acts, the worst ${Math.round((list[0]?.peak.depth??0)*100)} cm`)
+ console.log(`${list.length} places ${env.JUMP>1?'go further':'jerk more'} than ${cm} cm in a frame, in ${new Set(list.map(r=>r.act)).size} of ${done} acts, the worst ${Math.round((list[0]?.peak.depth??0)*100)} cm`)
 }else{
  const stay=list.filter(r=>r.hold),deep=stay.filter(r=>r.hold.depth>.1),pass=list.filter(r=>r.peak.depth>.1&&!(r.hold?.depth>.1))
  console.log(`Deeper than ${cm} cm for a quarter of a second or more:`);for(const r of stay)say(r,r.hold,r.holds)

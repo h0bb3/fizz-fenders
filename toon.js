@@ -729,12 +729,14 @@ function make(index) {
   }
   // Bend a limb's two inner points until it is outside every solid, and every rod it is given.
   // It starts from where it had to go the last time and eases there, or two limbs that swap places would flicker.
-  let ease = 1
+  let ease = 1, loose = .2
   const SLACK = .035, arms = [null, null]
   const bent = Array.from({ length:4 }, () => [V(), V()]), raw = [V(), V()]
+  // How the two points hung from the line between the ends when the limb was last drawn.
+  const hung = Array.from({ length:4 }, () => [V(), V()]), kept = [V(), V()], owed = [0, 0, 0, 0]
   const ROUND = [[.5, .1, 0], [.4, .1, .5], [.4, .1, -.5], [.35, .55, .1], [.4, -.35, .1]]
-  function skirt(k, r, against, legs, trunk) {
-    const o = k * 4
+  function skirt(k, r, against, legs, trunk) { const o = k * 4; ply(k, o, r, against, legs, trunk); for (const j of [0, 1]) hung[k][j].copy(curves[o + 1 + j]).sub(m0.lerpVectors(curves[o], curves[o + 3], (1 + j) / 3)) }
+  function ply(k, o, r, against, legs, trunk) {
     for (const j of [0, 1]) { raw[j].copy(curves[o + 1 + j]); curves[o + 1 + j].addScaledVector(bent[k][j], .6) }
     // Only what is within reach of the four points it hangs on.
     let far = 0; mid.copy(curves[o]).add(curves[o + 3]).multiplyScalar(.5); for (let j = 0; j < 4; j++) far = max(far, mid.distanceToSquared(curves[o + j])); far = sqrt(far)
@@ -749,19 +751,28 @@ function make(index) {
     const free = clear(r, 3); let shift = 0
     for (const j of [0, 1]) { const c = curves[o + 1 + j]; m0.copy(c); bent[k][j].lerp(c.sub(raw[j]).clampLength(0, .7), ease); c.addVectors(raw[j], bent[k][j]); shift = max(shift, m0.distanceTo(c)) }
     // Easing may lag behind by a few centimetres, never by more. If it moved less than that, there is nothing to look for.
-    if (free && shift <= SLACK || clear(r, 6, true)) return
-    // Squeezed in, and pushing leads nowhere. Then it goes round another way, whichever is least deep in anything.
-    const deep = () => { let most = 0
+    // How far the middle goes in this frame without its ends. A leap is seen before a sleeve that dips into something, so it counts as depth.
+    const leap = () => .375 * m0.copy(curves[o + 1]).add(curves[o + 2]).sub(curves[o]).sub(curves[o + 3]).sub(hung[k][0]).sub(hung[k][1]).length()
+    if ((free && shift <= SLACK || clear(r, 6, true)) && leap() < loose) { owed[k] = 0; return }
+    let most = 0
+    // What a place costs for every frame it is held: how deep it is in anything, much more once that can be seen, and how far it is from where the limb was meant to go. An elbow behind the head has no short way home to the wheel.
+    const stay = () => { most = 0
       for (let i = 1; i < 12; i++) { spot(o, i, spots[i]); for (const s of near) if (!(s === trunk && i < 4) && !(k > 1 && i < 3 && s === DECK[0]) && shove(s, spots[i], r)) most = max(most, q0.length())
         for (const l of close) { const R = l.r + r, far = hitch(l.line, spots[i], R * R); if (far < R * R) most = max(most, R - sqrt(far)) } }
-      // A sleeve that had to wander far from where it was meant to go has found no way out either.
-      return most + (k > 1 ? 0 : .06) * max(0, max(curves[o + 1].distanceTo(raw[0]), curves[o + 2].distanceTo(raw[1])) - .8) }
-    let least = deep(); if (least < .06) return
-    const d = k & 1 ? 1 : -1; m2.copy(curves[o + 1]); m3.copy(curves[o + 2]); const kept = [m2.clone(), m3.clone()]
+      return most + 10 * max(0, most - .07) + (k > 1 ? .1 : .4) * max(0, max(curves[o + 1].distanceTo(raw[0]), curves[o + 2].distanceTo(raw[1])) - .5) + (k > 1 ? 0 : max(0, spots[6].z - .6)) }
+    // A leap is paid once, and one long leap is dearer than two short ones. What it was dearer to stay than to leap adds up in `owed`, so a limb never hangs in a bad place for long. A clear place that is only a little off adds nothing, or an elbow would jump while the driver rests.
+    let least = 1e9, held = 0, home = 1e9, gone = 0, sunk = 0
+    const best = () => { const a = stay(), l = leap(), x = max(0, l - loose), now = a + max(0, .8 * x * (1 + 2 * x) - owed[k]); home = min(home, a); if (now < least) { least = now; held = a; gone = l; sunk = most; for (const j of [0, 1]) kept[j].copy(curves[o + 1 + j]) } }
+    best(); if (least < .06) { owed[k] = 0; return }
+    const d = k & 1 ? 1 : -1, last = () => { for (const j of [0, 1]) curves[o + 1 + j].lerpVectors(curves[o], curves[o + 3], (1 + j) / 3).add(hung[k][j]) }
+    // Each way is tried whole, half, and as a step towards it that is no leap. The first of them is to stay as it hung.
+    const step = () => { const l = leap(); if (l <= loose) return; t2.copy(curves[o + 1]); t3.copy(curves[o + 2]); for (const f of l > 2 * loose ? [loose / l, .5] : [loose / l]) { last(); curves[o + 1].lerp(t2, f); curves[o + 2].lerp(t3, f); best(); if (f === .5) { clear(r, 4, true); best() } } }
+    step(); last(); best(); clear(r, 6, true); best(); step()
     for (const [x, y, z] of ROUND) {
+      if (least < .03) break
       for (const j of [0, 1]) { const c = curves[o + 1 + j].lerpVectors(curves[o], curves[o + 3], (1 + j) / 3); c.x += d * x; c.y += y; c.z += z }
-      clear(r, 6, true); const now = deep(); if (now < least - .01) { least = now; kept[0].copy(curves[o + 1]); kept[1].copy(curves[o + 2]) }
-      if (least < .03) break }
+      clear(r, 6, true); best(); step() }
+    owed[k] = gone > loose * 1.01 ? 0 : owed[k] + max(0, held - home - (sunk < .04 ? .1 : 0))
     for (const j of [0, 1]) { curves[o + 1 + j].copy(kept[j]); bent[k][j].subVectors(kept[j], raw[j]).clampLength(0, .7) } // and starts from there in the next frame
   }
   // Every drink is a flat sign on the fist, up to 1.4 wide and as high. Where its stand-ins sit: aside and up.
@@ -787,7 +798,7 @@ function make(index) {
   const along = k => Array.from({ length:13 }, (_, i) => spot(k * 4, i, V()))
 
   function pose(st) {
-    const elapsed = clamp(uniforms.time.value - posed, 0, .1); posed = uniforms.time.value; ease = 1 - exp(-elapsed * 45); turning = 1 - exp(-elapsed * 22)
+    const elapsed = clamp(uniforms.time.value - posed, 0, .1); posed = uniforms.time.value; ease = 1 - exp(-elapsed * 45); loose = 12 * elapsed; turning = 1 - exp(-elapsed * 22)
     const act = st.act, sulk = act === 'sulk', seated = sulk || !!st.seated, up0 = act ? seated ? -.13 : .95 : 0, dip = clamp(bow.x, -.4, 1.15)
     const hop = cos(beat * TAU), idle = mix(1, .32, g.speed) * (1 - g.under * .5) * (1 - g.hit) * (1 - .8 * g.sing), dance = g.win
     // Everybody who sings sways to the same clock, the head a little after the body.
@@ -1001,9 +1012,9 @@ function make(index) {
         let most = 0; const push = (up, r, side = 0) => { let moved = false; const spot = () => { place.copy(h); if (up) place.addScaledVector(fist ? sleeve : y, up); if (side) place.addScaledVector(across, side); return place }
           for (const s of solids) if (shove(s, spot(), r)) { most = max(most, q0.lengthSq()); h.addScaledVector(q0, firm); moved = true }
           // The drink on the fist gives way sideways, as far as it takes to come out from under a brim too.
-          if (cupped && !thrown) for (const [x, up] of SIGN) for (const s of [...solids, ...shoes]) if ((s.points ? dodge : shove)(s, place.copy(h).addScaledVector(standing, s.points && up < .5 ? .22 : up).addScaledVector(wide, x), s.points && up < .5 ? .24 : .35)) { // a shoe may come at it from below
-            const n = q0.length(), away = Math.hypot(q0.x, q0.z), k = firm; if (s.points) h.addScaledVector(q0, k); else if (away > .4 * n) { h.x += q0.x * k * (n / away) ** 2; h.z += q0.z * k * (n / away) ** 2 } else h.x += d * n * k; moved = true }
-          for (const s of [...rods, ...shoes]) if ((!s.rim || held) && dodge(s, spot(), r)) { most = max(most, q0.lengthSq()); h.addScaledVector(q0, firm); moved = true }
+          if (cupped && !thrown) for (const [x, up] of SIGN) for (const s of [...solids, ...shoes]) { const low = s.points && !s.rim && up < .5; if ((s.points ? dodge : shove)(s, place.copy(h).addScaledVector(standing, low ? .22 : up).addScaledVector(wide, x), low ? .24 : .35)) { // a shoe may come at it from below
+            const n = q0.length(), away = Math.hypot(q0.x, q0.z), k = firm; if (s.points) h.addScaledVector(q0, k); else if (away > .4 * n) { h.x += q0.x * k * (n / away) ** 2; h.z += q0.z * k * (n / away) ** 2 } else h.x += d * n * k; moved = true } }
+          for (const s of [...rods, ...shoes]) if ((!s.rim || held || flat && g.hics > .5) && dodge(s, spot(), r)) { most = max(most, q0.lengthSq()); h.addScaledVector(q0, firm); moved = true }
           return moved }
         clear = (less, turns, last) => { let least = 1e9; for (let turn = 0; turn < turns; turn++) { most = 0; if (last) t2.copy(h); if (fist) sleeve.setFromMatrixColumn(wrist(turned), 2); else settle(); if (!(fist ? push(0, (cupped ? .27 : holding ? .27 + .12 * g.press : .20) - less) | push(.19, .22 - less) : flat ? push(0, .105 - less) | push(-.17, .19 - less) | push(.34, .07 - less) | push(.16, .08 - less, -.22) | push(.16, .08 - less, .22) : push(.04, .17 - less) | push(.32, .13 - less) | push(-.17, .21 - less) | push(.15, .08 - less, -d * .24) | push(.32, .09 - less, d * .12))) return true; if (last) { if (most < 4e-4) return true; if (most < least) { least = most; t3.copy(t2) } } } if (last) h.copy(t3) }
         open = clear(0, 5)
