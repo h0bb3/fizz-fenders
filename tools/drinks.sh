@@ -70,3 +70,32 @@ nice -n 19 env HZ=12 node tools/drive.mjs Tab:.1 :.1 Tab:.1 Enter:.1 ArrowUp:3 \
  };true' 'assert=checkRack()' \
  '=player.s=4*lengthM+tabS-21;player.air=.88;player.highest=player.s;player.x=tabLane(player);player.v=50;true' ArrowUp:.083 \
  'assert=tabLane(player)===tabLane({lap:1})&&tabs[0].visible&&!tabs[1].visible' ArrowUp:.55 'assert=player.tabs===1'
+# The drink in the hand. It pops up with the pocket, leaves with a throw, and nothing else throws it: not a
+# new round, not a CPU that uses another one than it held. It never turns inside out on its way.
+nice -n 19 env HZ=60 HASH='#seed=5&drinks=1' node tools/drive.mjs size=1440x900 Digit4:.13 Enter:.13 ArrowUp:3.3 \
+ '=const holds=p=>p.kart.pilot.toon.holds,still=()=>{for(const p of cars){p.item=0;p.x=p.vx=0;p.safe=10;p.s=200-p.i*24}return true
+ },turned=p=>p.kart.pilot.toon.uniforms.bones.value[28].determinant()<0;botReady=Infinity;still();player.item=6;true' ArrowUp:.3 \
+ 'assert=holds(player)===6&&$("pocket").className==="big"&&!holds(cars[1])' '=reset();true' :.017 \
+ 'assert=countdown>0&&!holds(player)&&!$("pocket").innerHTML' :.1 'assert=!holds(player)' :2 \
+ '=countdown=0;still();player.item=2;true' ArrowUp:.3 'assert=holds(player)===2' \
+ '=window.wrong=0;window.seen=0;const play=player.kart.pilot.toon.update;player.kart.pilot.toon.update=(...a)=>{play(...a);seen+=holds(player)===2;wrong+=turned(player)};true' \
+ ArrowUp+KeyX:.4 'assert=!player.item&&seen>3&&!wrong&&!holds(player)' '=player.kart.pilot.toon.update=play;true' \
+ '=const swap=(id,ready,ahead)=>{still();const p=cars[4];p.s=ahead?230:190.5;p.x=ahead?-5:0;if(!ahead)for(const o of cars)if(o!==p)o.s=205+o.i*9;p.item=id;p.itemWait=9;botReady=Infinity;freezeReady=ready;return p},robot=swap(6,Infinity,false);true' \
+ :.3 'assert=holds(robot)===6&&rankOf(robot)>2' '=robot.itemWait=0;botReady=0;true' :.034 'assert=!robot.item&&robot.usedDrink===5&&holds(robot)===5' \
+ '=swap(6,0,true);true' :.5 'assert=holds(robot)===6&&rankOf(robot)<3' '=robot.itemWait=0;botReady=0;true' :.034 'assert=!robot.item&&robot.usedDrink===5&&holds(robot)===5' \
+ '=botReady=Infinity;const under=()=>{const box=huds[2]("locks"),pin=box.children[3]?.getBoundingClientRect()??{width:0},hides=[huds[2]("pocket"),huds[2]("range")].map(e=>e.getBoundingClientRect());return pin.width>0&&hides.some(b=>pin.left<b.right&&pin.right>b.left&&pin.top<b.bottom&&pin.bottom>b.top)};
+ window.hidden=window.shown=0;true' \
+ '=const sweep=(gap,x)=>{still();const p=cars[2],o=cars[3];p.s=300;p.v=o.v=0;p.item=3;o.s=300+gap;o.x=x;o.safe=0;return true};true' \
+ '=sweep(8,2)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(8,5)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(8,8)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(12,2)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(12,5)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(12,8)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(18,2)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(18,5)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(18,8)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(26,2)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(26,5)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ '=sweep(26,8)' :.05 '=hidden+=under();shown+=huds[2]("locks").children[3]?.hidden===false;true' \
+ 'assert=shown>2&&!hidden'

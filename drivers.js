@@ -36,7 +36,7 @@ function acting(p,title,film,kick){
   hiccups:!title&&p.hic>0,hic:!title&&p.hic>0&&p.hicJolt>0?max(.01,1-p.hicJolt/.22):0,
   yank:title?0:p.rewind>0||p.yanked>0?1:p.tethered>0?.65:p.drag>.05?.3:0,still:!title&&p.stuck>0,
   // The recording does not know who held what, so the films leave the drinks out.
-  drink:!film&&!title&&!p.finish?p.item:0,
+  drink:!film&&!title&&!p.finish?p.item:0,used:!film&&p.sip>0?p.usedDrink:0,
   // Whoever has a shield up in time stays cool.
   alarm:!film&&!title&&p.threat&&p.guard<p.threat.left&&!beset?max(.01,p.threat.left/p.threat.total):0,alarmSide:p.threat?p.threat.from.x>p.x?-1:1:0,
   rope:!title&&!p.rewind?p.strawSide:0,gloat:live&&p.laugh>0&&!beset?1:0,

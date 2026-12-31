@@ -9,7 +9,7 @@
 //   (progress of a spin, 0 = none), air 0..1, under 0..1, back bool, bump 0..1}
 // Drinks (all optional): {hiccups bool, hic 0..1 (one jolt, 0 = between two), yank 0..1 (dragged
 //   backwards), rope -1|0|1 (which hand holds on to somebody else), still bool (stopped in time), gloat 0..1,
-//   drink 0..7 (the one in the hand, an index of items. Only with #drinks=1)}
+//   drink 0..7 (the one in the hand, an index of items. Only with #drinks=1), used 0..7 (the one that was just used)}
 // {alarm 1..0 (how long until a drink aimed at him lands), alarmSide -1|1 (1 = the thrower is to the left)}
 // At the finish line: {reach true, cheer true with mode 'win', beaten seconds since with mode 'lose' after .36, lineSide -1|1 (1 = the winner is to the left)}
 // In the garage: {greet seconds since this driver was picked}. Each has a greeting of 1.7 s.
@@ -599,11 +599,13 @@ function make(index) {
     step(swZ, -.75 * g.yank + .20 * g.speed + .42 * g.boost + .03 * sin(t * 23) * g.speed - .1 * g.lose, 95, 6.5, dt)
     step(swY, -.42 * g.lose + .10 * g.under - .10 * g.boost, 80, 7, dt); step(hatY, g.air * .06, 130, 9, dt)
     t += dt; beat += dt * (g.under > .5 ? 1.1 : mode === 'win' || act === 'lift' ? 2.4 : act === 'clap' ? 1.7 : mode === 'lose' ? .7 : 2.0); spin += dt
-    // A drink pops up in the hand, and leaves it with a throw.
+    // A drink pops up in the hand, and leaves it with a throw when it was used. Anything else that takes
+    // it away, such as a new round, just empties the hand. A CPU may use another one than it held.
     if (bigDrinks) {
       const has = st.drink && !act && mode === 'race' ? st.drink : 0
-      if (has && has !== drink) { pour.x = .05; pour.v = 9; thrown = 0; for (const c of cup) c.geometry = drinkShape(has); drink = has } else if (!has && drink) { if (mode === 'race' && !act && !hit) thrown = .26; drink = 0 }
-      thrown = max(0, thrown - dt); step(pour, drink ? 1 : 0, 300, 17, dt); if (!drink && !thrown) pour.x = pour.v = 0
+      if (has && has !== drink) { pour.x = .05; pour.v = 9; thrown = 0; serve(has); drink = has } else if (!has && drink) { if (st.used && mode === 'race' && !act && !hit) { thrown = .26; serve(st.used) } drink = 0 }
+      if (!st.used) thrown = 0
+      thrown = max(0, thrown - dt); step(pour, drink ? 1 : 0, 300, 17, dt); if (pour.x < 0 || !drink && !thrown) pour.x = pour.v = 0
       const other = g.rope > .5 && g.hand > 0 ? -1 : 1; if (other !== cupHand) { cupHand = other; pour.x = min(pour.x, .05) } // the right hand is on somebody's straw
     }
     const cupping = d => (drink || thrown) && d === cupHand
@@ -705,7 +707,9 @@ function make(index) {
     if (!free || shift > SLACK) clear(r - SLACK, 5)
   }
   const steps = [V(), V()], trips = [0, 1].map(() => ({ kind:0, aim:V(), was:V(), left:V(), out:V() }))
-  let posed = 0, drink = 0, thrown = 0, cupHand = 1
+  let posed = 0, drink = 0, thrown = 0, cupHand = 1, served = 0
+  const serve = id => { if (id !== served) for (const c of cup) c.geometry = drinkShape(id); served = id }
+  const empty = () => { drink = thrown = pour.x = pour.v = 0; bones[B.drink].makeScale(0, 0, 0); for (const c of cup) c.visible = false }
   const along = k => Array.from({ length:13 }, (_, i) => spot(k * 4, i, V()))
 
   function pose(st) {
@@ -940,7 +944,7 @@ function make(index) {
     }
     if (!cup.length || act || !(drink || thrown)) bones[B.drink].makeScale(0, 0, 0)
     if ((canUp <= .3 || bigDrinks) && act !== 'toast') bones[B.can].makeScale(0, 0, 0)
-    for (const c of cup) c.visible = !act && !!(drink || thrown)
+    for (const c of cup) c.visible = !act && !!(drink || thrown) && pour.x > .01
     if (act) bones[B.wheel].makeScale(0, 0, 0)
 
     // the peel, or the hat ribbon
@@ -956,12 +960,14 @@ function make(index) {
     update(st = {}, dt = 1 / 60) {
       // Stopped in time: a tenth of a second to take fright, then not a line moves.
       stopped = st.still ? stopped + dt : 0; uniforms.sepia.value = clamp(stopped / .07); uniforms.flash.value = st.still ? clamp(1.25 - stopped / .11) : 0
-      if (stopped > .15 && !first) return
+      if (stopped > .15 && !first) { if (drink && !st.drink || thrown && !st.used) empty(); return }
       uniforms.time.value += dt; held += dt
       const n = min(24, max(1, Math.ceil(held * 90))); for (let i = 0; i < n; i++) simulate(st, held / n)
       held = 0; uniforms.boil.value = floor(t * 8); uniforms.under.value = g.under
       pose(st)
     },
+    // The drink that shows in the hand, 0 for none.
+    get holds() { return cup.length && cup[0].visible ? served : 0 },
     settle(st, seconds = .6) { for (let i = 0; i < seconds * 60; i++) api.update(st, 1 / 60) },
     // Yesterday's run, in yesterday's soda: see-through, one colour, same acting.
     // Head and hat turn to tinted glass, 0..1, and keep their ink line. The paint goes first and hides

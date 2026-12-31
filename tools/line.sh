@@ -76,3 +76,8 @@ browser KeyZ:.1 Digit4:.1 Enter:.1 ArrowUp+KeyW+KeyI+Numpad8:4 \
 browser KeyZ:.1 :.1 KeyZ:.1 'assert=finishAllowance()===10' Digit2:.1 Enter:.1 ArrowUp+KeyW:4 \
  '=player.s=finishLine-2;player.lap=laps;true' ArrowUp+KeyW:.2 'assert=finishTimer>44.7&&finishTimer<=45'
 nice -n 19 env CHECK_RECOVERY=1 node tools/pace.mjs
+# Stopped in time with a drink in the hand just before the clock runs out: the film leaves the drink out.
+HASH='#seed=5&drinks=1' browser Digit4:.1 KeyG:.1 Enter:.15 ArrowUp:4.3 \
+ '=const holds=()=>player.kart.pilot.toon.holds;botReady=Infinity;player.item=2;player.safe=0;true' ArrowUp:.5 'assert=chase&&holds()===2' \
+ '=time=chaseLength-.3;player.stuck=.49;true' :.25 'assert=!lineFilm.duration&&player.stuck&&holds()===2' \
+ :.17 'assert=lineFilm.duration&&!$("finishCall").hidden&&player.kart.pilot.toon.uniforms.sepia.value===1&&!holds()' :.5 'assert=lineFilm.duration&&!holds()'

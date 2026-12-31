@@ -198,6 +198,18 @@ function showDrinks(p,racing,viewDir,cam){
 function drinkButton(p){
  return phones[p.i]?'DRINK':gamepads[p.i]?'B':['X','E','O','↵'][p.i]
 }
+// Where the big pocket and the ribbon under it stand in a view, in percent, with room for a mark, which
+// hangs from its foot. It is measured when their text or the window changes.
+function pocketCorner(marks,overlay,pocket,reach){
+ const key=[pocket.stamp,reach.stamp,innerWidth,innerHeight,views].join()
+ if(marks.taken?.key===key)return
+ const all=overlay.getBoundingClientRect(),mark=innerWidth*(views>1?.0207:.026)
+ if(!all.width)return
+ marks.taken=pocket.className==='big'?[pocket,reach,...reach.children].map(e=>e.getBoundingClientRect()).filter(b=>b.width).map(b=>
+  ({x:(b.left-mark*.6-all.left)/all.width*100,from:(b.top-all.top)/all.height*100,to:(b.bottom+mark*1.4-all.top)/all.height*100})):[]
+ marks.taken.key=key
+}
+const behindPocket=(marks,x,y)=>!!marks.taken?.some(b=>x>b.x&&y>b.from&&y<b.to)
 function drinkHUD(p,$){
  const inc=$('incoming'),pocket=$('pocket'),reach=$('range'),overlay=$('hud')
  const hit=p.threat,id=p.item,key=drinkButton(p)
@@ -239,6 +251,7 @@ function drinkHUD(p,$){
   reach.innerHTML=escapeHTML(hint)+(aim?portraits[aim.id]+'<strong>'+escapeHTML(name)+'</strong>':'')+
    (verb===fallback?'<small>NO TARGET · 1.45 s GUARD</small>':id===3&&aim?'<small>SPREADS ON BUMPS</small>':'')
  }
+ if(bigDrinks)pocketCorner(marks,overlay,pocket,reach)
  const status=p.stuck?'still':p.rewind?'rewinding':p.hic?'hic':p.drag?'dragged':''
  if(overlay.dataset.effect!==status)overlay.dataset.effect=status
  let cue=''

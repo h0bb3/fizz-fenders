@@ -406,7 +406,7 @@ function seatMarkers(p,cam,racing){
   const x=clamp((1+a.x)*50,6,94)
   let y=clamp((1-a.y)*50,19,78)
   while(used.some(([u,v])=>abs(u-x)<8&&abs(v-y)<7))y-=7
-  if(y<15||x<23&&y<39&&chase||x>75&&y<22)continue
+  if(y<15||x<23&&y<39&&chase||x>75&&y<22||behindPocket(huds[p.i]('locks'),x,y))continue
   used.push([x,y])
   label.hidden=false
   label.style.left=x.toFixed(2)+'%'
@@ -434,7 +434,7 @@ function markTargets(p,cam){
   }
   // With five simultaneous targets, keep the closest marks attached
   // to the cars. Don't stack a tower of dots over a distant pack.
-  if(y<12||x>97||x<24&&y<39||x>73&&y<29||used.some(([u,v])=>abs(u-x)<4&&abs(v-y)<7)){
+  if(y<12||x>97||x<24&&y<39||x>73&&y<29||behindPocket(box,x,y)||used.some(([u,v])=>abs(u-x)<4&&abs(v-y)<7)){
    pin.hidden=true;continue
   }
   used.push([x,y])
