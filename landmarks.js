@@ -2,10 +2,13 @@
 // frame and shared by every camera, including the underwater schools.
 let landmarks=[]
 const sceneryBuilders={mill,marina}
+// What a builder cannot stand without: it reads the stations of its gap or its dive. A new course that borrows one
+// without them gets a bare road and not a throw.
+const sceneryNeeds={falls:c=>c.gap&&Number.isFinite(diveIn),twist:c=>c.gap,newyear:c=>c.gap}
 function fixtures(){
  const frame=group(world)
  const key=circuits[zone].scenery
- if(key)sceneryBuilders[key](frame)
+ if(key&&(!sceneryNeeds[key]||sceneryNeeds[key](circuits[zone])))sceneryBuilders[key](frame)
  if(frame.children.length)bake(frame)
 }
 function mill(frame){
@@ -759,6 +762,8 @@ function newyear(frame){
  for(let i=0;i<shells.length*each;i++)sparks.setColorAt(i,colors[0])
  // Confetti comes down over the line.
  const confetti=new T.InstancedMesh(unitBox,new T.MeshBasicMaterial(),150)
+ // Where each piece falls is fixed, so the road is asked once and not on every frame.
+ const drops=Array.from({length:150},(_,i)=>track(mod(i*37.7,130)-66))
  world.add(confetti);confetti.frustumCulled=false
  for(let i=0;i<150;i++)confetti.setColorAt(i,colors[i%colors.length])
  confetti.instanceColor.needsUpdate=true
@@ -792,8 +797,8 @@ function newyear(frame){
   }
   sparks.instanceMatrix.needsUpdate=true
   for(let i=0;i<150;i++){
-   const f=mod(t*(.11+.05*sin(i*12.9)**2)+i*.618,1),s=mod(i*37.7,130)-66,road=track(s,sin(i*5.1)*12+2*sin(t*.9+i),0).p
-   spot.position.set(road.x,road.y+27*(1-f)+.4,road.z)
+   const f=mod(t*(.11+.05*sin(i*12.9)**2)+i*.618,1),{p,r}=drops[i],x=sin(i*5.1)*12+2*sin(t*.9+i)
+   spot.position.set(p.x+r.x*x,p.y+r.y*x+27*(1-f)+.4,p.z+r.z*x)
    spot.rotation.set(t*2.3+i,t*1.7+i*2,i)
    spot.scale.set(.5,.05,.3);spot.updateMatrix();confetti.setMatrixAt(i,spot.matrix)
   }
