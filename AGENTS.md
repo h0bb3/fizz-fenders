@@ -97,6 +97,10 @@ The live group stays separate from the compact rival chassis in `distance.js`. A
 
 The phones choose from pictures in `pad/cast/`: `driver-<id>.webp`, and `kart-<vehicle>-<driver>.webp` in that driver's paint. `node tools/cast.mjs` bakes them from the models. Run it again after a change to a driver, a kart or a colour, and after adding one. Dark ink disappears on a dark ground, so show them on a light one.
 
+Nothing passes through anything. On 31 December 2026 Tobias saw arms go through legs, in the bow, in the sulk and in every bend. `nice -n 19 node tools/limbs.mjs` finds that by measurement: it steps every act of every driver at the pace of the springs, in all three karts, and lists where an arm, a hand, a leg, a shoe or a head is deeper than 4 cm in something else for a quarter of a second or more. Run it after a change to a pose, a driver's shape or a kart, and add new acts to its list. It takes under a minute and fails above 10 cm. `JUMP=1` lists jerks, to compare with an earlier version, because a limb that is pushed two ways flickers.
+
+In `pose()` the order matters: wheel, heads, legs, arms, each out of the way of those before it. `solids` are the heads, the hat, the body and the kart as radial maps of the real meshes, `rods` the limbs that are already placed. `skirt()` bends a limb round them and starts from where it had to go in the last frame. A palm that rests on something is aimed inside of it with `lay()` and comes to rest on the outside. The upper hand goes with the wheel, and the lower one lets the rim slide through it, or it would end in the lap.
+
 Run `tools/extensions.sh`. Cycle every face and kart, check the rear silhouette and front portrait, drive a jump, inspect a victory wave and hold C over a close finish. Check a ghost and all four cameras. Compare the four-view profile.
 
 ### Reel
