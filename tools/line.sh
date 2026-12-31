@@ -1,5 +1,6 @@
 #!/bin/bash
-# Keep the racing camera running until all seats are done, then share the film.
+# Keep the racing camera running until all seats are done, then share the film. The drivers act on
+# the clock of the shot alone: the race behind it must not start them over in every frame.
 set -eu
 cd "$(dirname "$0")/.."
 browser(){ nice -n 19 env HZ=12 node tools/drive.mjs "$@"; }
@@ -18,6 +19,7 @@ browser Enter:.15 ArrowUp:3.6 "$line" ArrowUp:1.75 \
  'assert=(()=>{lineFilm.elapsed=1.3;const me=lineCue(player),rival=lineCue(cars[1]);return me.beaten>0&&rival.cheer&&me.lineSide===(cars[1].x>player.x?-1:1)})()'
 browser Digit4:.1 KeyP:.1 Enter:.15 ArrowUp:3.6 "$line" ArrowUp+KeyW+KeyI+Numpad8:1.85 \
  'assert=cup&&!$("finishCall").hidden&&$("finishCall").querySelectorAll("footer div").length===4&&cars.slice(0,4).every(p=>p.finish)' .work/finishFour \
+ '=window.acted=()=>player.kart.pilot.toon.uniforms.time.value-lineFilm.elapsed;window.start=acted();true' :.25 'assert=lineFilm.duration&&abs(acted()-start)<.01' \
  'assert=(()=>{lineFilm.elapsed=lineFilm.arrive+.36;return cars.slice(0,4).filter(p=>lineCue(p).cheer).length===1&&cars.slice(0,4).filter(p=>lineCue(p).beaten>0).length===3})()' \
  'assert=(()=>{const course=circuits[zone],was=course.midnight;course.midnight=true;const all=cars.every(p=>lineCue(p).cheer);course.midnight=was;return all})()' \
  :2 'assert=raised&&$("finishCall").hidden' Enter:.16 'assert=heat===1&&state==="playing"'

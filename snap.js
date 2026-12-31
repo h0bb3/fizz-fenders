@@ -19,8 +19,9 @@ function developPrint(id){
  }
  image.src=pose.src
 }
-// Called for each player's view, after its camera has moved. p is the player who looks.
-function snapshots(p,racing){
+// Called for each player's view, after its camera has moved. p is the player who looks. A look back
+// hides the corners, since the rivals are out of sight, but the snapshots go on.
+function snapshots(p,racing,ahead){
  const album=albums[p.i]??={aim:new Map(),caught:new Map()}
  if(album.box?.isConnected===false||album.time>time||!racing)clearAlbum(album)
  album.time=time
@@ -45,7 +46,7 @@ function snapshots(p,racing){
     album.roll.append(photo);album.caught.set(o.i,{photo,until:time+snapWait})
    }else{seen.remove();album.aim.delete(o.i)}
   }
-  if(album.aim.has(o.i))focus(album.aim.get(o.i),o,p,aimed||o.stuck>0)
+  if(album.aim.has(o.i))focus(album.aim.get(o.i),o,p,ahead&&(aimed||o.stuck>0))
  }
  for(const [i,{photo,until}] of album.caught)if(time>until){
   photo.remove();album.aim.get(i)?.remove()

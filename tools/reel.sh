@@ -42,7 +42,7 @@ HASH='#seed=5&podium=0' browser Enter:.1 KeyM:.1 ArrowUp:2 "=$line" :2.2 'assert
 # The drivers act the drinks, victim and culprit, by the same rules that hit them. Hold a hiccup,
 # a pull and a freeze long enough to be seen, and keep hold of the straw while it pulls. Whoever is
 # aimed at gets the nerves unless a shield is up. The thrower of a Still Soda gets corners round the
-# rival and one snapshot of each who was caught, and nobody else sees them.
+# rival and one snapshot of each who was caught, and nobody else sees them. A look back keeps them.
 nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 \
  '=const victim=cars[1],plays=p=>acting(p,false,false,0);function serve(id){
  reset();countdown=0;botReady=Infinity;for(const p of cars){p.s=40-p.i*15;p.x=p.vx=0;p.v=44;p.safe=p.i>1?10:0}
@@ -59,6 +59,8 @@ nice -n 19 env HZ=30 node tools/drive.mjs Digit2:.13 Enter:.13 ArrowUp+KeyW:3.3 
  'assert=(()=>{victim.guard=9;const cool=plays(victim).alarm;victim.guard=0;return cool===0})()' \
  ArrowUp+KeyW+KeyX:.95 'assert=victim.stuck&&plays(victim).still&&!plays(victim).alarm&&!plays(player).still' \
  'assert=count(".finder.click")===1&&count(".roll figure")===1&&document.querySelector(".roll figcaption").textContent===roster[victim.id].name&&huds[0]("hud").contains(document.querySelector(".roll"))' \
+ ArrowUp+KeyW+KeyC:.04 'assert=lookingBack(player)&&count(".roll figure")===1&&!count(".finder:not([hidden])")' \
+ ArrowUp+KeyW:.04 'assert=count(".roll figure")===1&&count(".finder:not([hidden])")===1' \
  ArrowUp+KeyW:.7 'assert=!plays(victim).still' ArrowUp+KeyW:1.2 'assert=!count(".roll figure")&&!count(".finder")' \
  '=serve(5);time=25;player.s=finishLine-27;victim.s=finishLine-20
  player.x=-2;victim.x=2;fire(player);strike(victim)
@@ -98,3 +100,6 @@ done
 HASH="#seed=5&iris=0&cards=0" browser ArrowRight:.1 KeyT:.1 Enter:.1 ArrowUp:2.4 "$veil" '=cars[1].s=d.s;cars[1].x=d.x;true' :.65 'assert=trial&&!d.base.visible&&player.kart.pilot.glass<.1'
 # The phones choose from baked pictures, one for each driver and one for each kart in each driver's paint.
 browser '=Promise.all(roster.flatMap((r,d)=>["driver-"+d,...vehicles.map((v,k)=>"kart-"+k+"-"+d)]).map(async n=>{const i=new Image();i.src="pad/cast/"+n+".webp";await i.decode();return i.naturalWidth>=256})).then(all=>window.pictures=all.filter(Boolean).length)' 'assert=pictures===roster.length*(1+vehicles.length)'
+# A race that starts in the middle of a hello. Every joint of every driver stays a number.
+sound='for(const p of cars)for(const m of p.kart.pilot.toon.uniforms.bones.value)if(!m.elements.every(Number.isFinite))window.broken=true'
+browser "=const drawn=renderRace;window.broken=false;window.shots=0;renderRace=()=>{shots++;$sound;drawn()};true" Digit4:.25 Enter:.06 KeyM:.1 :.5 'assert=state==="playing"&&shots>9&&!broken'

@@ -89,14 +89,16 @@ function clearSight(k,p,dt){
  k.glass=ease(k.glass||0,clamp(hidden),dt*6)
 }
 // Called before each view is drawn. p is the player who looks.
-function seeThrough(p,racing){
- snapshots(p,racing)
- for(const o of cars)o.kart.pilot.toon?.veil(racing&&o===p?o.kart.pilot.glass||0:0)
+function seeThrough(p,racing,ahead){
+ snapshots(p,racing,ahead)
+ for(const o of cars)o.kart.pilot.toon?.veil(racing&&ahead&&o===p?o.kart.pilot.glass||0:0)
 }
 function poseToon(k,p,dt,title,poseTime,kick){
  // The finish film sends copies of the cars, dt 0 and a clock of its own that can stand still or
  // start over, in between live calls that also have dt 0. Its time is the only one that counts then.
  const film=p!==cars[p.i],from=k.filmed
+ // While the shot of the line runs, the cast belongs to it. The race behind it is not on screen.
+ if(!film&&lineFilm.duration)return
  let step=dt
  // The picture stops on the line, but not the drivers.
  if(film){const now=lineFilm.duration?lineFilm.elapsed:poseTime;step=now-from;k.filmed=now}

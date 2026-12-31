@@ -457,7 +457,7 @@ function make(index) {
   const g = { steer:0, speed:0, drift:0, press:0, boost:0, pop:0, hit:0, air:0, under:0, back:0, win:0, lose:0, bump:0, side:1, peek:0, hics:0, jolt:0, yank:0, rope:0, hand:1, still:0, gloat:0, greet:0, alarm:0, glance:0, reach:0, shock:0, beat:0, cheer:0, sing:0, freeL:0, freeR:0 }
   const spr = () => ({ x:0, v:0 }), lean = spr(), tilt = spr(), stretch = spr(), back = spr(), swX = spr(), swZ = spr(), swY = spr(), hatY = spr(), yaw = spr(), pull = spr(), bow = spr()
   const step = (q, to, k, d, dt) => { q.v += ((to - q.x) * k - q.v * d) * dt; q.x += q.v * dt }
-  let t = rnd, beat = rnd, show = 0, stopped = 0, hicBefore = 0, joltFor = 0, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0, greeted = 0, warned = 0, cheered = 0, lost = 0
+  let t = rnd, beat = rnd, show = 0, stopped = 0, hicBefore = 0, joltFor = 0, held = 0, first = true, spin = 0, hitBefore = 0, popBefore = 0, airBefore = 0, greeted = 0, greetAt = 0, warned = 0, cheered = 0, lost = 0
   const E = new T.Euler(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), P = V(), Sc = V(), tmp = new T.Matrix4()
   const bones = uniforms.bones.value, curves = uniforms.curves.value, bend = uniforms.bend.value
   const mat = (i, parent, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { const m = bones[i].compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), Sc.set(sx, sy, sz)); if (parent) m.premultiply(parent); return m }
@@ -477,6 +477,7 @@ function make(index) {
     on('hics', st.hiccups ? 1 : 0, 9); on('jolt', joltFor > 0 ? 1 : 0, 34); on('yank', st.yank ?? 0, 20); on('rope', st.rope ? 1 : 0, 13); if (st.rope) g.hand = st.rope; on('gloat', st.gloat ?? 0, 11)
     // Picked in the garage: up out of the seat, and then the turn each of them is known for.
     const hello = st.greet > 0 && st.greet < 1.7; if (hello && !greeted) { stretch.v += 9; hatY.v += 7 } greeted = hello; on('greet', hello ? 1 : 0, 13)
+    if (st.greet >= 0) greetAt = st.greet   // the start of a race cuts the hello short, and the pose still eases out of it
     // Somebody has a drink aimed at this one: a jump, a look over that shoulder, and then the nerves.
     const alarm = st.alarm > 0; if (alarm && !warned) { stretch.v += 8; hatY.v += 9 } warned = alarm; on('alarm', alarm ? 1 : 0, 20); on('glance', st.alarm > .42 ? 1 : 0, 13)
     // At the finish line. Necks out for it, and then one of them has won.
@@ -535,7 +536,7 @@ function make(index) {
       if (k) { ry = PI * .90 - yaw.x * .5 + .12 * sin(t * 1.3); rx = -.04 + .06 * ph * idle + g.lose * .4; if (act) { ry = -.22 + yaw.x + .06 * sin(t * 1.3); rx = .06 * ph * idle - .72 * clamp(dip * 1.3 - .3) }
         const round = max(g.cheer, g.beat); if (round > .01) { ry = mix(ry, -.15 + yaw.x, round); rx = mix(rx, g.lose * -.22, round) } } // Jo has to see this
       if (g.greet > .01) {
-        const s = clamp((st.greet - .12) / .85), turned = s * s * (3 - 2 * s)
+        const s = clamp((greetAt - .12) / .85), turned = s * s * (3 - 2 * s)
         if (id === 'lulu') ry += TAU * turned                               // once round, and the 99 goes by
         else if (id === 'bram') { rx += .16 * g.greet; ry += .22 * g.greet * sin(t * 3.5) }
         else if (id === 'nubbs') rx -= .30 * g.greet
@@ -585,7 +586,7 @@ function make(index) {
         if (g.greet > .3) {
           if (id === 'nubbs') { free.copy(at(bones[B.hat], .82, -.06, -.10)); fingers = V(-.55, .8, 0) }
           else if (id === 'bram') { const s = sin(t * 7); free.copy(at(Hm[0], .80 - .10 * abs(s), 1.02 + .34 * s, -.10)); fingers = V(-.45, 1, .1) }
-          else if (id === 'zing') { const out = clamp((st.greet - .95) / .16); free.copy(at(Hm[0], .66, .80, -.50)).lerp(P.set(1.55, 1.78, -.55), out); fingers = V(mix(-.95, .7, out), mix(.35, .8, out), 0) }
+          else if (id === 'zing') { const out = clamp((greetAt - .95) / .16); free.copy(at(Hm[0], .66, .80, -.50)).lerp(P.set(1.55, 1.78, -.55), out); fingers = V(mix(-.95, .7, out), mix(.35, .8, out), 0) }
           else if (id === 'lulu') { free.set(d * 1.42, 1.18 + .10 * sin(t * 16 + d), -.30); fingers = V(d, .55, -.1) }
           else free.set((d > 0 ? 1.30 : -1.30) + .24 * sin(t * 12), 1.70 + .06 * sin(t * 24), -.28), fingers = V(.5 * sin(t * 12 - .5), 1, 0)
         }

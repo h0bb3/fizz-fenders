@@ -595,7 +595,7 @@ function renderRace(){
      opponent&&(views>=3||distance>(views===2?11:24)))
    }
   }
-  seeThrough(p,racing&&viewDir>0)
+  seeThrough(p,racing,viewDir>0)
   if(trial&&ghost&&racing)ghost.visible=ghost.visible&&ghostS>p.s-1.6&&viewDir>0
   if(racing){seatMarkers(p,cam,racing);markTargets(p,cam)}
   showDrinks(p,racing,viewDir,cam)
