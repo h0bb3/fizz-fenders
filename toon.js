@@ -848,7 +848,7 @@ function make(index) {
       else if (holding && act !== 'toast') free.set(d * ((twins ? 1.56 : 1.36) + .05 * shake), 1.98 + .20 * sin(t * 34) * (.4 + g.press), .34 + .10 * cos(t * 34))
       free.x += lean.x * .15
       // From one act to the next a hand travels. What is left of the way fades out.
-      const trip = trips[d < 0 ? 0 : 1], kind = act === 'bow' ? act : flat || brim ? 1 : act ? act : [g.win > .4, g.lose > .4, g.shock > .4, g.still > .4, g.hit > .3, g.yank > .8, g.rope > .5, g.gloat > .5, g.hics > .5, g.jolt > .5, g.greet > .3, g.back > .5, g.air > .5, holding || canUp > .3].findIndex(Boolean)
+      const trip = trips[d < 0 ? 0 : 1], kind = act === 'bow' ? act : flat || brim ? 1 : act ? act : [g.win > .4, g.lose > .4, g.shock > .4, g.still > .4, g.hit > .3, g.yank > .8, g.rope > .5, g.gloat > .5, g.hics > .5, g.jolt > .5, g.greet > .3, g.back > .5, g.air > .5, holding || bigDrinks && canUp > .3].findIndex(Boolean)
       if (w < .05) trip.left.set(0, 0, 0); else if (kind !== trip.kind) trip.left.add(trip.free).sub(free)
       trip.kind = kind; trip.free.copy(free); trip.left.multiplyScalar(exp(-elapsed * 16)); free.add(trip.left)
       const h = V().lerpVectors(on, free, clamp(w)); h.y += .35 * bell(w) * .5; h.x += jx
