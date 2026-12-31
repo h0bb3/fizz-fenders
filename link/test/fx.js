@@ -90,8 +90,11 @@ async function sounds(transport){
       await wait(([i,t])=>room.pads[i]?.transport===t&&connectedPads.has(i),[i,transport])
       // Nothing is fetched and no sound is opened before the first tap.
       assert.deepEqual([files.length,await pads[i].evaluate(()=>contexts)],[0,0])
-      // The first tap is the start card's: one phone tilts, the other lets the stick steer.
-      await pads[i].locator(i?'#goStick':'#go').tap()
+      // The first tap is the start card's, and it is the one that opens the
+      // sound: before any other tap there is a context, and it runs.
+      await pads[i].locator('#go').tap()
+      await pads[i].waitForFunction(()=>contexts===1)
+      await until(pads[i],c=>c.state==='running')
       await pads[i].locator('#ready').tap()
       if(i){
         await until(pads[i],c=>c.state==='running')

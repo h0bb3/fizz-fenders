@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Fizz Fenders</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="pad.css?6">
+<link rel="stylesheet" href="pad.css?7">
 </head>
 <body>
 <div id="stage">
@@ -66,7 +66,6 @@
   <section class="actions"><button data-key="back">Back</button><button data-key="ok">OK</button></section>
 </main>
 <aside id="sheet" hidden>
-  <button id="steerBy"><small>Steering</small><span></span></button>
   <button id="sense"><small>Tilt</small><span></span></button>
   <button id="side"><small>Stick under</small><span></span></button>
   <button id="full"><small>Screen</small><span>Fullscreen</span></button>
@@ -77,12 +76,9 @@
 </div>
 <aside id="gate" hidden>
   <strong>FIZZ FENDERS</strong>
-  <b>Hold the phone sideways. How do you steer?</b>
-  <div class="ways">
-    <button id="go"><span>Tilt to steer</span><small>the stick is gas and brake</small></button>
-    <button id="goStick"><span>Stick steers</span><small>and is gas and brake</small></button>
-  </div>
-  <button id="goSide"><small>Stick under</small><span></span></button>
+  <b>Hold the phone sideways with both hands</b>
+  <button id="go">Start</button>
+  <p>Tilt the phone to steer, or push the stick sideways</p>
   <p id="how"></p>
 </aside>
 <aside id="turn">
@@ -95,6 +91,6 @@
   <b></b>
   <form><input id="room" aria-label="Room code" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="6" pattern="[a-hjkmnp-zA-HJKMNP-Z2-9]{6}"><button>Join</button></form>
 </aside>
-<script type="module" src="pad.js?9"></script>
+<script type="module" src="pad.js?10"></script>
 </body>
 </html>

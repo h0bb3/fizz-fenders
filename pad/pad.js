@@ -8,8 +8,9 @@ const $ = id => document.getElementById(id)
 const input = neutral()
 let phase, waking = false, resultTimer
 let send = () => {}, lock, toastTimer
-// The pad is held sideways: tilting steers, one thumb has Drift and Drink
-// and the other a stick (grip.js, `wheelpad` below). There is one layout.
+// The pad is held sideways: tilting steers, and so does the stick under one
+// thumb, while the other has Drift and Drink (grip.js, `wheelpad` below).
+// There is one layout.
 // A phone that still has the first one in its storage (`layout`,
 // `steering`) gets this one: those keys are no longer read.
 let hostAxes = false
@@ -25,7 +26,9 @@ function toast(text) {
 function status({text,slot,mode,rtt,ended}) {
   if (text && !mode && text !== 'Reconnecting…') {
     reset()
-    if (text==='Pairing…') phase = null
+    // A new pairing is a host this pad has not heard yet: it gets plain
+    // keys until its first race event says that it reads levels.
+    if (text==='Pairing…') { phase = null; hostAxes = false; axes() }
   }
   if (!phase && slot !== undefined) {
     $('number').textContent = 'P'+(slot+1)
@@ -178,6 +181,8 @@ tap('volume', () => { $('volume').lastElementChild.textContent = nextVolume() })
 // upright page. Gravity (grip.js) says which way; without a sensor the
 // card's own button does it.
 let lean = 0, insist = false, turnedNow = 0
+// Upright as the styles see it (`orientation:portrait`): a square counts.
+const upright = () => innerHeight >= innerWidth
 // Which thumb has the stick. The other one gets Drift and Drink.
 let lefty = false
 try { lefty = localStorage.getItem('grip-side') === 'left' } catch {}
@@ -188,14 +193,13 @@ function side(left) {
   reset()
   send()
   document.body.classList.toggle('lefty',lefty)
-  $('side').lastElementChild.textContent = $('goSide').lastElementChild.textContent = lefty ? 'Left thumb' : 'Right thumb'
-  $('how').textContent = 'Drift and Drink are under the '+(lefty ? 'right' : 'left')+' thumb'
+  $('side').lastElementChild.textContent = lefty ? 'Left thumb' : 'Right thumb'
+  $('how').textContent = 'The stick is under your '+(lefty ? 'left' : 'right')+' thumb · ☰ swaps the sides'
   wheelpad.measure()
 }
 function turn(next = lean) {
   lean = next
-  const upright = innerHeight > innerWidth
-  const direction = !upright ? 0 : lean || (insist ? turnedNow || 1 : 0)
+  const direction = !upright() ? 0 : lean || (insist ? turnedNow || 1 : 0)
   document.body.classList.toggle('sideways',direction !== 0)
   document.body.classList.toggle('counter',direction < 0)
   if (direction) {
@@ -204,7 +208,7 @@ function turn(next = lean) {
     stage.style.width = document.body.clientHeight-edge('Top')-edge('Bottom')+'px'
     stage.style.height = document.body.clientWidth-edge('Left')-edge('Right')+'px'
   } else stage.style.width = stage.style.height = ''
-  if (direction !== turnedNow || (upright && !direction)) {
+  if (direction !== turnedNow || (upright() && !direction)) {
     // Nothing held may survive the picture changing under the thumbs, or
     // the turn card lying over them.
     reset()
@@ -216,7 +220,7 @@ function turn(next = lean) {
 // An upright page that has not turned itself shows the turn card over the
 // controls. A phone on its side reads as full lock in that picture, so
 // nothing is driven until the controls can be seen.
-const covered = () => innerHeight > innerWidth && !turnedNow
+const covered = () => upright() && !turnedNow
 const wheelpad = grip({$, input, steer, toast, turn, send:() => send(), refresh:axes,
   racing:() => !$('drive').hidden,
   driving:() => !$('drive').hidden && $('sheet').hidden && !document.hidden && !covered()})
@@ -227,21 +231,17 @@ tap('recentre', () => { wheelpad.centre(); send() })
 tap('upright', () => { insist = true; turn() })
 window.addEventListener('resize', () => turn())
 // One tap opens everything a page may only do from a tap: the motion
-// question on iOS (only for a driver who tilts), fullscreen with the
-// screen locked sideways where the platform has it (not on iPhone), and
-// the screen staying awake. The same tap says how this driver steers.
-$(wheelpad.wanted === 'stick' ? 'goStick' : 'go').classList.add('chosen')
-$('goSide').onclick = () => side(!lefty)
-const begin = way => {
+// question on iOS, fullscreen with the screen locked sideways where the
+// platform has it (not on iPhone), the screen staying awake and the sound.
+// It asks the driver nothing: tilt and stick both steer.
+$('go').onclick = () => {
   $('gate').hidden = true
-  wheelpad.steerBy(way)
+  wheelpad.start()
   const request = root.requestFullscreen || root.webkitRequestFullscreen
   if (request && !(document.fullscreenElement || document.webkitFullscreenElement))
     Promise.resolve(request.call(root)).then(() => screen.orientation?.lock?.('landscape')).catch(() => {})
   wake()
 }
-$('go').onclick = () => begin('tilt')
-$('goStick').onclick = () => begin('stick')
 // On iOS a swipe from the screen edge under the thumb would leave the page.
 $('drive').addEventListener('touchstart', e => e.preventDefault(), {passive:false})
 $('full').hidden = !(root.requestFullscreen || root.webkitRequestFullscreen)
@@ -343,6 +343,11 @@ function startCorner(action) {
 function gauges(g) {
   follow(g)
   const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
+  // Before anything below sends a frame: what this host reads decides its shape.
+  if (hostAxes !== !!g.axes) {
+    hostAxes = !!g.axes
+    axes()
+  }
   if (phase !== g.phase) {
     // Until the first screen arrives, Ready is a generic controller bit.
     // Carry an early tap into the garage once, as an ordered game action.
@@ -360,10 +365,6 @@ function gauges(g) {
     reset()
     send()
     if (earlyReady) command('ready')
-  }
-  if (hostAxes !== !!g.axes) {
-    hostAxes = !!g.axes
-    axes()
   }
   root.style.setProperty('--accent',skin.colors[(g.player-1)%skin.colors.length])
   $('number').textContent = 'P'+g.player

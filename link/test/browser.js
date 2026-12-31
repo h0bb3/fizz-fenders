@@ -63,11 +63,11 @@ try {
   await b.goto(join)
   await wait(()=>link.pads[1]?.connected)
   if (!safari) await wait(()=>link.pads[1]?.transport === 'rtc')
-  // The start card. The first phone means to tilt and has a sensor that
-  // says nothing yet, so its stick steers. The second chooses the stick.
+  // The start card. Both phones have a sensor that says nothing yet, so
+  // their sticks steer.
   await enter(a)
-  await enter(b,'stick')
-  await a.getByText('Stick steers too').waitFor()
+  await enter(b)
+  await a.locator('#hint',{hasText:'Stick steers'}).waitFor()
   if (process.env.SHOTS) {
     await host.screenshot({path:'../.work/host.png'})
     await a.screenshot({path:'../.work/controller.png'})
@@ -122,11 +122,11 @@ try {
   await a.mouse.up()
   await a.locator('#menu').tap()
   // The sensor of the first phone comes to life, held sideways: tilting
-  // steers, Centre takes a new neutral, and the settings give the steering
-  // back to the stick.
+  // steers, Centre takes a new neutral, and a push of the stick into its
+  // corner takes the steering back.
   const tilt = wheel => a.evaluate(({beta,gamma})=>hold(beta,gamma),pose(wheel))
   await tilt(0)
-  await a.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
+  await a.locator('#hint',{hasText:'Tilt steers'}).waitFor()
   await wait(()=>link.pads[0].input.steer === 0)
   await tilt(15)
   await wait(()=>link.pads[0].input.steer > .33 && link.pads[0].input.steer < .39)
@@ -136,12 +136,21 @@ try {
   await wait(()=>link.pads[0].input.steer > .18 && link.pads[0].input.steer < .24)
   await a.locator('#recentre').tap()
   await wait(()=>link.pads[0].input.steer === 0)
+  await tilt(25)
+  await wait(()=>link.pads[0].input.steer > .3)
+  const push = await stick(a,-1,1)
+  await wait(()=>link.pads[0].input.steer === -1)
+  await a.locator('#hint',{hasText:'Stick steers'}).waitFor()
+  await push(0,0)
+  await a.mouse.up()
+  await wait(()=>link.pads[0].input.steer === 0 && !link.pads[0].input.gas)
+  // The settings no longer ask which of the two steers.
   await a.locator('#gear').tap()
-  // The settings rest for a moment after they open.
+  assert.deepEqual(await a.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(el=>el.offsetWidth).map(el=>el.id)),
+    ['sense','side','full','volume','done'])
+  // They rest for a moment after they open.
   await a.waitForTimeout(450)
-  await a.locator('#steerBy').tap()
   await a.locator('#done').tap()
-  await a.getByText('Stick steers too').waitFor()
   await a.evaluate(()=>steady(false))
   await wait(()=>samples[0].length>=6)
   // Stall negotiation, preserving the real fallback timer and the same storage.
@@ -157,9 +166,8 @@ try {
   await b.reload()
   await wait(()=>link.pads[1] && link.pads[1] !== oldPad && !oldPad.connected && link.pads[1].transport === 'relay')
   console.log('Resumed slot 1, relay after',Date.now()-started,'ms')
-  // The start card again, with the stick lit as last time.
-  assert.deepEqual(await b.evaluate(()=>[...document.querySelectorAll('#gate .chosen')].map(el=>el.id)),['goStick'])
-  await enter(b,'stick')
+  // The start card again.
+  await enter(b)
   await item.hover()
   await b.mouse.down()
   await wait(()=>link.pads[1].input.item && !link.pads[0].input.item)

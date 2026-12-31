@@ -1,7 +1,9 @@
-// The tilt pad. Both hands hold the phone sideways: tilting it steers, one
-// thumb has Drift and Drink (those are ordinary buttons, see pad.js) and
-// the other has a stick for gas and brake. The driver may let that stick
-// steer as well, as a whole joystick, and without a motion sensor it does.
+// The tilt pad. Both hands hold the phone sideways. One thumb has Drift and
+// Drink (ordinary buttons, see pad.js), the other a stick: up is gas, down
+// is brake. Tilting the phone steers, and so does the stick pushed sideways.
+// Both are there all the time and nobody is asked which. One of them steers
+// at a time: the one the driver last used on purpose (see `take`). Without
+// a motion sensor it is always the stick.
 // Which thumb gets the stick is pad.js's business (the `lefty` page).
 import {up, inPicture, wheelAngle, steering, smoother, sensitivities} from './tilt.js'
 
@@ -18,6 +20,20 @@ const axis = v => {
   return past <= 0 ? 0 : Math.sign(v)*Math.min(1,past)
 }
 
+// Taking the steering over. While tilting steers, the stick has to be
+// pushed PUSH of its reach sideways: a thumb that wanders while it gives gas
+// stays well inside that. With the phone turned into a bend it takes
+// PUSH_TURNED, nearly all of it, because that is where a tilting driver's
+// thumb strains most. While the stick steers, the phone has to be turned
+// TURN degrees from the way it has been resting. That resting pose is
+// wherever the phone is while the thumb steers and for AFTER ms more (people
+// lean into the bends they steer with a thumb), and follows the phone over
+// REST ms otherwise, so a phone held askew, or a hand that slowly shifts,
+// steers nothing.
+const PUSH = .6, PUSH_TURNED = .9, TURN = 20, AFTER = 400, REST = 1200
+// A neutral further from level would leave one direction without full lock.
+const level25 = angle => Math.max(-25,Math.min(25,angle))
+
 // `turn(lean)` asks pad.js to turn the page for a phone whose long edge is
 // up (1 right edge, −1 left edge, 0 upright); it answers through turned().
 // `refresh()` has pad.js rebuild the snapshot after the stick has moved.
@@ -26,23 +42,47 @@ const axis = v => {
 export function grip({$, input, steer, send, toast, driving, racing, turn, refresh}) {
   const now = () => performance.now()
   const zone = $('stick')
-  // What the driver chose. A missing or refused sensor is not remembered,
-  // so the next visit tries to tilt again.
-  let wanted = store.get('grip-steer') === 'stick' ? 'stick' : 'tilt'
+  // Which of the two steers, as the driver last used them. The phone keeps
+  // it, and a new phone tilts. A missing or refused sensor is not kept: the
+  // stick steers for as long as nothing is `live`, and that is all.
+  let by = store.get('grip-steer') === 'stick' ? 'stick' : 'tilt'
   let sense = Number(store.get('grip-sense') ?? 1)
   if (!sensitivities[sense]) sense = 1
-  let tilting = false, listening = false, granted = false, probe
+  let live = false, listening = false, granted = false, probe
   let angle = null, zero = 0, smooth = smoother(), settled = true
-  let heard = 0, moved = 0
+  let heard = 0, moved = 0, last = null
   let leaning = 0, leaningSince = 0, sideways = 0
   let pointer = null, origin = [0,0], reach = 56, level = 0
+  // The stick's sideways part of its reach, the phone's resting pose while
+  // the stick steers, and when the thumb was last sideways. `before` is
+  // that pose as it was 0.3 to 0.6 s ago: the turn that takes the steering
+  // has already pulled `calm` a few degrees along by the time it is seen.
+  let side = 0, calm = null, calmAt = 0, pushedAt = -AFTER
+  let before = null, noted = null, notedAt = 0
+  const tilts = () => live && by === 'tilt'
 
   function label() {
-    $('hint').textContent = tilting ? 'Tilt to steer' : 'Stick steers too'
-    $('steerBy').lastElementChild.textContent = tilting ? 'Tilt' : 'Stick'
+    $('hint').textContent = tilts() ? 'Tilt steers' : 'Stick steers'
     $('sense').lastElementChild.textContent = sensitivities[sense].name
-    $('sense').disabled = $('recentre').disabled = !tilting
-    zone.classList.toggle('both',!tilting)
+    $('sense').disabled = !live
+    $('recentre').disabled = !tilts()
+    zone.classList.toggle('both',!tilts())
+  }
+  // The other one takes the steering, and the phone remembers it.
+  function take(way) {
+    if (by === way) return
+    by = way
+    store.set('grip-steer',way)
+    if (way === 'stick') {
+      calm = before = noted = angle
+      calmAt = notedAt = now()
+    } else {
+      // Tilting starts from the way the phone was resting, so the turn that
+      // took the steering is already steering.
+      zero = level25(before ?? calm ?? 0)
+      settled = true
+    }
+    label()
   }
 
   // ---- Tilt ----
@@ -59,20 +99,37 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     // counts, and in a race the page turns once, from upright to sideways:
     // a turn back would read full lock as "the phone was put upright".
     const lean = right > .6 ? 1 : right < -.6 ? -1 : top > .8 ? 0 : leaning
+    last = [gravity,rotation]
     if (lean !== leaning) { leaning = lean; leaningSince = heard }
     else rest(heard)
-    if (!tilting) {
+    if (!live) {
       clearTimeout(probe)
-      // Gravity may be heard without a question (see askMotion), but it
-      // steers only for a driver who chose to tilt and was allowed to.
-      // A thumb that is steering with the stick keeps the steering until it
-      // lifts: the two would disagree, and the kart would jump between them.
-      if (wanted !== 'tilt' || !granted || pointer !== null) return
-      tilting = true
+      // Gravity turns the page before anybody has answered the motion
+      // question, but it steers only once that was allowed. A sensor that
+      // wakes while a thumb steers with the stick waits until it lifts, or
+      // the kart would jump from one to the other.
+      if (!granted || pointer !== null) return
+      live = true
       label()
     }
-    angle = smooth(wheelAngle(inPicture(gravity,rotation,sideways)),heard)
-    if (driving()) steer(steering(angle,zero,sensitivities[sense].lock))
+    read(heard)
+  }
+  // The latest gravity, in the picture as it is turned now.
+  function read(at) {
+    angle = smooth(wheelAngle(inPicture(last[0],last[1],sideways)),at)
+    if (by === 'stick') {
+      if (pointer !== null && Math.abs(side) > .16) pushedAt = at
+      // Outside a race the phone is put down, passed on and picked up.
+      // None of that is steering: only the pose it ends in counts.
+      if (calm === null || !driving() || at-pushedAt < AFTER) {
+        calm = before = noted = angle
+        notedAt = at
+      } else calm += (angle-calm)*(1-Math.exp(-(at-calmAt)/REST))
+      calmAt = at
+      if (at-notedAt > 300) { before = noted; noted = calm; notedAt = at }
+      if (Math.abs(angle-calm) >= TURN) take('tilt')
+    }
+    if (by === 'tilt' && driving()) steer(steering(angle,zero,sensitivities[sense].lock))
   }
   // The phone has rested a new way up for long enough: turn the page. A
   // phone that lies quite still sends one sample and then nothing, so the
@@ -88,23 +145,24 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   // exists, only a long silence can tell.
   function alive() {
     rest(now())
-    if (!tilting) return
+    if (!live) return
     // Asleep, nothing arrives and nothing is driven. Judge afresh on waking.
     if (document.hidden) { heard = now(); return }
     const silence = now()-Math.max(heard,moved)
-    if (silence > (moved ? 400 : 2500)) stickSteers('Tilt went quiet · the stick steers')
+    if (silence > (moved ? 400 : 2500)) quiet('Tilt went quiet · the stick steers')
   }
-  // The stick takes over the steering: by choice, or because no sensor
-  // answers. In the second case the next sample brings tilt back by itself.
-  function stickSteers(message) {
+  // No sensor answers, so the stick steers, whichever the driver uses. The
+  // next sample brings the tilt back by itself. Only somebody who was
+  // tilting needs to be told.
+  function quiet(message) {
     clearTimeout(probe)
     // Only a lock that came from the tilt is taken back. A thumb that
     // already steers with the stick keeps its own.
-    if (tilting && driving()) { steer(0); send() }
-    tilting = false
-    angle = null
+    if (tilts() && driving()) { steer(0); send() }
+    live = false
+    angle = calm = null
     label()
-    if (message) toast(message)
+    if (message && by === 'tilt') toast(message)
   }
   function listen() {
     if (listening) return
@@ -117,16 +175,15 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     document.addEventListener('visibilitychange',() => { heard = now() })
     setInterval(alive,100)
   }
-  // Call from a tap: iOS shows its motion question only then.
-  async function askMotion() {
-    // Listening asks nobody anything, and gravity is worth hearing however
-    // the driver steers: it turns the page of a phone locked upright. Some
-    // browsers have the question and answer without it, so do not go by
-    // whether it exists. Where it must be asked first, nothing arrives.
-    if (isSecureContext && window.DeviceOrientationEvent) listen()
-    if (wanted !== 'tilt') return stickSteers()
+  // Call from a tap: iOS shows its motion question only then, and every
+  // driver is asked, since tilting is there for everybody.
+  async function start() {
     // Sensors exist only on a secure page, so a LAN game over http gets the stick.
-    if (!isSecureContext || !window.DeviceOrientationEvent) return stickSteers('No tilt here · the stick steers')
+    if (!isSecureContext || !window.DeviceOrientationEvent) return quiet('No tilt here · the stick steers')
+    // Some browsers have the question and answer without it, so listen
+    // whether it exists or not. Where it must be asked first, nothing
+    // arrives before the answer.
+    listen()
     granted = false
     try {
       // iOS asks before it gives a page its sensors: one dialog for both
@@ -134,29 +191,28 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
       // heartbeat (see alive), so only a refused orientation stops tilting.
       const ask = type => type?.requestPermission ? type.requestPermission() : 'granted'
       try { Promise.resolve(ask(window.DeviceMotionEvent)).catch(() => {}) } catch {}
-      if (await ask(window.DeviceOrientationEvent) !== 'granted') return stickSteers('Motion is off · the stick steers')
-    } catch { return stickSteers('Motion is off · the stick steers') }
+      if (await ask(window.DeviceOrientationEvent) !== 'granted') return quiet('Motion is off · the stick steers')
+    } catch { return quiet('Motion is off · the stick steers') }
     granted = true
     clearTimeout(probe)
     // Desktop browsers and some tablets have the event and never fire it.
-    if (!tilting) probe = setTimeout(() => stickSteers('No tilt sensor · the stick steers'),1500)
+    if (!live) probe = setTimeout(() => quiet('No tilt sensor · the stick steers'),1500)
   }
   function centre() {
     if (angle === null) return
-    // A neutral far from level would leave one direction without full lock.
-    zero = Math.max(-25,Math.min(25,angle))
+    zero = level25(angle)
     settled = true
     steer(0)
     toast('Centred')
   }
   // Nobody holds a phone exactly level. Each race takes its neutral when
-  // the right thumb first lands on the stick: that is the moment both hands
-  // hold the phone the way they will drive. A phone turned further than a
-  // driver would rest it keeps the neutral it had.
+  // the thumb first lands on the stick: that is the moment both hands hold
+  // the phone the way they will drive. A phone turned further than a driver
+  // would rest it keeps the neutral it had.
   function settle() {
     if (settled || angle === null) return
     settled = true
-    if (Math.abs(angle) > 15) return
+    if (Math.abs(angle) > 25) return
     zero = angle
     // The steering sent so far was measured from the old neutral, and a
     // steady hand sends no new sample to correct it.
@@ -194,8 +250,12 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     const y = Math.max(-1,Math.min(1,(point[1]-origin[1])/reach))
     const before = Math.sign(level)
     level = axis(-y)
-    if (!tilting) steer(axis(x))
-    draw(tilting ? 0 : x,y)
+    side = x
+    if (Math.abs(x) > .16) pushedAt = now()
+    // A push this far sideways is meant: from here on the stick steers.
+    if (tilts() && Math.abs(x) >= (Math.abs(steering(angle,zero,sensitivities[sense].lock)) > .25 ? PUSH_TURNED : PUSH)) take('stick')
+    if (!tilts()) steer(axis(x))
+    draw(tilts() ? 0 : x,y)
     refresh()
     // Steady movement rides the 60 Hz stream. Only stepping on or off a
     // pedal is an edge worth a frame of its own.
@@ -204,9 +264,10 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   function let_go() {
     const held = pointer !== null
     pointer = null
-    level = 0
+    if (Math.abs(side) > .16) pushedAt = now()
+    level = side = 0
     origin = [0,0]
-    if (!tilting && held) steer(0)
+    if (!tilts() && held) steer(0)
     draw(0,0)
     refresh()
   }
@@ -239,14 +300,6 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     input.level = Math.abs(level)
   }
 
-  // The driver's choice, from the start card or the settings: 'tilt' or
-  // 'stick'. Call from a tap, since tilting may have to ask for motion.
-  function steerBy(way) {
-    wanted = way === 'stick' ? 'stick' : 'tilt'
-    store.set('grip-steer',wanted)
-    return askMotion()
-  }
-  $('steerBy').onclick = () => steerBy(tilting ? 'stick' : 'tilt')
   $('sense').onclick = () => {
     sense = (sense+1)%sensitivities.length
     store.set('grip-sense',sense)
@@ -255,18 +308,23 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   label()
   draw(0,0)
   return {
-    steerBy, centre, apply, measure,
-    get wanted() { return wanted },
+    start, centre, apply, measure,
     // A new race, not a resume: its first grip sets the neutral.
     newRace() { settled = false },
     release() { if (pointer !== null) zone.releasePointerCapture?.(pointer); let_go() },
     // pad.js tells which way it has turned the page: 1 clockwise, −1
     // counter-clockwise, 0 not at all. The wheel angle jumps with it.
     turned(direction) {
-      if (direction !== sideways) smooth = smoother()
+      const changed = direction !== sideways
       sideways = direction
       measure()
+      if (!changed) return
+      smooth = smoother()
+      calm = null
+      // A phone held still sends nothing new, so read what it last said in
+      // the picture as it is now.
+      if (live && last) read(now())
     },
-    get tilting() { return tilting }
+    get tilting() { return tilts() }
   }
 }

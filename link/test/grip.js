@@ -68,17 +68,33 @@ async function drive(transport){
       // A page served over http on a LAN has no motion sensor at all.
       if(!sensor)delete window.DeviceOrientationEvent
       window.wall=()=>performance.timeOrigin+performance.now()
-      // Count the input frames that leave the phone, on either path.
+      // Count the input frames that leave the phone, on either path, and
+      // keep what each says in its five level bits. The race events are
+      // noted as they arrive, with the number of frames sent until then.
       window.frames={count:0,bytes:0}
+      window.sentLevels=[]
+      window.raceEvents=[]
+      const parse=JSON.parse
+      JSON.parse=function(...a){
+        const value=parse.apply(this,a),race=value?.race||value?.data?.race
+        if(race?.phase)raceEvents.push([race.phase,!!race.axes,sentLevels.length])
+        return value
+      }
       const relaySend=WebSocket.prototype.send
       WebSocket.prototype.send=function(data){
-        if(typeof data==='string'&&data.startsWith('{"type":"input"')){frames.count++;frames.bytes+=data.length}
+        if(typeof data==='string'&&data.startsWith('{"type":"input"')){
+          frames.count++;frames.bytes+=data.length
+          sentLevels.push(parse(data).data[2]>>11)
+        }
         return relaySend.call(this,data)
       }
       if(window.RTCDataChannel){
         const directSend=RTCDataChannel.prototype.send
         RTCDataChannel.prototype.send=function(data){
-          if(this.label==='input'){frames.count++;frames.bytes+=data.byteLength}
+          if(this.label==='input'){
+            frames.count++;frames.bytes+=data.byteLength
+            sentLevels.push(new DataView(data).getUint16(6)>>11)
+          }
           return directSend.call(this,data)
         }
       }
@@ -176,6 +192,54 @@ async function drive(transport){
     await guest.goto(url)
     await wait(()=>connectedPads.has(1)&&seats===2)
     await guest.locator('#go').tap()
+    // ---- A host that sends no catalog: the garage steps through its choices ----
+    await tv.evaluate(()=>{
+      const undo=phones.filter(Boolean).map(({pad})=>{
+        const send=pad.send
+        pad.send=data=>send(data.race?{...data,race:{...data.race,cast:undefined,karts:undefined,tags:undefined}}:data)
+        return ()=>{pad.send=send}
+      })
+      window.sayCatalog=()=>undo.forEach(f=>f())
+    })
+    await pad.waitForFunction(()=>!document.body.classList.contains('pictured'))
+    await guest.waitForFunction(()=>!document.body.classList.contains('pictured'))
+    assert.ok(await pad.locator('#cast').isHidden()&&await pad.locator('#klass').isHidden())
+    assert.equal(await pad.locator('#driver span').textContent(),names[0][3])
+    assert.equal(await pad.locator('#kart span').textContent(),names[1][1])
+    // Only the leader sets the class and the track. Everybody steps a driver and a kart.
+    assert.ok(await guest.locator('#speed').isDisabled()&&await guest.locator('#track').isDisabled()&&await guest.locator('#mode').isDisabled())
+    assert.ok(await guest.locator('#driver').isEnabled()&&await guest.locator('#kart').isEnabled())
+    for(const [next,label] of [[2,'Geyser'],[0],[1]]){
+      await pad.locator('#speed').tap()
+      await wait(n=>classId===n,next)
+      if(label)await pad.waitForFunction(text=>document.querySelector('#speed').textContent===text,label)
+      await pad.waitForTimeout(100)
+    }
+    await pad.locator('#driver').tap()
+    await wait(()=>crew[0]!==3)
+    const stepped=await tv.evaluate(()=>crew[0])
+    await pad.waitForFunction(name=>document.querySelector('#driver span').textContent===name,names[0][stepped])
+    await pad.locator('#kart').tap()
+    await wait(()=>carChoice[0]===2)
+    await pad.waitForFunction(name=>document.querySelector('#kart span').textContent===name,names[1][2])
+    // The first phone is upright with its picture turned, the second lies on its side.
+    for(const p of [pad,guest]){
+      assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#lobby button,#ready,#start,#speed')].filter(el=>{
+        const r=el.getBoundingClientRect()
+        return r.width&&(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||r.width<44||r.height<44)
+      }).map(el=>el.id)),[],'stepping garage of the '+(p===guest?'second':'first')+' phone')
+      await shot(p,'garage-steps'+(p===guest?'-guest':''))
+    }
+    // With the catalog again, the pictures are back and say the same.
+    await tv.evaluate(()=>sayCatalog())
+    await pad.locator('#cast .pick').nth(3).waitFor()
+    await pad.waitForFunction(i=>document.querySelector('#cast .pick[aria-checked=true]')===document.querySelectorAll('#cast .pick')[i],stepped)
+    await pad.locator('#cast .pick').nth(3).tap()
+    await wait(()=>crew[0]===3)
+    await pad.locator('#karts .pick').nth(1).tap()
+    await wait(()=>carChoice[0]===1)
+    await guest.locator('#cast .pick').first().waitFor()
+    console.log(transport,'without a catalog the garage steps through drivers, karts and classes, and only the leader sets class and track')
     await guest.locator('#cast .pick').nth(4).tap()
     await wait(()=>crew[1]===4)
     await pad.waitForFunction(()=>document.querySelectorAll('#cast .pick')[4].dataset.seat==='P2')
@@ -290,8 +354,8 @@ async function drive(transport){
       await shot(pad,'driving-'+width+'x'+height)
     }
     await pad.setViewportSize({width:844,height:390})
-    await pad.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
-    assert.ok(await pad.locator('[data-key=gas]').isHidden())
+    await pad.locator('#hint',{hasText:'Tilt steers'}).waitFor()
+    assert.equal(await pad.locator('[data-key=gas],[data-key=brake]').count(),0)
     for(const side of [1,-1]){
       await pad.evaluate(angle=>{window.screenAngle=angle},side>0?90:270)
       await tilt(0,35,side)
@@ -349,7 +413,9 @@ async function drive(transport){
     await tilt(18)
     const normal=await steady()
     await pad.locator('#gear').tap()
-    assert.equal(await steerOf(),0)
+    // With the settings open nothing is steered. The frame that says so
+    // has to cross to the big screen first.
+    await tv.waitForFunction(()=>phones[0].pad.input.steer===0,null,{timeout:1000})
     await pad.locator('#sense').tap()
     await pad.getByText('Quick').waitFor()
     await shot(pad,'settings')
@@ -400,8 +466,8 @@ async function drive(transport){
     const braking=await axesOf()
     assert.ok(braking[0]===0&&braking[1]>.4&&braking[1]<.6,'brake '+braking)
     assert.ok(await tv.evaluate(()=>cars[0].braking))
-    // Sideways movement of the thumb means nothing while tilt steers.
-    await thumb('touchMove',cy-reach,cx+reach)
+    // A thumb that wanders sideways means nothing while tilt steers.
+    await thumb('touchMove',cy-reach,cx+.3*reach)
     await pad.waitForTimeout(120)
     assert.deepEqual(await axesOf(),[1,0,0])
     await thumb('touchEnd')
@@ -562,7 +628,7 @@ async function drive(transport){
     // Motion events without a reading prove nothing: the sensor is dead.
     await pad.evaluate(()=>steady('empty'))
     await wait(()=>phones[0].pad.input.steer===0)
-    await pad.locator('#hint',{hasText:'Stick steers too'}).waitFor()
+    await pad.locator('#hint',{hasText:'Stick steers'}).waitFor()
     await pad.getByText('Tilt went quiet').waitFor()
     await pad.evaluate(()=>steady(false))
     await thumb('touchStart',cy)
@@ -574,7 +640,7 @@ async function drive(transport){
     await pad.waitForTimeout(400)
     assert.deepEqual(await axesOf(),[1,0,-1])
     await thumb('touchEnd')
-    await pad.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
+    await pad.locator('#hint',{hasText:'Tilt steers'}).waitFor()
     await wait(()=>padAxes[0][3]===1&&padAxes[0][0]===0)
     await tilt(0)
     console.log(transport,'a steady hand keeps its lock, a dead sensor hands the steering to the stick and takes it back')
@@ -593,22 +659,26 @@ async function drive(transport){
     }
 
     await pad.close()
-    // ---- Chosen on the start card: the stick is a whole joystick, under either thumb ----
+    // ---- The stick takes the steering: a whole joystick, under either thumb ----
     {
       const own=await page({width:844,height:390},{asks:'granted'})
       const touch=await own.context().newCDPSession(own)
       const hands=(type,touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints})
       const back=()=>wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
-      const chosen=()=>own.evaluate(()=>[...document.querySelectorAll('#gate .chosen')].map(b=>b.id))
       await own.goto(url)
       await back()
-      assert.deepEqual(await chosen(),['go'])
-      await own.locator('#how',{hasText:'under the left thumb'}).waitFor()
-      await own.locator('#goStick').tap()
-      // Whoever steers with the stick is not asked for the motion sensor.
-      assert.deepEqual(await own.evaluate(()=>[asked,fullscreens]),[[],1])
-      await own.locator('#hint',{hasText:'Stick steers too'}).waitFor()
-      assert.ok(await own.locator('#recentre').isHidden())
+      // The start card asks nothing: one button, and where the stick is.
+      assert.deepEqual(await own.evaluate(()=>[...document.querySelectorAll('#gate button')].map(b=>b.id)),['go'])
+      await own.locator('#how',{hasText:'under your right thumb'}).waitFor()
+      await shot(own,'start-card-844x390')
+      await own.locator('#go').tap()
+      // Everybody is asked for the motion sensor, in the tap.
+      assert.deepEqual(await own.evaluate(()=>[asked,fullscreens]),[[['motion',true],['orientation',true]],1])
+      // This phone is held 30° askew and its driver has always tilted.
+      await own.evaluate(({beta,gamma})=>hold(beta,gamma),pose(30))
+      await own.locator('#hint',{hasText:'Tilt steers'}).waitFor()
+      await wait(()=>padAxes[0].active&&padAxes[0][3]>.8)
+      assert.ok(await own.locator('#recentre').isVisible())
       const joystick=async(mirrored,picture)=>{
         const stick=await own.locator('#stick').boundingBox(),drift=await own.locator('#drift').boundingBox(),drink=await own.locator('#drink').boundingBox()
         assert.ok(mirrored?stick.x+stick.width<drift.x:drift.x+drift.width<stick.x,'stick '+(mirrored?'left':'right'))
@@ -618,6 +688,13 @@ async function drive(transport){
         await hands('touchStart',[{id:0,x,y}])
         const reach=await own.evaluate(()=>parseFloat(document.querySelector('#stick').style.getPropertyValue('--reach')))
         const thumb=(dx,dy)=>({id:0,x:x+dx*reach,y:y+dy*reach})
+        // One push into the corner and the stick has the steering, also
+        // against a phone turned as far as this one. From then on the way
+        // the phone is held steers nothing.
+        await hands('touchMove',[thumb(-1,-1)])
+        await wait(()=>padAxes[0].active&&padAxes[0][0]===1&&padAxes[0][2]===1)
+        await own.locator('#hint',{hasText:'Stick steers'}).waitFor()
+        assert.ok(await own.locator('#recentre').isHidden())
         await hands('touchMove',[thumb(0,-1)])
         await wait(()=>padAxes[0].active&&padAxes[0][0]===1&&padAxes[0][2]===0&&padAxes[0][3]===0)
         // Analog on both axes at once.
@@ -647,10 +724,8 @@ async function drive(transport){
         await hands('touchEnd',[])
         await wait(()=>!phone[0]&&!padAxes[0][0]&&!padAxes[0][2])
       }
-      // A sensor that happens to answer does not steer.
-      await own.evaluate(({beta,gamma})=>hold(beta,gamma),pose(30))
       await joystick(false,'stick-mode-844x390')
-      await own.evaluate(()=>clearInterval(sensor))
+      assert.equal(await own.evaluate(()=>localStorage.getItem('grip-steer')),'stick')
       // The full-lock drift can leave a wall hit active. Rumble fires on the
       // rising edge, so publish neutral and the new knock in one host turn.
       await own.evaluate(()=>{ rumbles.length=0 })
@@ -669,37 +744,48 @@ async function drive(transport){
       const tapAt=async box=>{ await hands('touchStart',[{id:0,x:box.x+box.width/2,y:box.y+box.height/2}]); await hands('touchEnd',[]) }
       const settings=()=>own.evaluate(()=>[...document.querySelectorAll('#sheet span')].map(s=>s.textContent).join())
       await tv.evaluate(()=>{ window.pressed=[0,0]; room.on('change',p=>{ if(p.input.item)pressed[0]++; if(p.input.drift)pressed[1]++ }) })
+      // Everything a setting pressed by mistake would change.
+      const kept=()=>own.evaluate(()=>JSON.stringify([[...document.querySelectorAll('#sheet span')].map(s=>s.textContent),
+        ['grip-steer','grip-side','grip-sense','padSound'].map(key=>localStorage.getItem(key)),asked.length,fullscreens,locks.length,
+        document.body.className]))
       const quickTaps=async()=>{
         await tv.evaluate(()=>{ cars[0].item=1; pressed=[0,0] })
         const gear=await own.locator('#gear').boundingBox(),set=await settings()
-        // Where the settings will lie, to tap a spot that has both a
-        // setting and the button beneath it.
+        // Where the settings that can be pressed will lie.
         await own.locator('#gear').tap()
         await own.waitForTimeout(450)
-        const lie=await own.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(b=>b.offsetWidth).map(b=>{
+        const lie=await own.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(b=>b.offsetWidth&&!b.disabled).map(b=>{
           const r=b.getBoundingClientRect()
-          return [r.left,r.top,r.right,r.bottom]
+          return [b.id,r.left,r.top,r.right,r.bottom]
         }))
         await own.locator('#done').tap()
-        for(const id of ['#drink','#drift']){
+        const before=await kept(),tried=[]
+        // Every such setting, tapped where it lies over Drink, Drift or the stick.
+        for(const id of ['#drink','#drift','#stick']){
           const box=await own.locator(id).boundingBox()
-          const spots=lie.map(([l,t,r,b])=>[Math.max(l,box.x),Math.max(t,box.y),Math.min(r,box.x+box.width),Math.min(b,box.y+box.height)])
-            .filter(([l,t,r,b])=>r-l>24&&b-t>24)
+          const spots=lie.map(([name,l,t,r,b])=>[name,Math.max(l,box.x),Math.max(t,box.y),Math.min(r,box.x+box.width),Math.min(b,box.y+box.height)])
+            .filter(([,l,t,r,b])=>r-l>24&&b-t>24)
           assert.ok(spots.length,'no setting lies over '+id)
-          const [l,t,r,b]=spots[0],under={x:(l+r)/2,y:(t+b)/2,width:0,height:0}
-          await tapAt(gear)
-          await own.waitForTimeout(60)
-          await tapAt(under)
-          await own.waitForTimeout(450)
-          assert.ok(await own.locator('#sheet').isVisible(),'the tap over '+id+' closed or left the sheet')
-          // A setting does lie there, and it was not pressed.
-          assert.ok(await own.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('#sheet button'),[under.x,under.y]))
-          assert.equal(await settings(),set)
-          await own.locator('#done').tap()
+          for(const [name,l,t,r,b] of spots){
+            const under={x:(l+r)/2,y:(t+b)/2,width:0,height:0}
+            await tapAt(gear)
+            await own.waitForTimeout(60)
+            await tapAt(under)
+            await own.waitForTimeout(450)
+            assert.ok(await own.locator('#sheet').isVisible(),'the tap on '+name+' over '+id+' closed or left the sheet')
+            // That setting does lie there, can be pressed, and was not.
+            assert.equal(await own.evaluate(([x,y])=>document.elementFromPoint(x,y).closest('#sheet button:enabled')?.id,[under.x,under.y]),name)
+            assert.equal(await settings(),set)
+            await own.locator('#done').tap()
+            assert.equal(await kept(),before,'the tap on '+name+' over '+id+' changed something')
+            tried.push(name)
+          }
         }
         assert.deepEqual(await tv.evaluate(()=>[cars[0].item,pressed,phone[0]]),[1,[0,0],0])
+        return [...new Set(tried)].sort().join()
       }
-      await quickTaps()
+      // With the stick on either side, every setting gets its turn.
+      assert.equal(await quickTaps(),'done,full,sense,side,volume')
       await own.locator('#gear').tap()
       // The other hand: the same pad mirrored, from the settings.
       await own.locator('#side',{hasText:'Right thumb'}).waitFor()
@@ -715,7 +801,7 @@ async function drive(transport){
       await own.locator('#side',{hasText:'Left thumb'}).waitFor()
       await own.locator('#done').tap()
       await joystick(true,'mirrored-stick-844x390')
-      await quickTaps()
+      assert.equal(await quickTaps(),'done,full,sense,side,volume')
       for(const [width,height] of [[844,390],[740,360],[568,320]]){
         await own.setViewportSize({width,height})
         const clipped=await own.evaluate(()=>[...document.querySelectorAll('button,#stick,#number,#place,#title')].filter(el=>{
@@ -727,22 +813,21 @@ async function drive(transport){
         await shot(own,'mirrored-'+width+'x'+height)
       }
       await own.setViewportSize({width:844,height:390})
-      // Both choices are remembered and stand on the start card.
+      // The phone remembers the thumb and that the stick steers.
       await own.reload()
       await back()
-      assert.deepEqual(await chosen(),['goStick'])
-      await own.locator('#goSide',{hasText:'Left thumb'}).waitFor()
-      await own.locator('#how',{hasText:'under the right thumb'}).waitFor()
+      await own.locator('#how',{hasText:'under your left thumb'}).waitFor()
       await shot(own,'start-card-mirrored')
-      await own.locator('#goSide').tap()
-      await own.locator('#how',{hasText:'under the left thumb'}).waitFor()
-      await own.locator('#goSide').tap()
-      await own.locator('#goSide',{hasText:'Left thumb'}).waitFor()
-      // Back to tilting, with the stick still under the left thumb.
       await own.locator('#go').tap()
       assert.deepEqual(await own.evaluate(()=>asked),[['motion',true],['orientation',true]])
       await own.evaluate(({beta,gamma})=>hold(beta,gamma),pose(18))
-      await own.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
+      await own.locator('#hint',{hasText:'Stick steers'}).waitFor()
+      await own.waitForTimeout(300)
+      assert.equal(await steerOf(),0)
+      // Back to tilting, with the stick still under the left thumb: the
+      // phone is turned on purpose, well away from the way it was resting.
+      await own.evaluate(({beta,gamma})=>hold(beta,gamma),pose(42))
+      await own.locator('#hint',{hasText:'Tilt steers'}).waitFor()
       await wait(()=>padAxes[0].active&&padAxes[0][3]>.4)
       const stick=await own.locator('#stick').boundingBox(),drift=await own.locator('#drift').boundingBox()
       assert.ok(stick.x+stick.width<drift.x)
@@ -753,7 +838,7 @@ async function drive(transport){
       await own.evaluate(()=>{ localStorage.removeItem('grip-side'); localStorage.removeItem('grip-steer') })
       await own.close()
       await wait(()=>!connectedPads.has(0))
-      console.log(transport,'the start card chooses tilt or a whole joystick and which thumb gets it; both are remembered')
+      console.log(transport,'the start card asks nothing; a push takes the steering for a whole joystick under either thumb, a turn takes it back, and both are remembered')
     }
 
     // ---- A phone locked upright comes back to a running race ----
@@ -769,7 +854,7 @@ async function drive(transport){
         await back()
         await locked.evaluate(()=>{ window.screenAngle=0 })
         await tv.evaluate(()=>{ peak=0 })
-        // The phone already lies level on its side when Tilt is chosen. Until
+        // The phone already lies level on its side at the tap on Start. Until
         // the page has turned, the turn card covers the controls, and in the
         // upright picture that pose is full lock: none of it may be driven.
         await locked.locator('#go').tap()
@@ -793,27 +878,284 @@ async function drive(transport){
           await locked.locator('#done').tap()
         }
       }
-      // Whoever steers with the stick is asked nothing, and gravity still
-      // turns the page: from one sample, since a phone at rest sends no more.
+      // A phone at rest says where it lies once and then nothing more. The
+      // page turns from that one sample, and the tilt it showed steers as
+      // soon as the page has turned, without waiting for another.
+      const once=(wheel,side)=>locked.evaluate(({beta,gamma})=>{
+        steady(true)
+        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta,gamma}))
+      },pose(wheel,35,side))
       await locked.reload()
       await back()
       await locked.evaluate(()=>{ window.screenAngle=0 })
-      await locked.locator('#goStick').tap()
-      await locked.evaluate(({beta,gamma})=>{
-        steady(true)
-        window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta,gamma}))
-      },pose(0,35,-1))
-      await turned(-1)
-      assert.deepEqual(await locked.evaluate(()=>asked),[])
-      await locked.locator('#hint',{hasText:'Stick steers too'}).waitFor()
       await tv.evaluate(()=>{ peak=0 })
-      await lie(30,-1)
+      await locked.locator('#go').tap()
+      await once(27,-1)
+      assert.equal(await tv.evaluate(()=>peak),0)
+      await turned(-1)
+      await locked.locator('#hint',{hasText:'Tilt steers'}).waitFor()
+      await wait(()=>padAxes[0].active&&padAxes[0][3]>.6&&padAxes[0][3]<.9)
+      // The same for a driver whose stick steers: asked like everybody, the
+      // page turns, and the way the phone lies steers nothing.
+      await locked.evaluate(()=>{ steady(false); localStorage.setItem('grip-steer','stick') })
+      await locked.reload()
+      await back()
+      await locked.evaluate(()=>{ window.screenAngle=0 })
+      await locked.locator('#go').tap()
+      assert.deepEqual(await locked.evaluate(()=>asked),[['motion',true],['orientation',true]])
+      await once(8,-1)
+      await turned(-1)
+      await locked.locator('#hint',{hasText:'Stick steers'}).waitFor()
+      await tv.evaluate(()=>{ peak=0 })
+      await lie(-4,-1)
       await locked.waitForTimeout(300)
       assert.equal(await tv.evaluate(()=>peak),0)
       await locked.evaluate(()=>{ steady(false); localStorage.removeItem('grip-steer') })
       await locked.close()
       await wait(()=>!connectedPads.has(0))
-      console.log(transport,'a phone locked upright drives nothing before its page has turned, and turns it for a stick driver too')
+      console.log(transport,'a phone locked upright drives nothing before its page has turned; a phone lying still turns it and then steers by the tilt it showed')
+    }
+
+    // ---- A square screen is upright too ----
+    // The styles call a square upright and lay the turn card over the pad.
+    // So must the page: nothing is driven behind the card, and the card
+    // can be left, by gravity and by its own button.
+    {
+      const square=await page({width:390,height:390},{asks:'granted'})
+      const back=()=>wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
+      await square.goto(url)
+      await back()
+      await square.evaluate(()=>{ window.screenAngle=0 })
+      await tv.evaluate(()=>{ peak=0 })
+      await square.locator('#go').tap()
+      // Held upright and turned like a wheel: full lock in that picture.
+      await square.evaluate(()=>hold(80,30))
+      await square.locator('#turn').waitFor()
+      await square.waitForTimeout(500)
+      assert.ok(await square.locator('#turn').isVisible()&&await square.evaluate(()=>!document.body.classList.contains('sideways')))
+      assert.equal(await tv.evaluate(()=>peak),0,'steering sent behind the turn card of a square screen')
+      // Laid on its side, the picture turns and the tilt steers.
+      await square.evaluate(({beta,gamma})=>hold(beta,gamma),pose(20,35,1))
+      await square.waitForFunction(()=>document.body.classList.contains('sideways'))
+      assert.ok(await square.locator('#turn').isHidden())
+      await wait(()=>padAxes[0].active&&padAxes[0][3]>.3)
+      // Without a sensor the card's own button turns the picture.
+      await square.evaluate(()=>{ steady(false); delete window.DeviceOrientationEvent })
+      await square.reload()
+      await back()
+      await square.locator('#go').tap()
+      await square.locator('#upright').tap()
+      await square.waitForFunction(()=>document.body.classList.contains('sideways'))
+      assert.ok(await square.locator('#turn').isHidden()&&await square.locator('#stick').isVisible())
+      await square.close()
+      await wait(()=>!connectedPads.has(0))
+      console.log(transport,'a square screen drives nothing behind its turn card, and gravity or the button turns the picture')
+    }
+
+    // ---- Tilt and stick both steer: who has the steering ----
+    // Measured as the big screen receives it. `peak` is the largest steering
+    // that arrived while a pose or a thumb was held.
+    {
+      const mix=await page({width:844,height:390},{asks:'granted'})
+      const touch=await mix.context().newCDPSession(mix)
+      await mix.goto(url)
+      await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
+      await mix.evaluate(()=>localStorage.removeItem('grip-steer'))
+      await mix.locator('#go').tap()
+      let lies=0
+      const lie=wheel=>{ lies=wheel; return mix.evaluate(({beta,gamma})=>hold(beta,gamma),pose(wheel)) }
+      // The phone turns from one pose to another in so many milliseconds.
+      const turnTo=async(wheel,ms)=>{
+        const n=Math.max(1,Math.round(ms/16))
+        await mix.evaluate(async([poses,ms])=>{
+          clearInterval(sensor)
+          const began=performance.now()
+          for(const [i,{beta,gamma}] of poses.entries()){
+            dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta,gamma}))
+            await new Promise(done=>setTimeout(done,Math.max(0,began+(i+1)*ms/poses.length-performance.now())))
+          }
+          hold(poses.at(-1).beta,poses.at(-1).gamma)
+        },[Array.from({length:n},(_,i)=>pose(lies+(wheel-lies)*(i+1)/n)),ms])
+        lies=wheel
+      }
+      await lie(0)
+      await mix.locator('#hint',{hasText:'Tilt steers'}).waitFor()
+      const box=await mix.locator('#stick').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
+      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:0,x,y}]})
+      const reach=await mix.evaluate(()=>parseFloat(document.querySelector('#stick').style.getPropertyValue('--reach')))
+      const thumb=(dx,dy=-1)=>touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:0,x:x+dx*reach,y:y+dy*reach}]})
+      const lift=()=>touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      const land=()=>touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:0,x,y}]})
+      const who=async()=>(await mix.locator('#hint').textContent()).split(' ')[0].toLowerCase()
+      const during=async(act,ms=400)=>{
+        await tv.evaluate(()=>{ peak=0 })
+        await act()
+        await mix.waitForTimeout(ms)
+        return +(await tv.evaluate(()=>peak)).toFixed(2)
+      }
+      const two=v=>+v.toFixed(2)
+
+      // 1. A driver who tilts, at full gas, with a thumb that wanders sideways.
+      await thumb(0)
+      await wait(()=>padAxes[0].active&&padAxes[0][0]===1)
+      const wander=[]
+      for(const part of [.15,.3,.45,.55,-.3,-.55])wander.push([part*100,await during(()=>thumb(part)),await who()])
+      console.log(transport,'tilt driver, phone level, full gas, thumb sideways [% of reach, steering, who steers]',JSON.stringify(wander))
+      for(const [part,steer,by] of wander)assert.deepEqual([steer,by],[0,'tilt'],'thumb '+part+' % sideways')
+      // In a bend the phone is turned 20°, and the thumb strains against it or with it.
+      await thumb(0)
+      await lie(20)
+      await wait(()=>padAxes[0].active&&padAxes[0][3]>.4)
+      await mix.waitForTimeout(300)
+      const bend=two(await steerOf()),strained=[]
+      for(const part of [-.15,-.3,-.6,-.85,.3,.85]){
+        await during(()=>thumb(part))
+        strained.push([part*100,two(await steerOf()),await who()])
+      }
+      console.log(transport,'tilt driver, phone turned 20° (steering '+bend+'), full gas, thumb sideways [% of reach, steering, who steers]',JSON.stringify(strained))
+      for(const [part,steer,by] of strained)assert.deepEqual([steer,by],[bend,'tilt'],'thumb '+part+' % sideways in a bend')
+      // Pushed all the way, the stick is meant, also against the tilt.
+      await thumb(-.95)
+      await mix.locator('#hint',{hasText:'Stick steers'}).waitFor()
+      await wait(()=>padAxes[0].active&&padAxes[0][2]===1&&padAxes[0][3]===0)
+      // Back to tilting: thumb straight, the phone turned on purpose.
+      await thumb(0)
+      await lie(0)
+      await mix.waitForTimeout(1500)
+      await lie(26)
+      await mix.locator('#hint',{hasText:'Tilt steers'}).waitFor()
+      await lie(0)
+      await wait(()=>padAxes[0].active&&padAxes[0][3]===0&&padAxes[0][2]===0)
+      // Level, 60 % of the reach is enough.
+      const taken=[]
+      for(const part of [.55,.62]){
+        await thumb(part)
+        await mix.waitForTimeout(300)
+        taken.push([part*100,two(await steerOf()),await who()])
+      }
+      console.log(transport,'tilt driver, phone level: the push that takes the steering [% of reach, steering, who steers]',JSON.stringify(taken))
+      assert.deepEqual(taken.map(t=>t[2]),['tilt','stick'])
+      assert.ok(taken[0][1]===0&&taken[1][1]>.5&&taken[1][1]<.7,'taken '+taken)
+      assert.equal(await mix.evaluate(()=>localStorage.getItem('grip-steer')),'stick')
+
+      // 2. A driver who steers with the stick, and the way the phone is held.
+      // The thumb rests on the stick and gives no gas, so the race lasts.
+      await thumb(0,0)
+      await mix.waitForTimeout(600)
+      const askew=[]
+      for(const wheel of [10,20,0,-20,0]){
+        const peak=await during(()=>turnTo(wheel,1500),1500)
+        askew.push([wheel,peak,await who()])
+      }
+      console.log(transport,'stick driver, thumb resting on the stick, the phone turned over 1.5 s and held 1.5 s [degrees, largest steering, who steers]',JSON.stringify(askew))
+      for(const [wheel,steer,by] of askew)assert.deepEqual([steer,by],[0,'stick'],'phone '+wheel+'° askew')
+      // Held askew, the stick steers exactly as with the phone level.
+      await turnTo(20,1500)
+      const stickAt=[]
+      for(const part of [.3,.53,.75,1]){
+        await thumb(part,0)
+        await mix.waitForTimeout(250)
+        stickAt.push([part*100,two(await steerOf())])
+      }
+      console.log(transport,'stick driver, phone held 20° askew: the stick [% of reach, steering]',JSON.stringify(stickAt))
+      assert.ok(stickAt[0][1]>.1&&stickAt[0][1]<.3&&stickAt[1][1]>.4&&stickAt[1][1]<.6&&stickAt[3][1]===1,'stick '+stickAt)
+      // Leaning into the bend the thumb steers, and straightening up after it.
+      await thumb(1,0)
+      await turnTo(45,300)
+      await mix.waitForTimeout(900)
+      await thumb(0,0)
+      await wait(()=>phones[0].pad.input.steer===0)
+      const leant=await during(()=>turnTo(20,300),1200)
+      console.log(transport,'stick driver leans the phone 25° into a bend and back with the thumb: steering after the thumb let go',leant,await who())
+      assert.deepEqual([leant,await who()],[0,'stick'])
+      // A hand that moves: quick turns of the phone, a fifth of a second
+      // each, from rest. The stick takes the steering back between them.
+      await turnTo(0,1500)
+      const jolts=[]
+      for(const wheel of [10,15,20,27,35]){
+        await mix.waitForTimeout(1500)
+        const peak=await during(()=>turnTo(wheel,200),600)
+        const by=await who()
+        jolts.push([wheel,peak,by])
+        if(by==='tilt'){
+          await thumb(wheel>0?-.95:.95,0)
+          await mix.locator('#hint',{hasText:'Stick steers'}).waitFor()
+          await thumb(0,0)
+        }
+        await turnTo(0,2500)
+      }
+      console.log(transport,'stick driver, the phone turned in 0.2 s [degrees, largest steering, who steers]',JSON.stringify(jolts))
+      assert.deepEqual(jolts.map(j=>j[2]),['stick','stick','stick','tilt','tilt'])
+      for(const [wheel,steer,by] of jolts)assert.ok(by==='stick'?steer===0:steer>.4,'jolt '+wheel+' gave '+steer)
+      // Slower than that, the same 30° is a hand that shifts.
+      const shifted=[]
+      for(const ms of [3000,2000,1200,600,400]){
+        await mix.waitForTimeout(1500)
+        const peak=await during(()=>turnTo(30,ms),600)
+        const by=await who()
+        shifted.push([ms/1000,peak,by])
+        if(by==='tilt'){
+          await thumb(-.95,0)
+          await mix.locator('#hint',{hasText:'Stick steers'}).waitFor()
+          await thumb(0,0)
+        }
+        await turnTo(0,2500)
+      }
+      console.log(transport,'stick driver, the phone turned 30° [seconds it took, largest steering, who steers]',JSON.stringify(shifted))
+      // The moment of the hand-over, as the big screen gets it: every new
+      // value of the steering with its time in ms, from the last value
+      // before the other one took over.
+      await tv.evaluate(()=>{ window.trace=[]; room.on('change',p=>{ if(p===phones[0]?.pad)trace.push([performance.now(),+p.input.steer.toFixed(2)]) }) })
+      const traced=async(from,act)=>{
+        await tv.evaluate(from=>{ trace.length=0; trace.push([performance.now(),from]) },from)
+        await act()
+        await mix.waitForTimeout(300)
+        const seen=(await tv.evaluate(()=>trace)).filter((mark,i,all)=>!i||mark[1]!==all[i-1][1])
+        return seen.slice(1).map(([at,value])=>[Math.round(at-seen[1][0]),value])
+      }
+      // The thumb goes from the middle to the edge in a tenth of a second.
+      const sweep=async to=>{ for(let i=1;i<=6;i++){ await thumb(to*i/6,0); await mix.waitForTimeout(12) } }
+      await mix.waitForTimeout(1500)
+      const toTilt=await traced(0,()=>turnTo(27,200))
+      await mix.locator('#hint',{hasText:'Tilt steers'}).waitFor()
+      console.log(transport,'hand-over, stick to tilt: the phone turns 27° in 0.2 s, steering from 0 [ms, steering]',JSON.stringify(toTilt))
+      // One step from nothing to what the tilt says, and then the tilt.
+      assert.ok(toTilt[0][1]>.5&&toTilt[0][1]<.8&&toTilt.every(([,v],i)=>!i||v>=toTilt[i-1][1]),'to tilt '+JSON.stringify(toTilt))
+      const turned=two(await steerOf())
+      const against=await traced(turned,()=>sweep(-1))
+      await mix.locator('#hint',{hasText:'Stick steers'}).waitFor()
+      console.log(transport,'hand-over, tilt to stick: phone turned (steering '+turned+'), the thumb sweeps to the far edge in 0.1 s [ms, steering]',JSON.stringify(against))
+      assert.deepEqual(against,[[0,-1]])
+      await thumb(0,0)
+      await turnTo(0,2500)
+      // The phone rests level for a while: the pose it came from is forgotten.
+      await mix.waitForTimeout(6000)
+      await turnTo(27,200)
+      await mix.locator('#hint',{hasText:'Tilt steers'}).waitFor()
+      // Back where it rested, the phone is level for the tilt as well:
+      // the neutral is the pose from before the turn, not one on its way.
+      await turnTo(0,1500)
+      await wait(()=>phones[0].pad.input.steer===0)
+      await lie(3)
+      await mix.waitForTimeout(250)
+      assert.equal(await steerOf(),0,'the neutral after a hand-over is off')
+      await lie(-3)
+      await mix.waitForTimeout(250)
+      assert.equal(await steerOf(),0,'the neutral after a hand-over is off')
+      await lie(0)
+      const level=await traced(0,()=>sweep(1))
+      await mix.locator('#hint',{hasText:'Stick steers'}).waitFor()
+      console.log(transport,'hand-over, tilt to stick: phone level, the thumb sweeps to the edge in 0.1 s, steering from 0 [ms, steering]',JSON.stringify(level))
+      assert.ok(level[0][1]>.55&&level.at(-1)[1]===1,'level '+JSON.stringify(level))
+      await thumb(0,0)
+      // All of it was measured in a running race, with the thumb on the stick.
+      assert.deepEqual(await tv.evaluate(()=>[state,padAxes[0].active]),['playing',true])
+      assert.ok(await mix.locator('#stick').isVisible())
+      await lift()
+      await mix.evaluate(()=>{ steady(false); localStorage.removeItem('grip-steer') })
+      await mix.close()
+      await wait(()=>!connectedPads.has(0))
+      console.log(transport,'both steer: a wandering thumb and a phone held askew steer nothing, a push or a turn on purpose takes the steering')
     }
 
     // ---- Without a sensor the stick steers too ----
@@ -851,7 +1193,7 @@ async function drive(transport){
       await plain.getByText(kind==='refused'?'Motion is off · the stick steers':'the stick steers').waitFor()
       // A refused sensor stays refused, whatever it sends.
       if(kind==='refused')await plain.evaluate(({beta,gamma})=>hold(beta,gamma),pose(30))
-      await plain.getByText('Stick steers too').waitFor()
+      await plain.locator('#hint',{hasText:'Stick steers'}).waitFor()
       assert.ok(await plain.locator('#recentre').isDisabled())
       const zone=await plain.locator('#stick').boundingBox()
       const x=zone.x+zone.width/2,y=zone.y+zone.height/2
@@ -872,31 +1214,36 @@ async function drive(transport){
       if(kind==='refused'){
         await plain.waitForTimeout(300)
         assert.equal(await steerOf(),0)
-        await plain.locator('#hint',{hasText:'Stick steers too'}).waitFor()
+        await plain.locator('#hint',{hasText:'Stick steers'}).waitFor()
       }
+      assert.equal(await plain.evaluate(()=>localStorage.getItem('grip-steer')),null,'a missing sensor is not remembered')
       console.log(transport,'sensor',kind+': the stick steers, brakes and gives gas')
       if(kind==='silent'){
-        // The sensor comes to life after all, e.g. motion allowed in settings.
-        await plain.locator('#gear').tap()
-        await plain.locator('#steerBy').tap()
+        // The sensor comes to life after all, and the phone is tilted: it
+        // steers by itself, nobody has to choose it.
         await plain.evaluate(({beta,gamma})=>hold(beta,gamma),pose(18))
-        await plain.locator('#done').tap()
-        await plain.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
+        await plain.locator('#hint',{hasText:'Tilt steers'}).waitFor()
         await wait(()=>padAxes[0].active&&padAxes[0][3]>.4)
-        await plain.locator('#gear').tap()
-        await plain.locator('#steerBy').tap()
-        await plain.locator('#done').tap()
-        await plain.getByText('Stick steers too').waitFor()
-        await wait(()=>padAxes[0][3]===0)
+        // This driver would rather use the stick: one push into the corner,
+        // and the phone, still held 18° askew, steers nothing more.
+        await move('touchStart',0,0)
+        await move('touchMove',-1,-1)
+        await wait(()=>padAxes[0][0]===1&&padAxes[0][2]===1)
+        await plain.locator('#hint',{hasText:'Stick steers'}).waitFor()
+        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+        await wait(()=>padAxes[0].active&&padAxes[0][2]===0&&padAxes[0][3]===0)
+        // An earlier phone has the same word in its storage, from the start
+        // card that used to ask: the stick steers there from the start.
+        assert.equal(await plain.evaluate(()=>localStorage.getItem('grip-steer')),'stick')
         await plain.reload()
         await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
-        assert.deepEqual(await plain.evaluate(()=>[...document.querySelectorAll('#gate .chosen')].map(b=>b.id)),['goStick'])
-        await plain.locator('#goStick').tap()
+        await plain.locator('#go').tap()
         await plain.evaluate(({beta,gamma})=>hold(beta,gamma),pose(18))
-        await plain.getByText('Stick steers too').waitFor()
+        await plain.locator('#sense:enabled').waitFor({state:'attached'})
+        await plain.locator('#hint',{hasText:'Stick steers'}).waitFor()
         await plain.waitForTimeout(300)
         assert.equal(await steerOf(),0)
-        console.log(transport,'the driver can choose the stick with a working sensor, and it is remembered')
+        console.log(transport,'a sensor that wakes steers by itself, a push gives the stick the steering, and the phone remembers it')
       }
       await plain.close()
       await wait(()=>!connectedPads.has(0))
@@ -908,17 +1255,17 @@ async function drive(transport){
       const touch=await old.context().newCDPSession(old)
       await old.goto(url)
       await wait(()=>connectedPads.has(0)&&phones[0]&&!phones[0].lost)
-      // It lands on the start card as a new phone does: tilt lit, the stick
-      // on the right, and nothing of the first layout on the page.
+      // It lands on the start card as a new phone does, the stick on the
+      // right, and nothing of the first layout on the page.
       await old.locator('#go').waitFor()
       assert.deepEqual(await old.evaluate(()=>[localStorage.getItem('layout'),localStorage.getItem('steering'),
-        [...document.querySelectorAll('#gate .chosen')].map(b=>b.id),document.body.className,
+        [...document.querySelectorAll('#gate button')].map(b=>b.id),document.body.className,
         document.querySelectorAll('#swap,#tilt,#center,#auto,[data-key=gas],[data-key=brake],.pedals').length,
         document.querySelector('#gate').textContent.includes('First layout')]),
         ['classic','tilt',['go'],'',0,false])
       await old.locator('#go').tap()
       await old.evaluate(({beta,gamma})=>hold(beta,gamma),pose(18))
-      await old.locator('#hint',{hasText:'Tilt to steer'}).waitFor()
+      await old.locator('#hint',{hasText:'Tilt steers'}).waitFor()
       const zone=await old.locator('#stick').boundingBox()
       assert.ok(zone.x>422,'stick on the right')
       const x=zone.x+zone.width/2,y=zone.y+zone.height/2
@@ -935,7 +1282,7 @@ async function drive(transport){
         assert.deepEqual(await old.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(el=>el.offsetWidth).map(el=>{
           const r=el.getBoundingClientRect()
           return el.id+(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||r.height<44||r.width<44?' clipped':'')
-        })),['steerBy','sense','side','full','volume','done'],'settings at '+width+'×'+height)
+        })),['sense','side','full','volume','done'],'settings at '+width+'×'+height)
       }
       await old.setViewportSize({width:844,height:390})
       await shot(old,'settings-844x390')
@@ -979,6 +1326,40 @@ async function drive(transport){
       await wait(()=>padAxes[0].active&&padAxes[0][0]>.2&&padAxes[0][0]<.8)
       await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
       console.log(transport,'a pad of plain keys (spare bits 0) drives: gas, brake, steering, Drift and Drink')
+
+      // ---- The first frame after a change of phase ----
+      // An event may change the phase and what the host reads at once. The
+      // frame the pad sends on a change of phase, the first after that
+      // event, already speaks the way the event said. Here the host reads
+      // levels while it is paused and plain keys while it races.
+      const first=()=>old.evaluate(()=>{
+        let i=raceEvents.length-1
+        while(i>0&&raceEvents[i-1][0]===raceEvents[i][0])i--
+        return [...raceEvents[i].slice(0,2),sentLevels[raceEvents[i][2]]]
+      })
+      await old.locator('#pause').tap()
+      await wait(()=>state==='paused')
+      await old.locator('#next').waitFor()
+      assert.deepEqual(await first(),['paused',true,1])
+      await tv.evaluate(()=>{
+        const pad=phones[0].pad,send=pad.send
+        window.sayAxes=()=>{pad.send=send}
+        pad.send=data=>send(data.race?{...data,race:{...data.race,axes:data.race.phase==='paused'?1:undefined}}:data)
+      })
+      await old.locator('#next').tap()
+      await wait(()=>state==='playing')
+      await old.locator('#stick').waitFor()
+      assert.deepEqual(await first(),['playing',false,0])
+      await old.locator('#pause').tap()
+      await wait(()=>state==='paused')
+      await old.locator('#next').waitFor()
+      assert.deepEqual(await first(),['paused',true,1])
+      await tv.evaluate(()=>sayAxes())
+      await old.locator('#next').tap()
+      await wait(()=>state==='playing'&&phones[0].pad.input.axes===true)
+      await old.locator('#stick').waitFor()
+      assert.deepEqual(await first(),['playing',true,1])
+      console.log(transport,'the first frame after a change of phase speaks the way that event said')
       await old.close()
       await wait(()=>!connectedPads.has(0))
     }

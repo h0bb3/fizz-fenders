@@ -50,9 +50,10 @@ Press **1–4** in the garage to reserve keyboard seats before adding phones or 
 ## Four phones, one screen
 
 1. On the big screen, choose **Join with phones** if the QR code isn’t already up. Scan it on each phone or enter the six-character room code at the address shown.
-2. Pick your driver and kart by their pictures. The first phone chooses mode, course and speed. Tap **Ready** on each phone, then **Race!** on the first.
-3. Hold the phone sideways with both hands and choose how you steer: **Tilt to steer** or **Stick steers**. The right thumb has a stick: up is gas, down is brake, and if you chose the stick, left and right steer. The left thumb has **Drift** and **Drink**: hold Drift, steer into the bend, and roll the thumb onto Drink to throw without letting go. Pop at **38%** or hold for **100%**. **Stick under** swaps the two sides for the other hand. Without a motion sensor, or over plain HTTP, the stick always steers. **☰** has the same choices and the tilt sensitivity, and **Centre** takes your own neutral.
-4. Keep the pages in the foreground. If a phone drops out, the computer takes over after two seconds. Reopen the same page in the same browser to reclaim the seat. Hold **Finish cam** after a race or heat to replay the finish.
+2. Hold the phone sideways with both hands and tap **Start**. An iPhone asks for motion there: say yes if you want to steer by tilting.
+3. Pick your driver and kart by their pictures. The first phone chooses mode, course and speed. Tap **Ready** on each phone, then **Race!** on the first.
+4. The right thumb has a stick: up is gas, down is brake. Steer by tilting the phone or by pushing the stick sideways, whichever you like: both are there all the time, and the one you last used on purpose has the steering. The left thumb has **Drift** and **Drink**: hold Drift, steer into the bend, and roll the thumb onto Drink to throw without letting go. Pop at **38%** or hold for **100%**. Without a motion sensor, or over plain HTTP, the stick steers. **☰** has the tilt sensitivity and **Stick under**, which swaps the two sides for the other hand, and **Centre** takes your own neutral for tilting.
+5. Keep the pages in the foreground. If a phone drops out, the computer takes over after two seconds. Reopen the same page in the same browser to reclaim the seat. Hold **Finish cam** after a race or heat to replay the finish.
 
 Keep the code private. The website pairs phones via Cloudflare and [Kart Link](link/README.md). Input travels directly between browsers when possible, with a WebSocket relay as backup. Keyboard and gamepad play work independently.
 

@@ -65,8 +65,10 @@ try{
   await tips()
   await second.goto(url)
   await tv.waitForFunction(()=>connectedPads.size===2 && seats===2)
+  // Past the start card, where the guest can see it.
+  await enter(second,false)
+  assert.ok(await second.locator('#gate').isHidden())
   await second.getByText('Tips on TV').waitFor()
-  await enter(second,'stick',false)
   await second.locator('#ready').click()
   await tv.waitForFunction(()=>phones[1].ready)
   const driver=await tv.evaluate(()=>crew[1])

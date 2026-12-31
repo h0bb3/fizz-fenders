@@ -78,9 +78,9 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #sheet button {flex-direction:column; height:max(44px,19vmin); font-size:6vmin}
 #sheet small {text-transform:uppercase; letter-spacing:.13em; color:#fff4c4; font-size:3.4vmin}
 #sheet button:disabled small {color:inherit}
-#done {grid-column:span 2; background:var(--accent); color:var(--bg)}
-/* Where the screen can be filled there are five settings, and Done takes the sixth place. */
-#full:not([hidden]) ~ #done {grid-column:auto}
+#done {background:var(--accent); color:var(--bg)}
+/* Where the screen can be filled there are four settings, and Done gets a row of its own. */
+#full:not([hidden]) ~ #done {grid-column:span 2}
 #turn,#mine,#picks,#klass {display:none}
 
 /* The garage: what you drive on the left, every driver and
@@ -142,7 +142,7 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #stick span {position:absolute; left:0; right:0; text-align:center; font-size:6vmin; pointer-events:none}
 #stick .gas {top:2.5vmin; color:var(--accent)}
 #stick .brake {bottom:2.5vmin; color:var(--danger)}
-/* The gate the knob moves in: a slot for gas and brake, a square when the stick also steers. */
+/* The gate the knob moves in: a slot while tilting steers, a square when the stick does. */
 #stick b {position:absolute; left:calc(50% + var(--ox,0px)); top:calc(50% + var(--oy,0px)); width:calc(var(--knob) + 10px); height:calc(var(--reach,56px)*2 + var(--knob) + 10px);
  transform:translate(-50%,-50%); border-radius:calc(var(--knob)/2 + 5px); border:2px solid #ffffff38; background:#0c0a2a66; pointer-events:none}
 #stick.both b {width:calc(var(--reach,56px)*2 + var(--knob) + 10px)}
@@ -165,16 +165,8 @@ input {font:6vmin Lilita;width:38vmin;border-radius:3vmin;border:0;text-align:ce
 #gate strong {font:10vmin Lilita;transform:skew(-10deg) rotate(-4deg);color:#ffca16;text-shadow:0 .06em #e53145}
 #gate b {font-weight:400; font-size:7vmin}
 #gate p {margin:0; font:4.2vmin Barlow,sans-serif; color:var(--muted)}
-#gate small {font-size:3.6vmin}
 @media (max-height:340px) { #gate {gap:2.5vmin; padding:3vmin} }
-#gate .ways {display:flex; gap:3vmin}
-#go,#goStick {flex-direction:column; font-size:7vmin; line-height:1.1; height:max(44px,21vmin); min-width:44vmin; padding:0 4vmin}
-#go small,#goStick small {font:3.4vmin Barlow,sans-serif; font-weight:700; opacity:.8}
-/* What this phone steered with last time. */
-#gate .chosen {background:var(--accent); color:var(--bg)}
-#gate .chosen small {color:inherit}
-#goSide {gap:2.5vmin; height:max(44px,12vmin); padding:0 5vmin; font-size:5.5vmin}
-#goSide small {text-transform:uppercase; letter-spacing:.13em; color:#fff4c4}
+#go {font-size:9vmin; height:max(44px,22vmin); min-width:56vmin; padding:0 6vmin; background:var(--accent); color:var(--bg)}
 @media (orientation:portrait){
  body:not(.sideways) #turn {display:flex; z-index:3; gap:6vmin; padding:8vmin; text-align:center}
 }

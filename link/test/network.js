@@ -38,10 +38,10 @@ export async function fakeSensor(page){
     }
   })
 }
-// The start card: one tap says how this driver steers, 'tilt' or 'stick'.
-// A page without a touch screen clicks.
-export async function enter(page,way='tilt',touch=true){
-  const button=page.locator(way==='stick'?'#goStick':'#go')
+// The start card: one tap, and it asks nothing. A page without a touch
+// screen clicks.
+export async function enter(page,touch=true){
+  const button=page.locator('#go')
   await (touch?button.tap():button.click())
   await page.locator('#gate').waitFor({state:'hidden'})
 }

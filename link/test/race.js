@@ -9,11 +9,11 @@ const port=Number(process.env.SOFA_PORT||8646)
 const root=live?'https://h0bb3.github.io/fizz-fenders/':'http://127.0.0.1:'+port+'/'
 const server=live?null:createServer()
 // Four phones, and each comes to the pad its own way. P1 tilts, with a
-// faked sensor. P2 lets the stick steer. P3 has the stick under the left
-// thumb and no sensor that answers. P4 comes back with the first layout,
-// which is gone, still chosen in its storage.
-const ways=['tilt','stick','tilt','tilt']
-const level=pose(0)
+// faked sensor. P2 has one too, holds the phone 12° askew and steers with
+// the stick. P3 has the stick under the left thumb and no sensor that
+// answers, like P4, which comes back with the first layout, which is gone,
+// still chosen in its storage.
+const held=[pose(0),pose(12)]
 let browser
 try {
   if(server){
@@ -62,13 +62,21 @@ async function race(transport){
   const tap=(i,id)=>pads[i].locator('#'+id).tap()
   // By picture: `box` is cast or karts.
   const pick=(i,box,n)=>pads[i].locator('#'+box+' .pick').nth(n).tap()
-  // Past the start card, the way this phone steers.
-  async function begin(i,way=ways[i]){
+  // Past the start card, which asks nothing, to the way this phone is held.
+  async function begin(i,sensor=held[i]){
     const p=pads[i]
     await p.locator('#go').waitFor()
-    if(i===2&&!await p.evaluate(()=>document.body.classList.contains('lefty')))await p.locator('#goSide').tap()
-    await enter(p,way)
-    if(i===0&&way==='tilt')await p.evaluate(({beta,gamma})=>hold(beta,gamma),level)
+    assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#gate button')].map(b=>b.id)),['go'])
+    await enter(p)
+    if(sensor)await p.evaluate(({beta,gamma})=>hold(beta,gamma),sensor)
+    if(i===2&&!await p.evaluate(()=>document.body.classList.contains('lefty'))){
+      // The stick moves under the other thumb in the settings.
+      await p.locator('#gear').tap()
+      await p.waitForTimeout(450)
+      await p.locator('#side').tap()
+      await p.locator('#done').tap()
+      assert.ok(await p.evaluate(()=>document.body.classList.contains('lefty')))
+    }
   }
   // Every thumb pushes its stick up, as far as it goes.
   const gas=async()=>{ for(const p of pads)await stick(p) }
@@ -116,6 +124,9 @@ async function race(transport){
         await openTips(true)
         await p.goto(url)
         await wait(t=>seats===2 && room.pads[1]?.transport===t && connectedPads.has(1),transport)
+        // Past the start card, where the guest can see it.
+        await begin(1)
+        assert.ok(await p.locator('#gate').isHidden())
         await p.getByText('Tips on TV').waitFor()
         await p.goto('about:blank')
         await wait(()=>state==='help' && seats===1 && !phones[1] && connectedPads.size===1)
@@ -213,16 +224,23 @@ async function race(transport){
     console.log(transport,'four drivers, track, cup and start')
     await wait(()=>!reelBusy())
     await pads[0].getByText('Pause',{exact:true}).waitFor()
-    // Every phone drives with levels, whichever way it steers, and the one
-    // whose stick steers has full gas and full lock in the corner.
+    // Every phone drives with levels, whichever way it steers. The second
+    // takes the steering with its stick: full gas and full lock in the
+    // corner, and straight ahead again although the phone is held askew.
     await wait(()=>[0,1,2,3].every(i=>padAxes[i].active&&padAxes[i][0]===1))
+    await pads[1].locator('#hint',{hasText:'Tilt steers'}).waitFor()
     const corner=await stick(pads[1],1,1)
     await wait(()=>padAxes[1][0]===1&&padAxes[1][3]===1&&phone[1]===9)
+    await pads[1].locator('#hint',{hasText:'Stick steers'}).waitFor()
     await corner(0,1)
     await wait(()=>padAxes[1][0]===1&&padAxes[1][3]===0)
     // The first phone is tilted like a hand in a slalom, 20° each way, and
     // its sensor reports 120 times a second.
-    await pads[0].locator('#hint',{hasText:'Tilt to steer'}).waitFor()
+    await pads[0].locator('#hint',{hasText:'Tilt steers'}).waitFor()
+    await tv.evaluate(()=>{
+      window.swung=[0,0]
+      room.on('change',p=>{ if(p===phones[0]?.pad)swung=[Math.min(swung[0],p.input.steer),Math.max(swung[1],p.input.steer)] })
+    })
     await pads[0].evaluate(swing=>{
       clearInterval(window.sensor)
       window.steering=setInterval(()=>{
@@ -232,11 +250,13 @@ async function race(transport){
     },Array.from({length:96},(_,i)=>pose(20*Math.sin(i/96*2*Math.PI))))
     await wait(()=>padAxes[0].active&&padAxes[0][3]>.4)
     await wait(()=>padAxes[0].active&&padAxes[0][2]>.4)
-    assert.ok(await tv.evaluate(()=>Math.abs(phones[0].pad.input.steer)<=1))
     await pads[0].waitForTimeout(5400)
+    // 20° each way is a little over half the lock, and no more than that.
+    const swung=await tv.evaluate(()=>swung)
+    assert.ok(swung.every(v=>Math.abs(v)>.47&&Math.abs(v)<.58)&&swung[0]<0&&swung[1]>0,'slalom '+swung)
     await tap(0,'pause')
     await wait(()=>state==='paused')
-    await pads[0].evaluate(({beta,gamma})=>{clearInterval(window.steering);hold(beta,gamma)},level)
+    await pads[0].evaluate(({beta,gamma})=>{clearInterval(window.steering);hold(beta,gamma)},held[0])
     await openTips()
     assert.ok(await tv.evaluate(()=>room.locked && !garageOpenForPads()))
     await tv.keyboard.press('/')
@@ -262,8 +282,8 @@ async function race(transport){
     assert.ok(await tv.evaluate(()=>performance.now()-phones[0].lost>=2000))
     await pads[0].goto(url)
     await wait(()=>connectedPads.has(0)&&!player.autopilot&&!phone[0])
-    // Back in a running race the start card asks again, with the last answer lit.
-    assert.deepEqual(await pads[0].evaluate(()=>[...document.querySelectorAll('#gate .chosen')].map(b=>b.id)),['go'])
+    // Back in a running race the start card is there again, for its one tap.
+    assert.ok(await pads[0].locator('#gate').isVisible())
     await begin(0)
     await stick(pads[0])
     await wait(()=>phone.every(bits=>bits&1))
@@ -358,8 +378,9 @@ async function race(transport){
       await wait(()=>room?.code)
       const pad=pads[0]
       await pad.goto(await tv.locator('#qr').getAttribute('href'))
-      // This time the stick steers: a whole joystick under the right thumb.
-      await begin(0,'stick')
+      // This time the stick steers, a whole joystick under the right thumb:
+      // the phone stands still, 8° askew.
+      await begin(0,pose(8))
       await pad.locator('#cast .pick').first().waitFor()
       await tap(0,'ready')
       await tap(0,'start')
