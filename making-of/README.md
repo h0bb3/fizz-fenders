@@ -336,6 +336,9 @@ Who does what, from 17:40 on 30 December:
 | 13:55 | The hand-over between tilt and stick, second time: the reader's four ways of steering against the driver's hand are closed, with a fifth the builder's own test found on the way. The phone now shows the drink it holds as the game's picture. |
 | 14:10 | The GPT reader has re-read the arms and the icons: "Enable the icons by default." All six icon faults are closed, and the fixed switch gives zero mismatches against the morning's acting in 289,152 animation states. The owner's arm-through-leg is gone in the reader's own cases. The measuring tool is not yet as honest as it says: its six tests of a drink in the air never leave the ground. And the cost: the artist had given 0.40 ms a frame for the six drivers, the reader measured several times that, and the artist measures again and agrees, "the 0.40 I gave was too kind". |
 | 14:15 | The drink icons and the drink in the hand are on for everybody, two and a half hours after the owner's yes, and Zing's goggles sit on the forehead, five hours after his. The published game is checked with four seats holding four different drinks. |
+| 14:50 | The bubbles are on for everybody above the easiest class, as the owner said in the morning: pink paint on the inside of the bends, and the driving that two blind critics preferred the night before. The old driving stays behind a switch with its own records. |
+| 15:00 | The hub stops the GPT reader while it waits for the next commit, and a GPT agent cannot be started again. A new reader is started in the same folder, with the old one's four reviews to read first. During the day the hub has also stopped the artist twice, the track builder and the Claude reviewer while their work was with somebody else; those could be woken. |
+| 15:30 | Moonjuice Marina has a dive of its own: the harbour from below, with mooring piles, hulls, anchor chains with lamps and lost bottles on the bed, in place of the coral it shared with Splashcap Bay. |
 
 ![The title screen with the first of the ink-and-paint drivers](media/build/ink-garage.jpg)
 
@@ -501,9 +504,21 @@ The owner held it and asked for two more things: a stick that also steers, and a
 
 ### The owner plays (31 December)
 
-Arms through legs, as he saw them in the bow, and after the fix:
+Arms through legs, as he saw them: the bow, the sulk and plain steering in a bend, the night before and after the second fix.
 
 ![The bow, before and after](media/build/bow-before-after.jpg)
+
+![The sulk, before and after](media/build/sulk-before-after.jpg)
+
+![Steering in a bend, before and after](media/build/bend-before-after.jpg)
+
+Both ways of steering at once, here with the stick in charge:
+
+![The phone with the stick steering](media/build/pad-both-steer.jpg)
+
+Moonjuice Marina's dive, before and after:
+
+![The Marina's dive, before and after](media/build/marina-dive-before-after.jpg)
 
 The seven drink icons as proposed to him, and the drink in the hand in one quarter of a shared screen:
 
