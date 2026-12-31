@@ -1,5 +1,5 @@
 // Signed curvature drives both banking and handling.
-const width=9.6,mod=(a,b)=>((a%b)+b)%b,sampleCount=1600
+const width=9.6,mod=(a,b)=>((a%b)+b)%b,sampleCount=1600,seaLevel=-4
 const Y=V(0,1,0)
 function plotCircuit(spec){
  const route=new T.CatmullRomCurve3(spec.points.map(a=>V(...a)),true,'catmullrom',.55)
@@ -25,13 +25,32 @@ function plotCircuit(spec){
   }
   return total/weight
  }
+ const roll=rawFrames.map((_,i)=>smoothed(i,'angle',46)*1.066*(spec.bank||1))
+ // A road that is not diving keeps its lower edge out of the water. Where the bank would put it under, the roll is
+ // held back and eased in over 15 m to either side. The first 16 m beside a dive are left alone: there the road
+ // comes up through the surface.
+ const metre=sampleCount/lengthM,near=Math.round(16*metre),ease=Math.round(15*metre)
+ const dives=rawFrames.map(t=>t.p.y<seaLevel)
+ let dry=rawFrames.map(({p},i)=>{
+  if(dives[i])return 1
+  for(let j=-near;j<=near;j++)if(dives[mod(i+j,sampleCount)])return 1
+  return Math.min(1,Math.asin(clamp((p.y-seaLevel-.6)/width))/Math.max(1e-6,abs(roll[i])))
+ })
+ if(dry.some(v=>v<1)){
+  const least=dry.map((_,i)=>{let v=1;for(let j=-ease;j<=ease;j++)v=Math.min(v,dry[mod(i+j,sampleCount)]);return v})
+  dry=least.map((_,i)=>{
+   let total=0,weight=0
+   for(let j=-ease;j<=ease;j++){const w=.5+.5*cos(j*PI/(ease+1));total+=w*least[mod(i+j,sampleCount)];weight+=w}
+   return total/weight
+  })
+ }
  const frames=rawFrames.map(({p,f,k},i)=>{
-  const angle=smoothed(i,'angle',46)*1.066*(spec.bank||1)
+  const angle=roll[i]*dry[i]
   const r=f.clone().cross(Y).normalize().applyAxisAngle(f,angle)
   const u=r.clone().cross(f).normalize()
   return {p,r,u,f,k,angle,q:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(r,u,f.clone().negate()))}
  })
- const wet=frames.map((t,i)=>t.p.y<-4?i:-1).filter(i=>i>=0)
+ const wet=frames.map((t,i)=>t.p.y<seaLevel?i:-1).filter(i=>i>=0)
  return {frames,lengthM,jumpS:lengthM*spec.jump,
   diveIn:wet.length?Math.round(wet[0]*lengthM/sampleCount):Infinity,
   diveOut:wet.length?Math.round(wet.at(-1)*lengthM/sampleCount):Infinity}
