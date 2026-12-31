@@ -48,9 +48,9 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   // read in (the screen's own turn and the page's) may change under it.
   let heard = 0, moved = 0, last = null
   let leaning = 0, leaningSince = 0, sideways = 0
-  // Whether this device shows a wide picture at screen angle 0 (a tablet).
-  // See `learn`.
-  let natural = null, pair = null, pairSince = 0
+  // Whether this device shows a wide picture at screen angle 0 (a tablet),
+  // as far as its screen has said so for long enough. See `learn`.
+  let natural = null, pair = null, pairSince = 0, looked = 0
   // While a thumb is down the stick is where it was taken hold of on the
   // glass: `grab` has its middle there and the way the picture was turned.
   let pointer = null, grab = null, reach = 56, level = 0, side = 0
@@ -94,33 +94,41 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     const wide = innerWidth > innerHeight
     // The page turns its own picture only while it is upright (see `turn`
     // in pad.js): a wide page that is still turned is about to be put back.
-    if (sideways && wide) return false
+    if (sideways && wide) return doubt()
     const type = screen.orientation?.type
     if (type) {
       const screenWide = type.startsWith('landscape')
-      if (screenWide !== wide) return false
-      const fits = screenWide === (screenAngle()%180 === 0)
-      learn(fits)
-      return natural !== null && fits === natural
+      if (screenWide !== wide) return doubt()
+      return learn(screenWide === (screenAngle()%180 === 0))
     }
     if (window.orientation !== undefined) return (Math.abs(window.orientation) === 90) === wide
     return true
   }
   // An angle says nothing without knowing whether this device is wide or
-  // tall at angle 0. That never changes, so it is learned once: from an
-  // angle and a type that agree with the page's shape and have stood
-  // unchanged for a second. Nothing a screen says while it is being turned
-  // lasts that long.
+  // tall at angle 0. The device never changes, but what its screen says of
+  // it can be wrong, at any time and for any length of time, so nothing is
+  // held for good: an angle and a type are believed once they have agreed
+  // with the page's shape and with each other in the same way for a whole
+  // second, without a break and with somebody looking all the while, and a
+  // different pair that stands as long takes its place. Until it does the
+  // tilt says nothing. A screen being turned says many things, none of
+  // them for a second.
   function learn(fits) {
-    if (natural !== null) return
-    if (fits !== pair) { pair = fits; pairSince = now() }
-    else if (now()-pairSince >= 1000) natural = pair
+    const at = now()
+    if (fits !== pair || at-looked > 250) { pair = fits; pairSince = at }
+    else if (at-pairSince >= 1000) natural = pair
+    looked = at
+    return fits === natural
   }
-  const learning = setInterval(() => {
-    if (!screen.orientation?.type || (agreed(),natural !== null)) clearInterval(learning)
-  },200)
+  // The screen and the page disagree outright: whatever was being timed
+  // starts over when they agree again.
+  function doubt() {
+    pair = null
+    looked = now()
+    return false
+  }
   function sample(e) {
-    if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return
+    if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma) || document.hidden) return
     heard = now()
     last = up(e.beta,e.gamma)
     lie(heard)
@@ -149,8 +157,10 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
   // anybody, so it is looked at for every frame that is sent: both when it
   // stops being so and when it is so again.
   function watch() {
-    if ((angle !== null) !== trusted()) read(now())
+    const fits = agreed()
+    if ((angle !== null) !== (fits && trusted())) read(now())
   }
+  setInterval(watch,1000/60)
   // The picture may have changed under the last reading, or driving goes
   // on: a phone held still sends nothing new, so what it last said is read
   // again, in the picture as it is now.
@@ -180,8 +190,17 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     lie(now())
     if (!live) return
     // Asleep, nothing arrives and nothing is driven. Judge afresh on waking.
-    if (document.hidden) { heard = now(); return }
+    if (document.hidden) return asleep()
     if (!fresh()) quiet('Tilt went quiet · the stick steers')
+  }
+  // A hidden page hears nothing, and what it heard before is not how the
+  // phone lies when it is shown again: the sensor gets its time to answer
+  // anew, and until its next word the tilt says nothing.
+  function asleep() {
+    heard = now()
+    if (last === null) return
+    last = null
+    read(heard)
   }
   // No sensor answers, so only the stick steers. What the sensor last said
   // is forgotten: it is no longer how the phone lies. The next sample
@@ -213,9 +232,8 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
       if (live && !document.hidden && !fresh()) quiet('Tilt went quiet · the stick steers')
       moved = now()
     })
-    document.addEventListener('visibilitychange',() => { heard = now() })
+    document.addEventListener('visibilitychange',() => { if (document.hidden) asleep(); else heard = now() })
     setInterval(alive,100)
-    setInterval(watch,1000/60)
   }
   // Call from a tap: iOS shows its motion question only then, and every
   // driver is asked, since tilting is there for everybody.
@@ -367,8 +385,12 @@ export function grip({$, input, steer, send, toast, driving, racing, turn, refre
     start, centre, apply, measure,
     // Driving goes on after the settings, a pause or a blur.
     resume: () => again(false),
-    // A new race, not a resume: its next grip sets the neutral.
-    newRace() { settled = waiting = false },
+    // A new race, not a resume: its next grip sets the neutral, and a
+    // thumb that is held through its beginning is that grip.
+    newRace() {
+      settled = waiting = false
+      if (pointer !== null) settle()
+    },
     release() { if (pointer !== null) zone.releasePointerCapture?.(pointer); let_go() },
     // pad.js tells which way it has turned the page: 1 clockwise, −1
     // counter-clockwise, 0 not at all. The wheel angle jumps with it.

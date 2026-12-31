@@ -154,19 +154,26 @@ tap('ready', () => {
 })
 
 // The system has turned the screen: nothing held may survive the picture
-// changing under the thumbs. It tells of one turn in several events, some
-// of them late, and only the first one that shows a new angle or type lets
-// go: the others would drop a thumb that has landed since.
-const framing = () => [screen.orientation?.angle ?? window.orientation,screen.orientation?.type].join()
+// turning under the thumbs. What turns it is the screen's angle and nothing
+// else, and the system tells of it in several events, some of them late
+// and sometimes in none. So the angle is looked at, at every such event
+// and many times a second. Whatever is held when it has changed is let go,
+// once, and a thumb that lands after that keeps its hold whatever is said
+// later about the same turn.
+const framing = () => screen.orientation?.angle ?? window.orientation ?? 0
 let framed = framing()
 function reframed() {
   if (framed === framing()) return
   framed = framing()
   reset()
+  // Letting go also lets go of the steering, and a phone that is held
+  // still says nothing new: what it last said is read again.
+  wheelpad.resume()
   send()
 }
 window.addEventListener('orientationchange',reframed)
 screen.orientation?.addEventListener?.('change',reframed)
+setInterval(reframed,50)
 
 const root = document.documentElement
 const stage = $('stage')
@@ -365,12 +372,6 @@ function gauges(g) {
     hostAxes = !!g.axes
     axes()
   }
-  // The host counts its rounds. A new one without a change of phase is a
-  // restart in the middle of a race, and a new race for the neutral too.
-  if (g.round !== undefined) {
-    if (round !== undefined && g.round !== round) wheelpad.newRace()
-    round = g.round
-  }
   const resumed = phase !== g.phase && live
   if (phase !== g.phase) {
     // Until the first screen arrives, Ready is a generic controller bit.
@@ -378,7 +379,7 @@ function gauges(g) {
     const earlyReady = !phase && input.ready && title && !g.ready
     input.ready = false
     // From the garage or a result, not a resume and not a phone that woke.
-    if (live && (phase === 'title' || phase === 'results')) wheelpad.newRace()
+    const begun = live && (phase === 'title' || phase === 'results')
     phase = g.phase
     // A final pedal tap must never accept a result behind it.
     clearTimeout(resultTimer)
@@ -387,8 +388,17 @@ function gauges(g) {
       $('goHome').disabled = $('next').disabled = false
     },1500)
     reset()
+    if (begun) wheelpad.newRace()
     send()
     if (earlyReady) command('ready')
+  }
+  // The host counts its rounds. A number this page has not seen is a race
+  // that is new to it: one restarted in the middle of itself, where the
+  // phase never changes and the thumbs may stay down, or the one a page
+  // that was just opened or reloaded finds itself in.
+  if (g.round !== undefined && g.round !== round) {
+    round = g.round
+    wheelpad.newRace()
   }
   root.style.setProperty('--accent',skin.colors[(g.player-1)%skin.colors.length])
   $('number').textContent = 'P'+g.player

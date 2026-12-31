@@ -35,6 +35,10 @@ button.held,button:active {filter:brightness(1.35); box-shadow:inset 0 0 0 .8vmi
 .actions {align-items:end; padding:7vmin 0}
 .actions button {flex:1}
 .actions [data-key=back] {height:65%}
+/* While driving the message keeps clear of Centre, which it may be about:
+   at the foot of the middle column, where no label is. */
+#drive:not([hidden]) ~ #toast {top:auto; bottom:3vmin; left:43%}
+.lefty #drive:not([hidden]) ~ #toast {left:57%}
 #toast {position:absolute; z-index:3; top:22%; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:2vmin 4vmin; border-radius:4vmin; pointer-events:none}
 aside {position:fixed; inset:0; flex-direction:column; justify-content:center; background:var(--bg); font-size:5vmin}
 body {background:radial-gradient(ellipse at 70% 105%,#39215a,transparent 65%),var(--bg)}
