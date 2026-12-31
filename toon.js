@@ -706,6 +706,8 @@ function make(index) {
     // Easing may lag behind by a few centimetres, never by more. If it moved less than that, there is nothing to look for.
     if (!free || shift > SLACK) clear(r - SLACK, 5)
   }
+  // Every drink is a flat sign on the fist, up to 1.4 wide and as high. Where its stand-ins sit: aside and up.
+  const SIGN = [[-.34, .42], [.34, .42], [-.36, .84], [.36, .84], [-.24, 1.14], [.24, 1.14]]
   const steps = [V(), V()], trips = [0, 1].map(() => ({ kind:0, aim:V(), was:V(), left:V(), out:V() }))
   let posed = 0, drink = 0, thrown = 0, cupHand = 1, served = 0
   const serve = id => { if (id !== served) for (const c of cup) c.geometry = drinkShape(id); served = id }
@@ -822,8 +824,9 @@ function make(index) {
       // A shoe is two balls for this, the heel and the toe, the way it points.
       Q2.setFromEuler(E.set(rx, ry, rz, 'YXZ')); m0.set(0, -.09, .02).applyQuaternion(Q2); m1.set(0, -.10, -.26).applyQuaternion(Q2)
       const step = steps[d < 0 ? 0 : 1], kick = (r, turns, all) => { for (let turn = 0; turn < turns; turn++) { let moved = false; for (const w of knees) if (all || !w.sail) for (const part of [m0, m1]) if (shove(w, place.addVectors(f, part), r + (w === DECK[0] ? .09 * g.press * g.press : 0))) { f.add(q0); moved = true } if (!moved) return true } }
-      // The end of a wing sweeps past a foot in three frames when it folds. That may graze the shoe, but it must not kick it.
+      // The end of a wing sweeps past a foot in three frames when it folds. That may graze the shoe, but it must not kick it, so only what is deep in it moves at once.
       mid.copy(f); const out = kick(.24, 3, true); step.lerp(f.sub(mid), ease); if (!out || step.distanceTo(f) > SLACK) { f.addVectors(mid, step); kick(.24 - SLACK, 3) } else f.addVectors(mid, step)
+      kick(.17, 1, true)
       mat(foot, null, f.x, f.y, f.z, rx, ry, rz, 1.06); shoes.push(rod([at(bones[foot], 0, -.09, .02), at(bones[foot], 0, -.10, -.26)], .24))
       const ankle = at(bones[foot], 0, .06, .02), fly = act ? 0 : clamp(g.air), low = act ? 0 : clamp(max(g.rope, 2 * g.yank * (1 - max(g.freeL, g.freeR) * g.yank))) * (1 - fly); limb(curve, hip, ankle, act && !seated ? V(d, .1, -.5) : V(d * .45 * (1 - fly), 1 - .9 * low, .35 * fly), act ? seated ? 1.16 : .96 : min(twins ? 1.24 : 1.32, .12 * (1 - fly) + (1.12 - .07 * fly) * hip.distanceTo(ankle)), .06 * sin(t * 4 + d) * g.under + .05 * sin(t * 31) * pull.x)
       skirt(curve, .115, knees, below); rods.push(rod(along(curve), .112))
@@ -905,12 +908,14 @@ function make(index) {
         y.copy(fingers).addScaledVector(z, -fingers.dot(z)).normalize().addScaledVector(z, -.30).normalize(); across?.crossVectors(y, z).normalize() }
       // Out of everything that is in the way: the palm first, then the fingers, or the fist and what it holds.
       let clear, across, open
-      const from = V().copy(h), standing = V(d * .16 + lean.x * .20 + g.drift * (.03 + .06 * g.press) * sin(t * 46), 1, .06 + .10 * g.speed).normalize()
+      const from = V().copy(h), standing = V(d * .16 + lean.x * .20 + g.drift * (.03 + .06 * g.press) * sin(t * 46), 1, .06 + .10 * g.speed).normalize(), wide = cupped ? V(1, 0, d * .22).addScaledVector(standing, -standing.x - standing.z * d * .22).normalize() : null
       if (w > .02 && !brim) {
         across = y ? V().crossVectors(y, palm ?? V(0, 0, 1)).normalize() : null; const sleeve = fist ? w < .5 ? V().setFromMatrixColumn(gripAt(grab, d, h), 2) : V().subVectors(a, h).normalize() : null
         const push = (up, r, side = 0) => { let moved = false; const spot = () => { place.copy(h); if (up) place.addScaledVector(fist ? sleeve : y, up); if (side) place.addScaledVector(across, side); return place }
           for (const s of solids) if (shove(s, spot(), r)) { h.addScaledVector(q0, min(1, w * 5)); moved = true }
-          if (cupped && !thrown) for (const s of solids) for (const [up, r] of [[.50, .50], [.92, .42]]) if (shove(s, place.copy(h).addScaledVector(standing, up), r)) { h.x += q0.x * min(1, w * 5); h.z += q0.z * min(1, w * 5); moved = true }
+          // The drink on the fist gives way sideways, as far as it takes to come out from under a brim too.
+          if (cupped && !thrown) for (const [x, up] of SIGN) for (const s of [...solids, ...shoes]) if ((s.points ? dodge : shove)(s, place.copy(h).addScaledVector(standing, up).addScaledVector(wide, x), .35)) {
+            const n = q0.length(), away = Math.hypot(q0.x, q0.z), k = min(1, w * 5); if (away > .4 * n) { h.x += q0.x * k * (n / away) ** 2; h.z += q0.z * k * (n / away) ** 2 } else h.x += d * n * k; moved = true }
           for (const s of [...rods, ...shoes]) if (!s.rim && dodge(s, spot(), r)) { h.addScaledVector(q0, min(1, w * 5)); moved = true }
           return moved }
         clear = (less, turns) => { for (let turn = 0; turn < turns; turn++) { settle(); if (!(fist ? push(0, (cupped ? .27 : holding ? .27 + .12 * g.press : .20) - less) | push(.19, .22 - less) : flat ? push(0, .105 - less) | push(-.17, .19 - less) | push(.34, .07 - less) | push(.16, .08 - less, -.22) | push(.16, .08 - less, .22) : push(.04, .17 - less) | push(.32, .13 - less) | push(-.17, .21 - less) | push(.15, .08 - less, -d * .24) | push(.32, .09 - less, d * .12))) return true } }
