@@ -1,9 +1,10 @@
 // Bottle a run at 15 samples per second. The ghost is cosmetic and can't tow you.
 let trial=false,recording=[],ghost=null,ghostS=0,ghostTime=0
 function recordKey(key,i){
- // Keep pre-clean-lap records intact. Their drink boosts are unavailable now.
+ // Older laps could retain extra boost by lifting the throttle. Preserve
+ // those saves but start a separate record book for the corrected physics.
  if(key==='bottle')key='clean-lap'
- return (i?key+'-'+i:key)+(classId===1?'':'-class'+classId)+(seamRules()?'-seams'+seamRules()+'-v2':'')
+ return (i?key+'-'+i:key)+(classId===1?'':'-class'+classId)+(seamRules()?'-seams'+seamRules():'')+'-v3'
 }
 function readRecord(key,i){return FIXED_SEED?null:saved.get(recordKey(key,i),null)}
 let winRecords,bottles

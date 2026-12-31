@@ -4,13 +4,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 drive(){ nice -n 19 env HASH="#seed=5&seams=$1" HZ=24 node tools/drive.mjs "${@:2}"; }
-drive 0 'assert=!handling&&!seams.length&&!world.userData.seamRoad&&recordKey("best",0)==="best"' \
+drive 0 'assert=!handling&&!seams.length&&!world.userData.seamRoad&&recordKey("best",0)==="best-v3"' \
  Enter:.1 ArrowUp:4.15 ArrowUp+ArrowRight+Space:1.21 \
  'assert=player.s>105&&player.s<117&&player.pressure<1&&!player.seams&&!$("seamHint").textContent'
 
-drive 1 'assert=handling===1&&seams.length===6&&recordKey("bottle",0)==="clean-lap-seams1-v2"' \
+drive 1 'assert=handling===1&&seams.length===6&&recordKey("bottle",0)==="clean-lap-seams1-v3"' \
  '=const painted=world.userData.seamRoad;true' \
- KeyZ:.1 :.1 KeyZ:.1 'assert=classId===0&&!handling&&!seams.length&&!painted.parent&&$("apexTip").hidden&&recordKey("best",0)==="best-class0"' \
+ KeyZ:.1 :.1 KeyZ:.1 'assert=classId===0&&!handling&&!seams.length&&!painted.parent&&$("apexTip").hidden&&recordKey("best",0)==="best-class0-v3"' \
  :.1 KeyZ:.1 'assert=painted.parent===world&&handling===1' Enter:.1 ArrowUp:4.15 \
  ArrowUp+ArrowRight+Space:.47 'assert=player.drift&&!$("seamHint").textContent' \
  ArrowUp+ArrowRight+Space:.74 'assert=player.seams===1&&player.pressure===1&&player.seamGain>.1&&$("charge").textContent.includes("APEX!")&&!$("seamHint").textContent' \
@@ -36,7 +36,7 @@ drive 1 'assert=handling===1&&seams.length===6&&recordKey("bottle",0)==="clean-l
  'assert=again===1&&next===2&&player.pressure>.88'
 
 # Compare targets on level asphalt, on a climb, on a bank and on a pop.
-drive 2 Enter:.1 'assert=handling===2&&recordKey("best",0)==="best-seams2-v2"' \
+drive 2 Enter:.1 'assert=handling===2&&recordKey("best",0)==="best-seams2-v3"' \
  '=function steady(k,y,boost){
   reset();setPad(0,1,{steer:0,gas:1})
   Object.assign(player,{v:44,boost})

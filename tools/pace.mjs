@@ -10,7 +10,7 @@ runInThisContext(source('three.min.js'))
 const maps=[]
 const steering=Number(process.env.LOCK??1)
 if(!(steering>0&&steering<=1))throw Error('LOCK must be in (0,1]')
-const scenario=new Function('strategy','seed','heavy','trace','maps','steering',[
+const scenario=new Function('strategy','seed','heavy','trace','maps','steering','lift',[
  `const FIXED_SEED=true,launchParam=name=>name==='seed'?seed:name==='seams'?process.env.SEAMS:null
  function sample(i){return maps[i]??=plotCircuit(circuits[i])}`,
  source('art.js').split('function group(')[0],
@@ -25,7 +25,7 @@ const scenario=new Function('strategy','seed','heavy','trace','maps','steering',
  source('chase.js'),source('race.js'),
  String.raw`
 const delay=Number(process.env.CHASE_DELAY||0),partners=[]
-const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=delay?4:1, trial=false, remoteFire=[],driverIndex=0, carChoice=[heavy,1,2,0]
+const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=delay?4:1, trial=lift!==undefined, remoteFire=[],driverIndex=0, carChoice=[heavy,1,2,0]
 const noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 classId=Number(process.env.CLASS??1)
 chase=!!(process.env.CHASE||delay);modeId=chase?2:0
@@ -56,16 +56,23 @@ for(let j=0;j<8000&&!player.finish&&(!chase||j<chaseLength*120);j++){
  }
  if(j%12===0){
   held=time<delay?{}:strategy({frame:j,player,time,k,curve,lap:mod(s,lengthM),cars,rand:random})
+  if(lift&&!p.boost&&!p.surf&&p.v>p.vehicle.speed*raceClass().pace+.5)held.up=false
   if(delay)for(let i=1;i<4;i++){
    const k=track(cars[i].s+9).k,turn=time%2<1.38
    partners[i]={up:true,left:k<-.008&&turn,right:k>.008&&turn,drift:turn,fire:time%3<.2}
   }
   if(trace&&time<trace)log.push([time.toFixed(1),Math.round(s),Math.round(p.v),p.x.toFixed(2),p.vx.toFixed(1),Math.round(curve*1000),p.pressure.toFixed(2),p.wall?'rail':p.surf?'surf':p.boost?'pop':'-',held.left?'L':held.right?'R':'-',held.drift?'D':'-'].join('\t'))
  }
+ if(trial){
+  time+=1/120
+  tickCar(player,1/120)
+  if(player.s>=lengthM)return crossedAt(s,player.s,lengthM,1/120)
+  continue
+ }
  const hit=p.wall,touch=p.bump,slide=p.drift,prev=p.item,juice=p.boost,charge=p.pressure,spin=p.spin
  update(1/120)
  if(delay&&holder&&time>delay&&time+1e-8<chaseLength){
-  const gap=holder.s-p.s
+  const gap=abs(capGap(p))
   if(gap<52&&!joined)joined=time-delay
   if(time>chaseLength-10&&gap>80)alone+=1/120
  }
@@ -124,7 +131,21 @@ const strategies={
 }
 function clampLane(x){return Math.max(-4.2,Math.min(4.2,x))}
 runInThisContext(source('vehicles.js'))
-if(process.env.CHASE_DELAY){
+if(process.env.TRIAL_LIFT){
+ // Same solo time trial twice. Lift only above cruise speed after a boost.
+ const courses=runInThisContext(source('tracks.js')+'\ncircuits.map(c=>!c.arena)')
+ const classes=runInThisContext(source('classes.js')+'\nfizzClasses.length')
+ console.log('mode,course,level,kart,lock,style,held,lift')
+ for(const mode of [0,1,2])for(const [zone,race] of courses.entries())if(race)for(let level=0;level<classes;level++){
+  Object.assign(process.env,{SEAMS:mode,ZONE:zone,CLASS:level})
+  for(const [kart] of vehicles.entries())for(const lock of [1,.65])for(const name of ['line','tour','rhythm']){
+   const lap=lift=>scenario(strategies[name],34,kart,false,maps,lock,lift)
+   const held=lap(false),lift=lap(true)
+   if(!Number.isFinite(held+lift))throw Error('Trial did not finish')
+   console.log([mode,zone,level,kart,lock,name,held,lift].join(','))
+  }
+ }
+}else if(process.env.CHASE_DELAY){
  // A fourth seat starts late against three held-key players and two CPUs.
  console.log('course,strategy,seed,returnSeconds,last10Beyond80,grabs,heldSeconds')
  for(const zone of [4,0,3])for(const name of ['novice','coast','flow']){

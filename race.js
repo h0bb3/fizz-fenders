@@ -197,23 +197,21 @@ function human(p,t,dt){
  const tow=chase?capTow(p):0
  if(chase)top=chaseSpeed(p,top)
  if(tow)top=mix(top,89*raceClass().pace,tow)
- // The pedal sets both pickup and cruising pace. A pop or a wake
- // still carries a coasting driver, exactly as with digital controls.
+ // Above the full-throttle target every pedal position pays the same
+ // kart and corner resistance. A lift can never preserve more of a pop.
+ const falloff=p.v>p.vehicle.speed*raceClass().pace?p.vehicle.falloff:19
+ const overrun=max(top,p.v-dt*(falloff+8*slip))
+ const coast=min(overrun,p.v-dt*(12-gravity))
+ // Partial gas can raise the cruising target, never act as a brake.
  const pedal=p.boost||p.surf?1:gas
- if(pedal>0&&pedal<1)top*=Math.sqrt(pedal)
- if(brake){p.v=max(0,p.v-dt*(12+35*brake));p.boost=p.jet=p.surf=0}
- else if(gas||p.boost||p.surf){
-  if(p.v<top){
-   const accel=p.boost?p.vehicle.thrust:p.surf?40:p.vehicle.accel*raceClass().pace+gravity
-   p.v=min(top,p.v+(p.scrape?0:dt*pedal)*(accel+28*tow))
-  }
-  else{
-   // The Dart keeps its launch speed longer. Chunk needs a long
-   // straight to wind up, and sheds boost speed faster at the exit.
-   const decel=p.v>p.vehicle.speed*raceClass().pace?p.vehicle.falloff:19
-   p.v=max(top,p.v-dt*(decel+8*slip))
-  }
- }else p.v=max(0,p.v-dt*(12-gravity))
+ const target=pedal===1?top:top*Math.sqrt(pedal)
+ if(brake){
+  p.v=max(0,mix(min(coast,p.v-dt*12),p.v-dt*47,brake))
+  p.boost=p.jet=p.surf=0
+ }else if(p.v<target){
+  const accel=p.boost?p.vehicle.thrust:p.surf?40:p.vehicle.accel*raceClass().pace+gravity
+  p.v=min(target,p.v+(p.scrape?0:dt*pedal)*(accel+28*tow))
+ }else p.v=pedal===1?overrun:max(target,coast)
  // The tyres load up with speed. Leave the steering alone in a bend
  // and the kart runs wide. A loaded drift keeps its familiar line.
  // The jet stream steadies the rear axle while the driver aims.

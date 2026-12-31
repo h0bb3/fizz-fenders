@@ -25,7 +25,25 @@ browser Digit2:.1 Enter:.1 ArrowUp+KeyW:4 \
 # The lap counter must not make the car next to you intangible.
 browser Digit2:.1 KeyG:.1 Enter:.1 ArrowUp+KeyW:3.1 \
  '=const rival=cars[1];function setLap(){reset();countdown=0;botReady=Infinity;for(const p of cars){p.s=10+p.i*6;p.v=35;p.x=p.vx=0}rival.s=lengthM+111;player.s=110;takeCap(rival);lock=0;return true}setLap()' \
- 'assert=capGap(player)===1&&chaseSpeed(player,44)===64' ArrowUp+KeyW:.09 \
+ 'assert=capGap(player)===1&&chaseSpeed(player,44)===44' \
+ '=function pass(lapsDown){
+  setLap();player.s=0;rival.s=lapsDown*lengthM+12;lock=1
+  const road={k:0,f:{y:0}}
+  player.v=player.vehicle.speed*raceClass().pace+(handling===2?seamSpeed(player,road):0)
+  const carrierSpeed=player.v-7
+  setPad(0,1,{gas:1})
+  let near=0
+  for(let i=0;i<480;i++){
+   human(player,road,STEP)
+   if(capTow(player))throw Error("tow beside the carrier")
+   if(abs(capGap(player))<7)near++
+   player.s+=player.v*STEP;rival.s+=carrierSpeed*STEP
+  }
+  dropPad(0)
+  return near*STEP
+ }
+ const sameLap=pass(0),lapped=pass(1);setLap();JSON.stringify([sameLap,lapped])' \
+ 'assert=abs(lapped-2)<.02&&abs(sameLap-lapped)<.02' ArrowUp+KeyW:.09 \
  'assert=holder===player&&player.bump&&player.notice==="YOU TOOK IT!"' \
  '=setLap();rival.s+=18;player.item=1;true' ArrowUp+KeyW:.09 \
  'assert=$("ticker").innerText.includes("STEAL")&&$("range").innerText.includes("STEAL")&&$("locks").mask===2' \
@@ -34,7 +52,9 @@ browser Digit2:.1 KeyG:.1 Enter:.1 ArrowUp+KeyW:3.1 \
  '=for(const p of cars){p.kept=0;p.takes=0;p.v=32};player.kept=rival.kept=20;holder=cars[3];lock=1;time=chaseLength;chaseStep(STEP);true' :2.2 \
  'assert=hero===1&&sortedCars()[0]===rival&&$("over-detail").querySelector(".result img").alt===roster[rival.id].name&&$("rematch").innerText.toLowerCase().includes("chase again")'
 # Simulate a faster tab saving after the slower one has already started.
-HASH='#local' browser Enter:.1 ArrowUp:4 \
+HASH='#local' browser \
+ '=saved.set("best",30);saved.set("clean-lap",{id:2,model:0,time:16,samples:[[90,0,0,0,0,0]]});true' reload \
+ 'assert=best===null&&!bottle&&saved.get("best")===30&&saved.get("clean-lap").time===16' Enter:.1 ArrowUp:4 \
  '=saved.set(recordKey("best",zone),36.5);score=42;endRound(true);true' :.1 \
  'assert=best===36.5&&readBest(zone)===36.5' KeyQ:.1 KeyT:.1 Enter:.1 ArrowUp:4 \
  '=saved.set(recordKey("bottle",zone),{id:2,model:0,time:24.83,samples:[[90,0,0,0,0,0]]});time=31;player.s=lengthM-.1;true' ArrowUp:.13 :1.7 \
@@ -61,3 +81,26 @@ browser Digit4:.1 KeyG:.1 Enter:.14 ArrowUp+KeyW+KeyI+Numpad8:3.3 \
  '=player.s=holder.s-35;true' ArrowUp+KeyW+KeyI+Numpad8:.1 'assert=capTow(player)===0' \
  '=player.s=holder.s-32;takeCap(player);true' ArrowUp+KeyW+KeyI+Numpad8:.12 \
  'assert=holder===player&&capTow(player)===0&&$("ticker").textContent.includes("YOUR CAP")&&!$("ticker").textContent.includes("CATCH")'
+# A fractional phone pedal must never slow more than coasting. Compare
+# identical starting states on both grades, in a bend and after a pop.
+browser Enter:.1 \
+ '=function pedalOrder(){
+  const p=player
+  let tests=0
+  for(const vehicle of vehicles)for(const y of [-.3,0,.3])for(const k of [0,.022]){
+   const t={k,f:{y}}
+   for(const v of [10,vehicle.speed,vehicle.speed+.1,vehicle.peak]){
+    let before=-1
+    for(const level of [-1,-.1,0,.01,.1,.4,.7,.99,1]){
+     Object.assign(p,{vehicle,v,vx:0,turn:0,drift:0,boost:0})
+     setPad(0,level<0?2:level?1:0,{gas:max(0,level),brake:max(0,-level)})
+     human(p,t,STEP)
+     if(!Number.isFinite(p.v)||p.v<before-1e-9)throw Error([vehicle.name,y,k,v,level,before,p.v].join(","))
+     before=p.v;tests++
+    }
+   }
+  }
+  dropPad(0)
+  return tests
+ }
+ const checks=pedalOrder();reset();checks' 'assert=checks===648'

@@ -83,17 +83,21 @@ function chaseLine(p,x){
  if(abs(gap)<18)return holder.x
  return x
 }
-// The fountain tows stragglers back to the fight. It drops the line
-// before weapon range and never carries the holder or a parked seat.
+// Use signed progress for the ordinary chase. If the carrier gets more
+// than half a lap ahead, both assists fade with physical separation.
+function pursuitGap(p){
+ const gap=holder.s-p.s
+ return gap>lengthM/2?abs(capGap(p)):gap
+}
 function capTow(p){
  if(!holder||p===holder||!controlled(p)||!p.throttle||p.braking)return 0
- return clamp((holder.s-p.s-54)/80)
+ return clamp((pursuitGap(p)-54)/80)
 }
 function chaseSpeed(p,top){
  if(!holder)return top
  if(holder===p)return top*.935
+ if(p.human)return top+clamp((pursuitGap(p)-30)*.22,0,20)
  const gap=holder.s-p.s
- if(p.human)return top+clamp((gap-30)*.22,0,20)
  if(gap<-7)return min(top,max(42,top+gap*.095))
  return clamp(max(top,holder.v+gap*.15),38,71)
 }
@@ -122,7 +126,7 @@ function capInstruction(p){
  }
  if(canStealQuake(p)&&drinkTarget(p)===holder&&!holder.guard)return drinkButton(p)+' · STEAL WITH QUAKE'
  if(lead===p&&gap<-8)return gap<=-50?'KEEP THE LEAD!':'LEAD BY 50 m · '+Math.ceil(50+gap)+' TO GO'
- if(capTow(p)>.05&&abs(gap)>53)return 'FIZZ TOW · '+Math.ceil(holder.s-p.s)+' m'
+ if(capTow(p)>.05&&abs(gap)>53)return 'FIZZ TOW · '+Math.ceil(mod(holder.s-p.s,lengthM))+' m'
  if(lock>0)return 'STEAL IN '+lock.toFixed(1)+' s'
  if(p.follow>.02)return 'SURF · '+Math.ceil(p.follow*100)+'%'
  if(abs(gap)<7&&!lock)return 'BUMP THE CARRIER!'
