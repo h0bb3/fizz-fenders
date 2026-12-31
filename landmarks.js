@@ -170,10 +170,10 @@ function marina(frame){
     bar(g,vanilla,V(end.x,sea+1,end.z),V(to.x,1.9,to.z),.09,.09,4)
    }
   }
-  // Two jetties stand on piles along the outside of the bends, with boats moored on their far side. The first pile
-  // of the first one stood in the look back from the way into the dive, so that jetty begins further out.
+  // Two jetties stand on piles along the outside of the bends, with boats moored on their far side. The first one
+  // begins 3 m further out. Beyond 22 m its first pile would stand in the pier that was there before.
   for(const [from,d] of [[222,-1],[374,1]]){
-   const jetty=group(world),piles=Array.from({length:9},(_,i)=>beside(from+i*9,d*(i||d>0?18:24)))
+   const jetty=group(world),piles=Array.from({length:9},(_,i)=>beside(from+i*9,d*(i||d>0?18:21)))
    for(const [i,p] of piles.entries()){
     pile(jetty,p,i)
     if(i){
@@ -198,13 +198,17 @@ function marina(frame){
     moor(rows,hull(rows,n,309+i*12,d*(far+2.3+size(n)[1])),[at(i),at(i+1)])
    }
   }
-  // Three boats ride at anchor over the road, a chain from the stern to the left and one from the bow to the right:
-  // the first and the last chain are then on the outside of a bend, since one on the inside hung in the view of its
-  // exit. They pass between the piles and clear of the roadside boards, and each carries a lamp at kart height.
+  // Three boats ride at anchor over the road. The middle one has a chain from the bow to the right and one from the
+  // stern to the left. The first has the stern chain alone and the last the bow chain alone, each on the outside
+  // of its bend: the other two hung where a driver looks across the inside, and hid a rival 100 m behind in the
+  // look back at the way in, and one 100 m ahead on the way out. A chain is given by the station where it meets
+  // the bed (0 for none), chosen so that it passes halfway between two piles, lamp and all. The lamp hangs at
+  // kart height.
   const link=new T.TorusGeometry(.55,.12,4,8),iron=paint(0x8794c4),quarter=new T.Quaternion().setFromAxisAngle(V(1,0,0),PI/2)
-  for(const [n,[s,bowTo,sternTo]] of [[310,321,299],[334,345,321],[358,369,345]].entries()){
+  for(const [n,[s,bowTo,sternTo]] of [[310,0,287],[334,355,307],[358,378,0]].entries()){
    const ends=hull(rows,n+16,s,0,.9),road=track(s).p.y
    for(const [e,from] of ends.entries()){
+    if(!(e?sternTo:bowTo))continue
     const hook=beside(e?sternTo:bowTo,e?-38:38).setY(bed),chain=group(deep),count=Math.round(hook.distanceTo(from)/1.12)
     const place=t=>from.clone().lerp(hook,t).add(V(0,-2.5*sin(t*PI),0))
     let lamp=from
@@ -226,7 +230,7 @@ function marina(frame){
   // Bottles that went overboard stand in the bed where the mounds were, on the inside of the bends and along the
   // far side of the straight. Their caps stay below the road, so the way out of a bend shows over them.
   const lost=group(deep)
-  for(const [n,[s,d,drop]] of [[250,1,2],[266,1,4],[283,1,2.5],[338,-1,1],[355,-1,3.5],[371,-1,1.5],[386,-1,4],[401,-1,2],[417,-1,3]].entries()){
+  for(const [n,[s,d,drop]] of [[250,1,2],[266,1,4],[283,1,2.5],[345,-1,1],[355,-1,3.5],[371,-1,1.5],[386,-1,4],[401,-1,2],[417,-1,3]].entries()){
    const tall=track(s).p.y-drop-bed,wide=tall*.15,p=beside(s,d*(16+wide+3*sin(n*1.7)**2))
    const bottle=group(lost,p.x,bed,p.z),glass=[0xe0379c,0x3b56d8,0x17b7b0][n%3]
    bottle.rotation.set(.09*sin(n*2.3),n*1.3,.09*cos(n*2.3))
@@ -246,7 +250,8 @@ function marina(frame){
   }
  }
  // The little bell-shaped divers collect bubbles in dangling straws.
- for(let [i,s] of [86,151,204,258,286,328,354,409,460,527,694,758,920,977].entries()){
+ // The two at 262 and 333 m float between two mooring piles of the harbour below: at 258 and 328 m each was in one.
+ for(let [i,s] of [86,151,204,262.5,286,333,354,409,460,527,694,758,920,977].entries()){
   const d=i%2===0?1:-1
   // The offset lies in the banked road's plane. On a steep bank that is much nearer in plan, so keep 16 m level distance.
   const lean=track(s).r,a=track(s,d*max(15.7+2.5*sin(i),16/Math.hypot(lean.x,lean.z)))
