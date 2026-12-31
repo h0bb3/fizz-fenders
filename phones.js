@@ -167,7 +167,11 @@ function phoneAction({pad,action,phase}){
 // A player's own moments also sound in that player's phone. They leave at once, ahead of the
 // gauges, and are lost rather than late: the phone knows when it sent frame `seq`. A Still Soda is silent there as it is on the big screen.
 const phoneSounds={pickup:'pickup',pop:'boost',strip:'strip',tab:'strip',lap:'lap'}
+// Every round the game starts, also a restart in the middle of a race,
+// which the phase alone does not show. The phones take a new neutral then.
+let phoneRound=0
 function phoneCue(name,p,x){
+ if(name==='start')phoneRound=(phoneRound+1)%100
  if(!room||!p?.human||p.autopilot)return
  const entry=phones[p.i]
  if(!entry||!fresh(entry.pad))return
@@ -221,6 +225,7 @@ function publishPhones(){
   // The phones follow the game's look: while the big drink pictures are behind
   // their switch (`bigDrinks` in drinkart.js), `art` says that the switch is on.
   if(phase==='playing'&&typeof bigDrinks!=='undefined'&&bigDrinks)race.art=1
+  if(phase==='playing')race.round=phoneRound
   if(phase==='playing')Object.assign(race,{
    raised:typeof soundFrame==='function'&&!!soundFrame.raised?.(),
    card:reelBusy(),pressure,item,drink:items[item]?.name,color:items[item]?.color,
@@ -228,6 +233,8 @@ function publishPhones(){
     item===1||range>0?range:null,
    cue:['','Hold drift','Pop now!','Guard up','← Link','Link →'][cue]
   })
+  // A seat the finish clock ran out on has no place: DNF, as on the big screen.
+  if(phase==='results'&&!chase&&!trial&&!p.finish)race.place='DNF'
   if(phase==='results')Object.assign(race,{
    film:!!tape.stamp,next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'
   })

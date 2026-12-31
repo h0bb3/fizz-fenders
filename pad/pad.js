@@ -6,7 +6,7 @@ import {play, follow, volume, nextVolume} from './sound.js'
 
 const $ = id => document.getElementById(id)
 const input = neutral()
-let phase, waking = false, resultTimer, waved = false
+let phase, round, waking = false, resultTimer, waved = false
 let send = () => {}, lock, toastTimer
 // The pad is held sideways: tilting steers, and so does the stick under one
 // thumb, while the other has Drift and Drink (grip.js, `wheelpad` below).
@@ -153,7 +153,20 @@ tap('ready', () => {
   send()
 })
 
-window.addEventListener('orientationchange', () => { reset(); send() })
+// The system has turned the screen: nothing held may survive the picture
+// changing under the thumbs. It tells of one turn in several events, some
+// of them late, and only the first one that shows a new angle or type lets
+// go: the others would drop a thumb that has landed since.
+const framing = () => [screen.orientation?.angle ?? window.orientation,screen.orientation?.type].join()
+let framed = framing()
+function reframed() {
+  if (framed === framing()) return
+  framed = framing()
+  reset()
+  send()
+}
+window.addEventListener('orientationchange',reframed)
+screen.orientation?.addEventListener?.('change',reframed)
 
 const root = document.documentElement
 const stage = $('stage')
@@ -231,7 +244,7 @@ side(lefty)
 tap('side', () => side(!lefty))
 tap('recentre', () => { wheelpad.centre(); send() })
 tap('upright', () => { insist = true; turn() })
-window.addEventListener('resize', () => turn())
+window.addEventListener('resize', () => { reframed(); turn() })
 // One tap opens everything a page may only do from a tap: the motion
 // question on iOS, fullscreen with the screen locked sideways where the
 // platform has it (not on iPhone), the screen staying awake and the sound.
@@ -351,6 +364,12 @@ function gauges(g) {
   if (hostAxes !== !!g.axes) {
     hostAxes = !!g.axes
     axes()
+  }
+  // The host counts its rounds. A new one without a change of phase is a
+  // restart in the middle of a race, and a new race for the neutral too.
+  if (g.round !== undefined) {
+    if (round !== undefined && g.round !== round) wheelpad.newRace()
+    round = g.round
   }
   const resumed = phase !== g.phase && live
   if (phase !== g.phase) {
