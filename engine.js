@@ -26,6 +26,8 @@ function random() {
 }
 
 // Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+// How far the start has come and what went wrong, kept by the page's first script.
+const bootLog=window.bootLog||(window.bootLog={stage:'',missing:[],errors:[],failed:''})
 let renderer,graphicsLost=false;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true });

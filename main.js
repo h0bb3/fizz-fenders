@@ -169,6 +169,8 @@ function watchGraphics(){
   notice.hidden=false
  })
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  // Graphics that went before the garage was made: there is nothing to make again yet.
+  if(bootLog.stage!=='run')return
   captureScenery()
   warmGarage()
   warmedKarts.clear()
@@ -179,11 +181,20 @@ function watchGraphics(){
   document.body.classList.remove('noWebGL')
  })
 }
-async function boot(){await Promise.all([document.fonts.load("40px Lilita"),document.fonts.load("40px Barlow")]);build();
+// The signs are drawn in two fonts, so the start waits for them, but not for ever: a font that
+// does not come, or comes after eight seconds, leaves its signs in another face and the game runs.
+// Waiting for both without a limit kept a phone's pad at «Loading…» for good (`bootLog` in index.html).
+async function boot(){
+bootLog.stage='fonts'
+await Promise.race([Promise.allSettled([document.fonts.load("40px Lilita"),document.fonts.load("40px Barlow")]),new Promise(done=>setTimeout(done,8000))])
+bootLog.stage='build'
+// Before anything is built: graphics that go while the garage is made are seen to go.
+watchGraphics();build();
 if (typeof resized === 'function') resized();
 reset();
 // The first shield, wave and air gate use different material programs.
 // Compile them while the garage opens, before the clock starts.
+bootLog.stage='warm'
 warmGarage()
-watchGraphics();connectPads();renderer.setAnimationLoop(pocketView?pocketGuard(frame):frame);}
-if(renderer)boot()
+connectPads();bootLog.stage='run';renderer.setAnimationLoop(pocketView?pocketGuard(frame):frame);}
+if(renderer)boot().catch(error=>{bootLog.failed=String(error?.message||error).slice(0,120)||'error';throw error})

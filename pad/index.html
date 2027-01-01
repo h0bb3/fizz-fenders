@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="pad.css?11">
+<link rel="stylesheet" href="pad.css?12">
 </head>
 <body>
 <div id="stage">
@@ -102,12 +102,18 @@
   <b>Your name</b>
   <div><input id="name" aria-label="Your name" placeholder="Name" maxlength="11" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button id="nameDone">Done</button></div>
 </aside>
+<aside id="stuck" hidden>
+  <b id="stuckTitle"></b>
+  <p id="stuckHint"></p>
+  <div><button id="retry">Try again</button><button id="stuckWait">Keep waiting</button></div>
+  <small id="stuckCode"></small>
+</aside>
 <aside id="end" hidden>
   <strong>FIZZ FENDERS</strong>
   <b></b>
   <form><input id="room" aria-label="Room code" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="6" pattern="[a-hjkmnp-zA-HJKMNP-Z2-9]{6}"><button>Join</button></form>
   <button id="hostHere">Start a game on this phone</button>
 </aside>
-<script type="module" src="pad.js?16"></script>
+<script type="module" src="pad.js?17"></script>
 </body>
 </html>

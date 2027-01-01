@@ -38,19 +38,57 @@ function openView(role) {
   view = $('view')
   document.body.classList.add('pocket')
   view.hidden = false
+  view.src = '../index.html#pocket='+role
+  watchView(role)
+}
+// Nobody is ready before the game under the pad runs, so Ready says «Loading…» until it does,
+// and that must not last for ever. The game keeps a log of its start (`bootLog` in its page):
+// a script that did not arrive is asked for once more without a word and then said; a start
+// that broke is said with what broke; and a start that only takes long is said every half
+// minute, with the same way to ask again, while the waiting goes on.
+const patience = 30000
+let watching = 0, loads = 0
+function watchView(role) {
   // The game loads on the thread this pad answers its host from.
   send.spare?.(25000)
-  view.src = '../index.html#pocket='+role
-  const wait = setInterval(() => {
-    let api
-    try { api = view.contentWindow.pocketLink } catch {}
-    if (api?.failed()) {
-      clearInterval(wait)
-      status({text:'This phone cannot draw the race',ended:true})
+  const began = performance.now()
+  let told = 0, closed = 0
+  clearInterval(watching)
+  const wait = watching = setInterval(() => {
+    const waited = performance.now()-began
+    let api, log, whole = false
+    try {
+      const page = view.contentWindow
+      // The page that was asked to go is still there for a moment.
+      if (page.leaving) return
+      api = page.pocketLink
+      log = page.bootLog
+      whole = page.document.readyState === 'complete'
+      closed = 0
+    } catch {
+      // A page of the browser's own, for an address that did not answer, is closed to this one.
+      if (!closed) closed = waited
+      if (waited-closed > 4000) stuck(role,'missing','the page')
+      return
     }
-    if (!api?.ready()) return
+    // How far the start came, the first error nobody caught, and what the start itself died of.
+    const trace = [log?.stage,log?.errors[0],log?.failed].filter(Boolean).join(' · ')
+    if (api?.failed()) return stuck(role,'draw',trace)
+    if (log?.missing.length) return stuck(role,'missing',log.missing.join(' '))
+    // Its start threw, or its scripts are through and the one that answers this pad is not there.
+    if (log?.failed || log && whole && !api) return stuck(role,'broken',trace)
+    if (!api?.ready()) {
+      if (waited > patience*(told+1)) { told++; stuck(role,'slow',trace) }
+      return
+    }
     clearInterval(wait)
+    $('stuck').hidden = true
     viewReady = true
+    // The host's next word is up to a second away.
+    if (phase === 'title' && $('ready').textContent === 'Loading…') {
+      $('ready').textContent = 'Ready'
+      $('ready').disabled = false
+    }
     if (role === 'host') {
       // The game takes this pad as its first phone and answers as a host would.
       const link = api.seat({event})
@@ -61,12 +99,13 @@ function openView(role) {
       // The room opens from the tap on the start card, and after this seat.
       if (entered) api.open()
     } else {
-      $('music').hidden = false
-      tune()
       // What the host said before this view could hear is gone: ask for all
       // of it again, once the question can be sent.
       const ask = () => { if (!send.action?.('view',phase || 'title')) setTimeout(ask,250) }
       ask()
+      // After the question: sound that will not start must not keep the race from this phone.
+      $('music').hidden = false
+      try { tune() } catch (error) { console.error(error) }
       // It says when it is about to build something, and for how long at most.
       api.busy = ms => send.spare?.(ms)
       // The view on this phone hears of the thumbs at once, before the host
@@ -112,12 +151,42 @@ function status({text,slot,mode,rtt,ended}) {
   $('quality').classList.toggle('good',!!mode && (rtt ?? 0)<100)
   if (ended) {
     lock?.release().catch(()=>{})
-    // The room is gone: the card for a name lies over this one.
+    // The room is gone: the cards for a name and for a race that did not load lie over this one.
     naming(false)
+    clearInterval(watching)
+    $('stuck').hidden = true
     $('end').hidden = false
     $('end').querySelector('b').textContent = text
   }
 }
+const stuckWords = {
+  draw:['This phone cannot draw the race','Its graphics did not start. Close other tabs and try again.'],
+  missing:['The race did not load','A file did not arrive. Check the connection and try again.'],
+  broken:['The race did not start on this phone','Try again, or open the link in another browser.'],
+  slow:['Still loading the race…','A slow connection or an older phone can take a minute.']
+}
+function stuck(role,kind,detail = '') {
+  // A file that did not arrive: once more, without a word.
+  if (kind === 'missing' && !loads) return reload(role)
+  // Only a slow start is still waited for.
+  if (kind !== 'slow') clearInterval(watching)
+  $('stuckTitle').textContent = stuckWords[kind][0]
+  $('stuckHint').textContent = stuckWords[kind][1]
+  // What the game's own log says, small, for whoever is asked what the phone said.
+  $('stuckCode').textContent = (kind+' · '+detail).slice(0,140)
+  $('stuckWait').hidden = kind !== 'slow'
+  $('retry').onclick = () => reload(role)
+  $('stuck').hidden = false
+}
+function reload(role) {
+  loads++
+  $('stuck').hidden = true
+  try { view.contentWindow.leaving = true } catch {}
+  // Another address each time, so that a page kept from a load that broke is not the answer.
+  view.src = '../index.html?again='+loads+'#pocket='+role
+  watchView(role)
+}
+$('stuckWait').onclick = () => { $('stuck').hidden = true }
 function event(data) {
   // The race itself, for the view under the pad. A view that has not loaded
   // yet misses it, and asks its host for everything when it has (openView).

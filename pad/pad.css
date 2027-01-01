@@ -95,6 +95,13 @@ button:disabled {background:#2b2851!important;color:#c5bedf!important;box-shadow
 #drift>* {position:relative}
 #drift small,#drink small {font-size:3.8vmin;color:inherit}
 #end {gap:5vmin; z-index:5}
+/* The race under the pad did not come, or takes long: what is wrong, and a button to ask again. */
+#stuck {z-index:7; gap:4vmin; padding:6vmin; text-align:center}
+#stuck b {font-weight:400; font-size:6vmin; color:#ffca16}
+#stuck p {margin:0; max-width:120vmin}
+#stuck div {display:flex; gap:3vmin}
+#retry {background:#40ffce; color:var(--bg)}
+#stuckCode {font:500 2.6vmin Barlow,sans-serif; color:var(--muted); max-width:130vmin; overflow-wrap:anywhere; user-select:text}
 /* The card a name is written on lies outside the turned picture, so the keyboard is the right
    way up on a phone that is locked upright, and its field is at the top, above the keyboard. */
 #named {z-index:6; gap:4vmin; justify-content:flex-start; padding-top:7vmin}
