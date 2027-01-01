@@ -222,7 +222,7 @@ function buildDriver(parent,id,vehicle){
  for(let d of [-1,1]){
   orb(face,ink,d*.86,0,0,.158,.342,.342)
   cyl(face,shell(t.paint),d*.96,0,0,.286,.147).rotation.z=PI/2
-  ring(face,chrome,d*1.033,0,0,.253,.03).rotation.y=PI/2
+  ring(face,brightwork,d*1.033,0,0,.253,.03).rotation.y=PI/2
   orb(face,shiny(t.trim),d*1.045,0,0,.042,.151,.152)
   for(let j=0;j<3;j++)orb(face,t.shade,d*(.25+.085*j),.085+.08*sin(j*4),.757-j*.041,.033)
   const side=d===-1?arm:body

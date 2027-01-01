@@ -1,4 +1,6 @@
-const chrome=paint(0xe4efff,'chrome'),darkChrome=paint(0x53668b,'chrome'),alloy=c=>paint(c,'coat'),rubber=paint(0x191733,'rubber')
+// Not `chrome`: Samsung Internet keeps a name of its own there that no script may declare over,
+// so this whole file was refused and no phone with that browser got past «Loading…».
+const brightwork=paint(0xe4efff,'chrome'),darkChrome=paint(0x53668b,'chrome'),alloy=c=>paint(c,'coat'),rubber=paint(0x191733,'rubber')
 const env=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
 const wetEnv=new T.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
 function captureBay(){
@@ -50,7 +52,7 @@ function finish(g){
  }
  return g
 }
-chrome.name=darkChrome.name='chrome'
+brightwork.name=darkChrome.name='chrome'
 // One extra draw puts the driver's pen line round a finished body. The chrome stays as it is.
 // It keeps the coarser cut at every distance and never gets thinner than a pixel.
 const pen=new T.ShaderMaterial({side:T.BackSide,fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),tall:{value:900}},
@@ -103,12 +105,12 @@ function wheelTemplate(theme,fat){
  }
  const x=w*.5
  cyl(tire,darkChrome,0,0,0,r*.65,w,r*.65,32).rotation.z=PI/2
- ring(tire,chrome,x,0,0,r*.64,.049).rotation.y=PI/2
- cyl(tire,chrome,x+.05,0,0,.135,.13).rotation.z=PI/2
+ ring(tire,brightwork,x,0,0,r*.64,.049).rotation.y=PI/2
+ cyl(tire,brightwork,x+.05,0,0,.135,.13).rotation.z=PI/2
  cyl(tire,shell(theme.paint),x+.124,0,0,.091,.04,.091,6).rotation.z=PI/2
  for(let i=0;i<6;i++){
   const a=i*PI/3
-  bar(tire,chrome,V(x+.05,0,0),V(x,r*.6*sin(a),r*.6*cos(a)),.05,.072,6)
+  bar(tire,brightwork,V(x+.05,0,0),V(x,r*.6*sin(a),r*.6*cos(a)),.05,.072,6)
  }
  return finish(tire)
 }
@@ -144,16 +146,16 @@ function buildKart(id,vehicle){
    const fin=group(can,.77*d,.87,1.15)
    fin.rotation.z=-.34*d;fin.rotation.x=.38
    orb(fin,accent,0,.21,0,.124,.77,.41)
-   orb(fin,chrome,0,.34,-.24,.088,.7,.144)
+   orb(fin,brightwork,0,.34,-.24,.088,.7,.144)
    orb(fin,light(vanilla),0,.44,.17,.13,.33,.118)
-   pipe(can,chrome,[[d*.21,.48,-2.14],[d*.71,.4,-1.55],[d*.92,.42,-.75],[d*.94,.47,.86]],.085,12)
+   pipe(can,brightwork,[[d*.21,.48,-2.14],[d*.71,.4,-1.55],[d*.92,.42,-.75],[d*.94,.47,.86]],.085,12)
    orb(can,accent,d*.76,.69,-.16,.22,.21,1.16)
   }
   cyl(can,accent,0,.72,-2.15,.38,.21,.38,16).rotation.x=PI/2
-  ring(can,chrome,0,.72,-2.25,.36,.065)
-  ring(can,chrome,0,.72,1.55,.647,.072)
+  ring(can,brightwork,0,.72,-2.25,.36,.065)
+  ring(can,brightwork,0,.72,1.55,.647,.072)
   ring(can,accent,0,.72,1.49,.707,.069)
-  cyl(can,chrome,0,.72,1.56,.61,.09,.61,32).rotation.x=PI/2
+  cyl(can,brightwork,0,.72,1.56,.61,.09,.61,32).rotation.x=PI/2
   orb(can,rubber,0,1.12,0,.68,.26,.88)
  }else{
  box(can,darkChrome,0,.37,0,1.75,.28,2.95)
@@ -162,16 +164,16 @@ function buildKart(id,vehicle){
  // Rolled can rims and polished pull tab.
  for(let d of [-1,1]){
   cyl(can,color,0,.727,.96*d,.738,1.177,.738,36).rotation.x=PI/2
-  ring(can,chrome,0,.727,d*1.557,.691,.068)
+  ring(can,brightwork,0,.727,d*1.557,.691,.068)
   ring(can,accent,0,.727,d*1.405,.737,.049)
   ring(can,light(vanilla),0,.727,d*1.31,.733,.02)
-  cyl(can,d<0?color:chrome,0,.727,d*1.558,.646,.055,.646,40).rotation.x=PI/2
+  cyl(can,d<0?color:brightwork,0,.727,d*1.558,.646,.055,.646,40).rotation.x=PI/2
  }
  }
  ring(can,darkChrome,0,.727,1.593,.542,.021)
  orb(can,ink,0,.57,1.607,.25,.19,.041)
  const tab=group(body,0,.682,1.665)
- ring(tab,chrome,0,.193,0,.155,.066).scale.y=1.29
+ ring(tab,brightwork,0,.193,0,.155,.066).scale.y=1.29
  finish(tab)
  const dial=ring(body,light(ice).clone(),0,.727,1.625,.525,.035,56)
  // The stock torus is indexed by tube ring. Sort along the circumference
@@ -188,22 +190,22 @@ function buildKart(id,vehicle){
   ring(lamps,light(0xff99a6),d*.817,.78,1.898,.13,.033,24)
  }
  bake(lamps)
- box(can,chrome,0,.682,1.662,.225,.161,.067)
+ box(can,brightwork,0,.682,1.662,.225,.161,.067)
  orb(can,darkChrome,0,.68,1.706,.055,.055,.03)
  // Twin syrup jets with white-hot centers.
  for(let d of [-1,1]){
   const x=d*.817
-  pipe(can,chrome,[[x,.78,1.71],[x,.78,1.28],[x,.34,.83],[x,.36,.15]],.16)
+  pipe(can,brightwork,[[x,.78,1.71],[x,.78,1.28],[x,.34,.83],[x,.36,.15]],.16)
   cyl(can,darkChrome,x,.78,1.58,.223,.48,.172).rotation.x=PI/2
-  ring(can,chrome,x,.78,1.82,.198,.039)
+  ring(can,brightwork,x,.78,1.82,.198,.039)
   orb(can,light(punch),x,.78,1.824,.158,.158,.018)
   orb(can,light(gold),x,.78,1.84,.092,.092,.018)
   if(!dart)orb(can,color,d*.872,.672,-.06,.259,.377,1.26)
-  pipe(can,chrome,[[d*1.01,.36,.8],[d*1.12,.38,.4],[d*1.12,.38,-.45],[d*1.012,.36,-.9]],.082)
+  pipe(can,brightwork,[[d*1.01,.36,.8],[d*1.12,.38,.4],[d*1.12,.38,-.45],[d*1.012,.36,-.9]],.082)
   orb(can,darkChrome,d*.707,.78,-1.44,.285,.248,.291)
   orb(can,light(vanilla),d*.707,.78,-1.62,.224,.19,.14)
-  ring(can,chrome,d*.707,.78,-1.668,.208,.042)
-  if(!dart)pipe(can,chrome,[[d*.75,.47,-1.66],[d*1.22,.42,-1.72],[d*1.235,.35,-1.83],[d*1.16,.33,-1.87]],.091,9)
+  ring(can,brightwork,d*.707,.78,-1.668,.208,.042)
+  if(!dart)pipe(can,brightwork,[[d*.75,.47,-1.66],[d*1.22,.42,-1.72],[d*1.235,.35,-1.83],[d*1.16,.33,-1.87]],.091,9)
   if(!dart)orb(can,accent,d*1.168,.369,-1.782,.116,.085,.12)
   if(fat){
    bar(can,darkChrome,V(d*.68,.83,1.16),V(d*.81,1.49,1.4),.079)
@@ -212,9 +214,9 @@ function buildKart(id,vehicle){
   }
  }
  if(fat)box(can,color,0,1.47,1.4,2.53,.132,.529)
- if(!dart)pipe(can,chrome,[[-1.16,.33,-1.87],[-.66,.295,-1.96],[0,.294,-1.982],[.66,.295,-1.96],[1.16,.33,-1.87]],.084)
+ if(!dart)pipe(can,brightwork,[[-1.16,.33,-1.87],[-.66,.295,-1.96],[0,.294,-1.982],[.66,.295,-1.96],[1.16,.33,-1.87]],.084)
  const nose=dart?-2.29:-1.62
- ring(can,chrome,0,.79,nose,.419,.03)
+ ring(can,brightwork,0,.79,nose,.419,.03)
  const badge=texture(256,256,(c,w,h)=>{
   c.fillStyle='#fff7e2';c.beginPath();c.arc(128,128,128,0,TAU);c.fill()
   c.fillStyle='#1b1740';c.font='172px Lilita';c.textAlign='center';c.transform(1,0,-.14,1,0,0);c.fillText(t.number,152,185)
@@ -240,9 +242,9 @@ function buildKart(id,vehicle){
   // The label unrolls between two lengths of foil.
   for(let i=0;i<8;i++){
    const u=i/8,v=(i+1)/8
-   const section=box(sail,i===6?accent:i%4===0?chrome:color,d*(u+.0625)*3,.1*u,.52*u,.4,.077,1.43-u*.73)
+   const section=box(sail,i===6?accent:i%4===0?brightwork:color,d*(u+.0625)*3,.1*u,.52*u,.4,.077,1.43-u*.73)
    section.rotation.y=-d*.12
-   bar(sail,chrome,V(d*u*3,u*.1,-.71+u*.88),V(d*v*3,v*.1,-.71+v*.88),.064)
+   bar(sail,brightwork,V(d*u*3,u*.1,-.71+u*.88),V(d*v*3,v*.1,-.71+v*.88),.064)
    bar(sail,i%2?light(vanilla):light(t.trim),V(d*u*3,u*.1,.71+u*.16),V(d*v*3,v*.1,.71+v*.16),.068)
   }
   orb(sail,accent,d*3,.22,.52,.11,.41,.42)

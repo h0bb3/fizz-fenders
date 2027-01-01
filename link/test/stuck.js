@@ -14,7 +14,9 @@ import {blockAnalytics,fakeSensor,pose,enter} from './network.js'
 // to try again, which then works. It also gets to Ready without the counter's own script, and
 // a room that ends under a card says so. Then a phone that opens a room of its own gets past a
 // script that failed and races without that script.
-// An Android phone's Chrome, with sound that needs a tap. SHOTS=folder keeps pictures.
+// An Android phone's browser that keeps `chrome` to itself, as Samsung Internet does, with sound
+// that needs a tap. First of all, no name at the top of a script is one the window has.
+// SHOTS=folder keeps pictures.
 const port=Number(process.env.SOFA_PORT||8646)
 const root='http://127.0.0.1:'+port+'/'
 const shots=process.env.SHOTS
@@ -35,6 +37,11 @@ try {
     await fakeSensor(p)
     await p.addInitScript(()=>{
       Element.prototype.requestFullscreen=async()=>{}
+      // A browser that keeps names of its own on the window which no script may declare over,
+      // as Samsung Internet keeps `chrome`: every page and every game under one, all through.
+      for(const name of ['chrome','external'])try{
+        Object.defineProperty(window,name,{value:window[name]??{},configurable:false,writable:false,enumerable:true})
+      }catch{}
       // Every card about a race that did not load, as the pad shows it.
       if(location.pathname.endsWith('/pad/')){
         for(const flag of ['noGraphics','loseGraphics'])window[flag]=sessionStorage.getItem(flag)==='1'
@@ -62,6 +69,39 @@ try {
   }
   const inner=(p,code)=>p.evaluate(code=>document.querySelector('#view').contentWindow.eval(code),code)
   const shot=async(p,name)=>{if(shots)await p.screenshot({path:shots+'/stuck-'+name+'.png'})}
+
+  // ---- No name at the top of a script is one the window has ----
+  // The scripts share one scope, and a `const` or `let` there that a browser will not let go of
+  // is a syntax error for its whole file: `const chrome` in garage.js kept every phone with
+  // Samsung Internet at «Loading…». So every such name is held against every name of a window
+  // here and a few that other browsers have. The three that are left are the standard's own and
+  // can be declared over in any browser: `frames` is replaceable, `focus` and `print` are methods.
+  {
+    const p=await phone()
+    await p.goto(root+'pad/vendor/none')
+    const own=await p.evaluate(()=>{
+      const names=new Set(['chrome','external','opera','opr','safari','browser','samsung','android','webkit','event'])
+      for(let o=window;o;o=Object.getPrototypeOf(o))for(const name of Object.getOwnPropertyNames(o))names.add(name)
+      return [...names]
+    })
+    // What the window has of its own, without what this test has put there.
+    const before=await p.evaluate(()=>Object.getOwnPropertyNames(window).filter(name=>{
+      const d=Object.getOwnPropertyDescriptor(window,name)
+      return typeof d.value!=='function'||/\[native code\]/.test(Function.prototype.toString.call(d.value))
+    }))
+    await p.goto(root+'index.html')
+    await p.waitForFunction(()=>window.bootLog&&(bootLog.stage==='run'||bootLog.failed),null,{timeout:90000})
+    assert.deepEqual(await p.evaluate(()=>[bootLog.failed,...bootLog.errors,...bootLog.missing]),[''],'the game did not start in a browser that keeps `chrome` to itself')
+    const {names}=await (await p.context().newCDPSession(p)).send('Runtime.globalLexicalScopeNames')
+    assert(names.length>300,'the game\'s own names were not listed')
+    assert.deepEqual(names.filter(name=>own.includes(name)).sort(),['frames'],'a name at the top of a script is a name of the window')
+    const over=await p.evaluate(before=>before.filter(name=>{
+      const d=Object.getOwnPropertyDescriptor(window,name)
+      return d&&typeof d.value==='function'&&!/\[native code\]/.test(Function.prototype.toString.call(d.value))
+    }),before)
+    assert.deepEqual(over.sort(),['focus','print'],'a function of the game has taken the place of one of the window\'s')
+    await p.close()
+  }
 
   const host=await phone()
   const errors=[]
@@ -223,6 +263,14 @@ try {
   assert.equal(asked,2)
   assert.deepEqual(await cards(),[])
   await clear()
+
+  // ---- A script that declares a name this browser keeps: refused whole, and the phone says which ----
+  // The line the Samsung S22 showed, to the letter.
+  clear=await join(route=>route('garage.js',r=>r.fulfill({contentType:'text/javascript',body:'const chrome=1'})))
+  await card('The race did not start on this phone',/^broken · build · Uncaught SyntaxError: Identifier 'chrome' has already been declared · garage\.js:1 · captureBay is not defined$/)
+  await clear()
+  await guest.locator('#retry').tap()
+  await ready(30000)
 
   // ---- The last script throws before the start begins: said at once, not after half a minute ----
   began=Date.now()
