@@ -280,7 +280,11 @@ window.addEventListener('blur', () => { reset(); send() })
 // Not in a field somebody writes in: a name is selected to be typed over.
 // Nor in what a phone says of a race that did not load, which is there to be copied.
 for (const type of ['contextmenu','selectstart','gesturestart','touchmove','dblclick'])
-  document.addEventListener(type, e => { if (!e.target?.matches?.('input,textarea,#stuckCode')) e.preventDefault() }, {passive:false})
+  document.addEventListener(type, e => {
+    // A selection begins in the text itself, which is no element.
+    const at = e.target?.nodeType === 1 ? e.target : e.target?.parentElement
+    if (!at?.closest?.('input,textarea,#stuckCode')) e.preventDefault()
+  }, {passive:false})
 function menu(enabled) {
   if ($('drive').hidden === enabled) return
   reset()

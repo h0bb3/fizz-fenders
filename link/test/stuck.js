@@ -11,8 +11,9 @@ import {blockAnalytics,fakeSensor,pose,enter} from './network.js'
 // that never answers, graphics that do not start, a page that is not the game, a last script
 // that throws, graphics that go during the start, and a second try that never answers. Each
 // time the phone either gets to Ready and the host hears it, or says what is wrong and offers
-// to try again, which then works. Then a phone that opens a room of its own gets past a script
-// that failed.
+// to try again, which then works. It also gets to Ready without the counter's own script, and
+// a room that ends under a card says so. Then a phone that opens a room of its own gets past a
+// script that failed and races without that script.
 // An Android phone's Chrome, with sound that needs a tap. SHOTS=folder keeps pictures.
 const port=Number(process.env.SOFA_PORT||8646)
 const root='http://127.0.0.1:'+port+'/'
@@ -249,6 +250,19 @@ try {
   await guest.locator('#retry').tap()
   await ready(30000)
 
+  // ---- The counter's own script is stopped, as a blocker may do: the game does without it ----
+  clear=await join(route=>route('visits.js',r=>r.abort('blockedbyclient')))
+  await ready(30000)
+  assert.deepEqual(await cards(),[])
+  assert.equal(await inner(guest,'typeof recordStart'),'undefined')
+  await clear()
+
+  // ---- The room ends under a card: the card gives way to the word that it is over ----
+  clear=await join(route=>route('podium.js',r=>r.abort('connectionreset')))
+  await card('The race did not load',/podium\.js/)
+  await inner(host,'room.close()')
+  await guest.locator('#end').waitFor({timeout:20000})
+  assert.equal(await guest.locator('#stuck').isHidden(),true)
   await host.close()
   await guest.close()
 
@@ -256,6 +270,10 @@ try {
   const own=await phone()
   const gone=file('podium.js'),fail=r=>r.abort('connectionreset')
   await own.route(gone,fail)
+  // The counter's own script never comes to this phone, and it races all the same.
+  await own.route(file('visits.js'),r=>r.abort('blockedbyclient'))
+  const broke=[]
+  own.on('pageerror',e=>broke.push(String(e)))
   await own.goto(root+'pad/#host',{waitUntil:'domcontentloaded'})
   // The card lies over the start card, whichever comes first.
   await own.waitForFunction(()=>!document.querySelector('#stuck').hidden&&document.querySelector('#stuckTitle').textContent==='The race did not load')
@@ -268,6 +286,14 @@ try {
   assert.equal(await own.locator('#stuck').isHidden(),true)
   await own.locator('#ready').waitFor()
   assert.equal(await own.locator('#ready').textContent(),'Ready')
+  for(let n=0;n<40&&await own.locator('#start').isDisabled();n++){
+    if(await own.locator('#ready').textContent()==='Ready')await own.locator('#ready').tap()
+    await own.waitForTimeout(250)
+  }
+  broke.length=0
+  await own.locator('#start').tap()
+  await own.waitForFunction(()=>document.body.dataset.phase==='playing'&&document.querySelector('#view').contentWindow.eval('state==="playing"&&time>.2'),null,{timeout:60000})
+  assert.deepEqual(broke,[])
   await own.close()
 
   assert.deepEqual(errors,[])

@@ -803,7 +803,7 @@ if(pocketRole){
  window.pocketLink={role:pocketRole,ready:()=>!!renderer&&cars.length>0&&typeof _last==='number',
   hear:pocketHear,event:pocketEvent,local:pocketLocal,sound:()=>_unlockSound(),
   // Also graphics that went before anybody listened for it.
-  failed:()=>!renderer||graphicsLost||!!renderer.getContext?.()?.isContextLost?.(),seat:link=>seatLocalPad(link),open:()=>wantRoom(),
+  failed:()=>!renderer||graphicsLost||renderer.getContext?.()?.isContextLost?.()===true,seat:link=>seatLocalPad(link),open:()=>wantRoom(),
   // Whether this phone has the winner's film, for its Finish cam button.
   film:()=>!!tape.stamp,
   // A friend's phone plays the band when its owner turns it on, at the level of the pad's own

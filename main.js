@@ -34,7 +34,8 @@ function startRound() {
   _accumulator = 0;
   _stepPressed.clear();               // the key that started the round is not its first move
   show('playing');
-  recordStart(modes[modeId],phones.filter(present).length)
+  // The counter is optional, and so is the script that speaks to it: a blocker may stop both.
+  if(typeof recordStart==='function')recordStart(modes[modeId],phones.filter(present).length)
   raiseCurtain()
   cue('start')
   sound(440, 0.12, 'square', 880);
@@ -159,15 +160,18 @@ $('title').addEventListener('click',event=>{
 },true)
 function watchGraphics(){
  const notice=$('graphicsHelp')
- renderer.domElement.addEventListener('webglcontextlost',event=>{
-  event.preventDefault()
+ const lost=event=>{
+  event?.preventDefault()
   graphicsLost=true
   _pressed.clear();_held.clear();_stepPressed.clear();_clicks.clear()
   if(state==='playing')show('paused')
   notice.querySelector('p').textContent='Graphics interrupted. Waiting for WebGL 2 to return. If this persists, reload the page.'
   document.body.classList.add('noWebGL')
   notice.hidden=false
- })
+ }
+ renderer.domElement.addEventListener('webglcontextlost',lost)
+ // Graphics that went while the game's scripts were still coming (engine.js) are said now.
+ if(graphicsLost||renderer.getContext().isContextLost()===true)lost()
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   // Graphics that went before the garage was made: there is nothing to make again yet.
   if(bootLog.stage!=='run')return

@@ -14,8 +14,12 @@
  addEventListener('error',event=>{
   const from=event.target
   if(from&&from.tagName==='SCRIPT'){
-   // Not the counter, which many a phone blocks.
-   try{if(new URL(from.src).host===location.host)log.missing.push(from.src.split('/').pop())}catch{}
+   // Not the counter, which many a phone blocks, nor the script that speaks to it, which a
+   // blocker may take for one of its kind and which the game does without.
+   try{
+    const name=from.src.split('/').pop()
+    if(new URL(from.src).host===location.host&&name!=='visits.js')log.missing.push(name)
+   }catch{}
   }else if(event.message&&log.errors.length<3)log.errors.push(event.message+' · '+String(event.filename||'').split('/').pop()+':'+event.lineno)
  },true)
 }</script>
