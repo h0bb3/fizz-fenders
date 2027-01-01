@@ -249,8 +249,10 @@ function hearing(at,near){
  let best=null
  for(const p of cars.slice(0,seats)){
   const away=V(at.x,at.y,at.z).sub(p.obj.position),d=away.length()
-  if(!best||d<best.d)best={d,side:seats>1?0:clamp(away.dot(track(p.s).r)/max(1,d),-1,1)*.8}
+  if(!mine(p))continue
+  if(!best||d<best.d)best={d,side:seats>1&&!pocketView?0:clamp(away.dot(track(p.s).r)/max(1,d),-1,1)*.8}
  }
+ if(!best)return {db:-99,side:0}
  return {db:-20*Math.log10(max(1,best.d/near)),side:best.side}
 }
 const partying=()=>state==='playing'&&countdown<=0||state==='won'||state==='over'

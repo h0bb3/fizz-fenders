@@ -270,14 +270,16 @@ const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
 const pocketDrinkAt=poseKeys.map(key=>['usedDrink','hitDrink','laughDrink'].includes(key))
 const pocketDrinkIn=new Set(['item','threat.id'])
 const pocketIn={off:null,far:0,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
- rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[],call:0,beat:9}
+ rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[],beat:9,T:Infinity}
 function pocketHear(bytes){
  // The buffer comes from the pad page, another window: it is no ArrayBuffer of this one.
  let data
  try{data=new DataView(bytes)}catch{return}
  if(data.byteLength<12||data.byteLength>1400||data.getUint8(0)!==70)return
  const now=performance.now(),round=data.getUint8(1),moving=data.getUint8(2)&1,t=data.getFloat64(4),net=pocketIn
- if(!Number.isFinite(t))return
+ // A clock a page can have: milliseconds since it was loaded. Beyond what a number counts
+ // one by one, a loop that steps through the ticks of it would never end.
+ if(!(t>=0&&t<1e12))return
  // The host's clock, as near as the fastest picture so far says. It may drift, slowly.
  const lead=now-t
  if(net.off===null||lead<net.off){net.off=lead;net.far=0}
@@ -380,8 +382,8 @@ function pocketSetup(c,racing){
  state=racing?'playing':'title'
  reset()
  state=was
- net.running.clear();net.turn=0;net.call=0;net.beat=9
- pocketReel.count=pocketReel.next=pocketReel.wait=0;pocketReel.line=pocketReel.tape=false;pocketReel.crossed.length=0
+ net.running.clear();net.turn=0;net.beat=9
+ Object.assign(pocketReel,{count:0,next:0,stop:-Infinity,line:false,tape:false,crossed:[],waited:{}})
  for(const p of cars)p.trail=0
  // The band counts a new round in from the top (sound.js), on a phone that plays it.
  if(racing)onCue?.('start')
@@ -409,8 +411,11 @@ function pocketScene(s){
  }
  // Tips opened from a pause are the host's to read: the race stands still here.
  const next=s.state==='help'?'paused':s.state
- // A race that ends under this phone's eyes has its shot of the line (`pocketFilms`).
- if((next==='won'||next==='over')&&state==='playing'&&!anew)net.call=1
+ // A race that ends under this phone's eyes has its shot of the line, as on the host: cut now,
+ // from the pictures up to the one it stopped in, and shown with the result. A film that came
+ // a frame later found the podium on the screen and its tune already playing.
+ const ending=(next==='won'||next==='over')&&state==='playing'&&!anew
+ if(ending){pocketRecord(Infinity);pocketFilms(true)}
  if(next!==state||anew&&next==='playing'){
   const begun=next==='playing'&&anew
   show(next)
@@ -421,6 +426,8 @@ function pocketScene(s){
  net.board=''
  pocketBoard()
  net.ready=true
+ // What the karts hold is the host's word. A shot that cannot be laid out is left out.
+ if(ending)try{announceLine()}catch(error){clearLineFilm();console.warn(error)}
 }
 // A value may only take the place of one of its own kind. Text stays where text was.
 function pocketDecode(v,was,nested){
@@ -522,10 +529,16 @@ function pocketPose(p,T){
   p.s+=go;p.meters+=go;p.x=clamp(p.x+p.vx*run,-railLimit(p),railLimit(p))
  }
 }
+// The result waits for the picture the race stopped in, which the film of the line ends with:
+// a picture may be lost and come again a frame later. Not for long, and everything after it waits too.
+function pocketStay({message,at},now){
+ const s=message.s
+ return !!s&&(s.state==='won'||s.state==='over')&&state==='playing'&&now-at<400&&cars.some(p=>pocketIn.rings[p.i]?.at(-1)?.moving)
+}
 // Once per frame in a view, in place of the simulation.
 function pocketFrame(dt){
- const net=pocketIn,now=performance.now(),T=pocketNow(now)
- while(net.queue.length&&(!(net.queue[0].message.t>T)||now-net.queue[0].at>400))pocketApply(net.queue.shift().message)
+ const net=pocketIn,now=performance.now(),T=net.T=pocketNow(now)
+ while(net.queue.length&&(!(net.queue[0].message.t>T)||now-net.queue[0].at>400)&&!pocketStay(net.queue[0],now))pocketApply(net.queue.shift().message)
  pocketTrim(now)
  if(net.pending&&state==='title'&&now-net.garageAt>350){
   const c=net.pending
@@ -546,7 +559,8 @@ function pocketFrame(dt){
   put(r<0&&v>0?max(0,n):n)
  }
  pocketRecord(T)
- pocketFilms()
+ pocketFilms(false)
+ if(tape.stamp&&pocketTimed(cars[tape.winner]))tape.stamp=cars[tape.winner].finish
  // The three ticks and the go, for a phone that plays the band: the host's own cues stay with it.
  // The first tick is the band's own. A clock that is set right by a hair never ticks twice.
  const beat=Math.ceil(countdown/.62)
@@ -588,9 +602,11 @@ function pocketFrame(dt){
 // in race.js). A view has those poses in the pictures it draws from, so nothing more is sent: it
 // keeps the last two and a half seconds before the line, a pose every 120th of a second by the
 // host's clock, and cuts both films out of them when it hears who crossed the line.
-const pocketReel={frames:[],next:0,count:0,k:0,wait:0,line:false,tape:false,crossed:[]}
+const pocketReel={frames:[],next:0,count:0,k:0,stop:-Infinity,line:false,tape:false,crossed:[],waited:{}}
 const pocketReelSize=300,pocketTick=1000/120
 const pocketWay=poseKeys.map(key=>key==='s'||key==='x'||key==='meters')
+// A picture holds a place as 32 bits, and the line of some courses rounds to a place just before it.
+const pocketHome=s=>!chase&&s>=finishLine-.01
 // One kart at one moment of the host's clock, between two pictures and never past the newest.
 // 0 where there is nothing to film: no picture, another round, or a race that stands still.
 function pocketShot(p,T,dst){
@@ -600,14 +616,18 @@ function pocketShot(p,T,dst){
  while(b>0&&ring[b-1].t>=T)b--
  const next=ring[b],prev=ring[b-1],round=pocketIn.round&255
  if(next.round!==round||T>next.t)return 0
+ const parked=frame=>pocketHome(frame.v[pocketKey.s])&&!frame.v[pocketKey.v]
+ const still=!next.moving,home=parked(next)
+ // The moment of a picture is that picture, unless the race stopped in it: see below.
  let a=next,f=0
- if(T<next.t){
+ if(T<next.t||still){
   if(prev?.round!==round)return 0
   a=prev;f=(T-prev.t)/max(1e-3,next.t-prev.t)
+  // From a picture of a race that stood still, in a pause, nothing is blended: the next one
+  // that moves may come 400 ms later, and the karts would crawl through all of that time.
+  if(!a.moving)return 0
  }
- const parked=frame=>!chase&&frame.v[pocketKey.s]>=finishLine&&!frame.v[pocketKey.v]
- const still=!next.moving,home=parked(next)
- // Two pictures are not blended when the later one is no part of the drive:
+ // Two pictures are not blended either when the later one is no part of the drive:
  // - A kart is parked in the very tick it crosses the line in, so the first picture from beyond
  //   the line has it at a standstill, its hands and its fizz at rest. Blended, it slowed down
  //   before the line and crossed it up to three ticks late, and a rival it beat by a nose was
@@ -616,14 +636,18 @@ function pocketShot(p,T,dst){
  //   road, in Cap Chase at the start. Two players who cross the line within a picture of each
  //   other end the race there.
  // Up to such a picture the film runs on from the one before, at the speed the kart had, and
- // no further than where it was parked.
+ // no further than where it was parked. At the moment of that picture a kart that was parked
+ // within reach is where the picture has it: it may have crossed in the last tick before it.
  if(still||home&&a!==next&&!parked(a)){
   const run=(T-a.t)/1000
-  if(still&&(a===next||!a.moving)||run>.2)return 0
+  if(run>.2)return 0
   for(let k=0;k<poseKeys.length;k++)dst[poseKeys[k]]=a.v[k]
   if(!dst.stuck&&!dst.rewind&&!parked(a)){
+   // Not a computer driver that the host drove home after the last player, in that same tick
+   // (`finishField()`): it is parked beyond a line it was 60 m from.
    let go=dst.v*run*(dst.drag?.84:1)
-   if(home)go=min(go,max(0,next.v[pocketKey.s]-dst.s))
+   const left=home?next.v[pocketKey.s]-dst.s:Infinity
+   go=max(0,T>=next.t&&left<go*1.3+.4?left:min(go,left))
    dst.s+=go;dst.meters+=go;dst.x=clamp(dst.x+dst.vx*run,-railLimit(p),railLimit(p))
   }
   return parked(a)?2:1
@@ -634,38 +658,60 @@ function pocketShot(p,T,dst){
  }
  return home?2:1
 }
+// One frame of the reel: every kart at its moment, or nothing when one of them has no pose then.
+function pocketExpose(serial,when){
+ const reel=pocketReel
+ const frame=reel.frames[reel.next]??=cars.map(()=>({}))
+ const before=reel.count?reel.frames[mod(reel.next-1,pocketReelSize)]:null
+ for(const p of cars){
+  const dst=frame[p.i],got=pocketShot(p,when(p),dst)
+  if(!got)return
+  dst.offRoad=false
+  if(!pocketHome(dst.s))continue
+  // The first frame beyond the line is the crossing. A kart that was home when the film began
+  // crossed long ago.
+  const since=reel.crossed[p.i]??=before?serial:-9
+  // Home, it keeps the pose it crossed in.
+  if(got===2&&before)for(let n=0;n<poseKeys.length;n++)if(!pocketWay[n])dst[poseKeys[n]]=before[p.i][poseKeys[n]]
+  // It leaves the road after the line, as on the host, but not before a rival's close finish
+  // is over, which is cut to the tick: a phone's ticks are not the race's own.
+  dst.offRoad=serial-since>2
+ }
+ frame.k=serial
+ reel.next=(reel.next+1)%pocketReelSize;reel.count=min(pocketReelSize,reel.count+1)
+}
 function pocketRecord(T){
  const reel=pocketReel
- if(reel.line&&reel.tape||!Number.isFinite(T))return
+ if(reel.line&&reel.tape||T!==T)return
  // Only what every kart has a picture for: a tick waits for the pictures on their way.
  let limit=T
  for(const p of cars)limit=min(limit,pocketIn.rings[p.i]?.at(-1)?.t??-Infinity)
  const k=Math.floor(limit/pocketTick)
+ if(!Number.isSafeInteger(k))return
  if(!(chase?time>chaseLength-3:cars.some(p=>p.s>=finishLine-230))){reel.k=k;return}
- // After a pause, or a phone that stood still, the film goes on from where the race does.
- if(!(k-reel.k<=60))reel.k=k-1
- while(reel.k<k){
+ // After a pause, a phone that stood still or a host whose clock began anew, the film goes on
+ // from where the race does.
+ if(!(k-reel.k<=60)||k<reel.k-240)reel.k=k-1
+ for(let n=0;n<64&&reel.k<k;n++){
   const at=++reel.k*pocketTick
-  const frame=reel.frames[reel.next]??=cars.map(()=>({}))
-  const before=reel.count?reel.frames[mod(reel.next-1,pocketReelSize)]:null
-  let whole=true
-  for(const p of cars){
-   const dst=frame[p.i],got=pocketShot(p,at,dst)
-   if(!got){whole=false;break}
-   dst.offRoad=false
-   if(chase||dst.s<finishLine)continue
-   // The first tick beyond the line is the crossing. A kart that was home when the film began
-   // crossed long ago.
-   const since=reel.crossed[p.i]??=before?reel.k:-9
-   if(got===2&&before)for(let n=0;n<poseKeys.length;n++)if(!pocketWay[n])dst[poseKeys[n]]=before[p.i][poseKeys[n]]
-   // It leaves the road after the line, as on the host, but not before a rival's close finish
-   // is over, which is cut to the tick: a phone's ticks are not the race's own.
-   dst.offRoad=reel.k-since>2
-  }
-  if(!whole)continue
-  frame.k=reel.k
-  reel.next=(reel.next+1)%pocketReelSize;reel.count=min(pocketReelSize,reel.count+1)
+  pocketExpose(reel.k,()=>at)
  }
+ // The moment a race stops in, for a pause or for good, is a frame of its own between two
+ // ticks. A kart may cross the line in the last tick before it, and a race that two players
+ // end a nose apart would have no shot of its line: one in five had none.
+ const stops=[]
+ for(const p of cars){
+  const ring=pocketIn.rings[p.i]
+  let j=ring.length-1
+  if(ring[j].moving)return
+  while(j>0&&!ring[j-1].moving)j--
+  if(!j||ring[j].t>T)return
+  stops[p.i]=ring[j].t
+ }
+ const last=max(...stops)
+ if(!(last>reel.stop))return
+ reel.stop=last
+ pocketExpose(Math.floor(last/pocketTick)+.5,p=>stops[p.i])
 }
 // The last of the reel up to a tick, oldest first, as a film of its own.
 function pocketCut(end,most){
@@ -678,19 +724,25 @@ function pocketCut(end,most){
 }
 // The host's clock counts whole ticks, and a crossing lies inside one.
 const pocketTickAfter=seconds=>Math.ceil(seconds/STEP-1e-6)*STEP
-function pocketFilms(){
- const reel=pocketReel,net=pocketIn
- // A crossing is told in words, a little after the pictures of it. One that is not on the reel by
- // then, on a page that was loaded after it or through a link that stood still, is left out.
- const cut=(p,most)=>{
-  const at=reel.crossed[p.i]
-  if(at>0)return pocketCut(at,most)
-  return at===undefined&&++reel.wait<90?null:[]
+// A finishing time is the host's word: a film is only cut by one that a race can have.
+const pocketTimed=p=>p.finish>0&&p.finish<1e6
+// Once a frame while the race runs, and once more, `final`, when the result comes.
+function pocketFilms(final){
+ const reel=pocketReel
+ // A crossing is told in words, a little after the pictures of it, and the words of one batch
+ // may come a frame apart: the kart that is told first is not always the first over the line.
+ // So a film waits six frames for the rest. A crossing that is not on the reel, on a page that
+ // was loaded after it or through a link that stood still, is left out.
+ const cut=(name,p,most)=>{
+  if(!pocketTimed(p))return []
+  const at=reel.crossed[p.i],waited=reel.waited[name]=(reel.waited[name]||0)+1
+  if(at>0&&(final||waited>6))return pocketCut(at,most)
+  return final||at===-9||waited>90?[]:null
  }
  if(!chase&&!reel.tape&&cars.some(p=>p.finish)){
-  const first=sortedCars()[0],frames=cut(first,241)
+  const first=sortedCars()[0],frames=cut('tape',first,241)
   if(frames){
-   reel.tape=true;reel.wait=0
+   reel.tape=true
    if(frames.length>24){
     tape.frames=frames;tape.next=0
     tape.stamp=first.finish;tape.winner=first.i;tape.end=pocketTickAfter(first.finish)
@@ -698,31 +750,23 @@ function pocketFilms(){
   }
  }
  if(!chase&&!reel.line&&cars.some(p=>p.human&&p.finish)){
-  const focus=sortedCars().find(p=>p.human),frames=cut(focus,80)
+  const focus=sortedCars().find(p=>p.human),frames=cut('line',focus,80)
   if(frames){
-   reel.line=true;reel.wait=0
+   reel.line=true
    if(frames.length>24){
     lineFilm.frames=frames;lineFilm.next=0
     lineFilm.focus=focus.i;lineFilm.end=pocketTickAfter(focus.finish)
    }
   }
  }
- if(tape.stamp)tape.stamp=cars[tape.winner].finish||tape.stamp
- if(!net.call)return
  // Cap Chase has no line: its shot ends with the last moment the karts moved in.
- if(chase&&!reel.line){
+ if(chase&&final&&!reel.line){
   const frames=pocketCut(Infinity,80)
   reel.line=reel.tape=true
   if(frames.length>24){
    lineFilm.frames=frames;lineFilm.next=0
    lineFilm.focus=sortedCars()[0].i;lineFilm.end=chaseLength
   }
- }
- // The result is on the screen. The shot goes with it, or a moment later when the crossing
- // that ended the race is still on its way.
- if(reel.line||!cars.some(p=>p.human&&p.finish)||++net.call>24){
-  net.call=0
-  if(state==='won'||state==='over')announceLine()
  }
 }
 

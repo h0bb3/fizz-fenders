@@ -19,7 +19,12 @@ if(role){
   order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer),
   // The two films of a finish: how long, where they end, and where every kart is 0, 8 and 24 ticks before that.
   film:(()=>{
-   const cut=f=>({n:f.frames.length,end:f.end,poses:[0,8,24].map(i=>f.frames[mod(f.next-1-i,f.frames.length)].map(q=>[q.s,q.x,q.v,q.offRoad?1:0]))})
+   const at=(f,i)=>f.frames[mod(f.next-1-i,f.frames.length)]
+   // And how far any kart on the road goes back, or leaps on, from one frame to the next, in the last
+   // three quarters of a second: before that this test has put the karts where it wants them.
+   // A kart that a Flip Top takes back goes back.
+   const steps=f=>{let back=0,leap=0;for(let i=0;i<Math.min(90,f.frames.length-1);i++)for(const [c,q] of at(f,i).entries()){const was=at(f,i+1)[c];if(q.offRoad||was.offRoad||q.rewind||was.rewind)continue;back=Math.max(back,was.s-q.s);leap=Math.max(leap,q.s-was.s)};return {back,leap}}
+   const cut=f=>({n:f.frames.length,end:f.end,...steps(f),poses:[0,8,24].map(i=>at(f,i).map(q=>[q.s,q.x,q.v,q.offRoad?1:0]))})
    return {line:lineFilm.end?{...cut(lineFilm),focus:lineFilm.focus,duration:lineFilm.duration,close:!!lineFilm.close,rival:lineFilm.rival,stop:lineFilm.stop,span:lineFilm.span}:null,
     tape:tape.stamp?{...cut(tape),stamp:tape.stamp,winner:tape.winner}:null}
   })(),
@@ -143,6 +148,10 @@ if(role){
      }
      assert(Math.abs(b.end-a.end)<1/119,what+': the '+name+' film ends at '+b.end+', on the host at '+a.end)
      assert(b.n>=Math.min(a.n,name==='line'?80:241)-30,what+': the '+name+' film has '+b.n+' frames, on the host '+a.n)
+     // Nobody goes back in it, and nobody leaps: a kart does 75 m/s at most, .63 m a tick. Where a
+     // race went on after a pause the film is a frame of the host short, and one more for each of
+     // the first pictures after it that were lost.
+     assert(b.back<.12&&b.leap<2.6,what+': in the '+name+' film a kart goes back '+b.back.toFixed(2)+' m or leaps '+b.leap.toFixed(2)+' m in one frame')
      for(const [k,frame] of a.poses.entries())for(const [i,[s,x,v,off]] of frame.entries()){
       const [s2,x2,v2,off2]=b.poses[k][i]
       // A kart that has left the road is not drawn: where it is parked says nothing.
@@ -251,7 +260,14 @@ if(role){
    for(let i=0;i<60;i++)await frame()
 
    // ---- The line: the same order and the same times, to the last digit ----
-   host.send(['run','for(const p of cars){p.item=0;p.s=finishLine-40-p.i*7;p.lap=laps;p.highest=p.s}'])
+   host.send(['run','for(const p of cars){p.item=0;p.s=finishLine-95-p.i*7;p.lap=laps;p.highest=p.s}'])
+   // With a pause some 30 m before the line: the film goes on from where the race does.
+   for(let i=0;i<60;i++)await frame(false)
+   host.send(['run',`show('paused')`])
+   await settle(40)
+   assert.equal(seen.state,'paused')
+   host.send(['run',`show('playing')`])
+   await frame(false)
    for(let i=0;i<60*40&&truth.at(-1).state==='playing';i++)await frame(false)
    ;[there,here]=await both()
    assert.notEqual(there.state,'playing','the race ends')
@@ -259,6 +275,24 @@ if(role){
    assert.deepEqual(here.order,there.order);assert.deepEqual(here.cars.map(p=>p.finish),there.cars.map(p=>p.finish));assert.equal(here.hero,there.hero)
    assert(there.film.line&&there.film.tape,'the host has both films')
    sameFilm(there,here,'race')
+
+   // ---- Two players a nose apart end the race in one tick: each such finish has its films ----
+   // The second one crosses in the last tick before the picture the race stops in, or the one
+   // before that, depending on where in a frame the line falls, and the film's own ticks lie anywhere
+   // between the host's frames: each race begins 2.9 ms off the last. One such race in five had no film.
+   for(let n=0;n<8;n++){
+    tick+=2.9
+    host.send(['run','startRound()'])
+    await settle(40)
+    assert.equal(seen.state,'playing')
+    host.send(['run',`for(const p of cars){p.item=0;p.s=finishLine-70-p.i*7;p.lap=laps;p.highest=p.s;p.v=58;p.boost=0}
+     cars[0].s=cars[0].highest=finishLine-40-${n}*.13;cars[1].s=cars[1].highest=cars[0].s-.06`])
+    for(let i=0;i<60*40&&truth.at(-1).state==='playing';i++)await frame(false)
+    ;[there,here]=await both()
+    assert.notEqual(there.state,'playing');assert.equal(here.state,there.state)
+    assert(there.film.line&&there.film.tape&&there.cars[0].finish&&there.cars[1].finish,'the host has both films of a nose')
+    sameFilm(there,here,'nose '+n)
+   }
 
    // ---- Again, and then Cap Chase with the cap changing hands ----
    host.send(['run','startRound()'])
@@ -349,6 +383,14 @@ if(role){
    assert.equal(after.mode,JSON.parse(before).mode,'a round with text for seats was taken')
    assert(after.cars.every(p=>Number.isInteger(p.item)&&p.item>=0&&p.item<8),'a drink that is none: '+after.cars.map(p=>p.item))
    assert.equal(JSON.stringify(after.cars.map(p=>p.human)),JSON.stringify(JSON.parse(before).cars.map(p=>p.human)))
+   // A clock no page can have, near the line: the film steps through the ticks of the host's clock,
+   // and beyond what a number counts one by one it would never come to the end of them.
+   view.send(['run',`{for(const p of cars){p.s=finishLine-10;p.lap=laps};phoneRound=pocketIn.round
+    for(const late of [1000,1020])pocketHear(pocketPicture(2**53*(1000/120)+late,true).bytes)}`])
+   view.send(['frame',tick+skew])
+   const alive=await Promise.race([view.next(),new Promise(done=>setTimeout(done,20000,null))])
+   assert(alive,'a view that was told an impossible clock never came back')
+   assert.equal(alive[1].state,'playing')
    assert(worst.along<6&&worst.side<1.2&&worst.clock<.12,JSON.stringify(worst))
    console.log(mode,'link',lag+'–'+(lag+jitter)+' ms,',Math.round(loss*100)+' % of pictures lost · the view draws',Math.round(where.delay),'ms behind the newest picture · off by at most',
     worst.along.toFixed(2),'m along and',worst.side.toFixed(2),'m across,',(sum.along/sum.n).toFixed(2),'m on average · clock',(worst.clock*1000).toFixed(0),'ms ·',
