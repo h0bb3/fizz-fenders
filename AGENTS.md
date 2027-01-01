@@ -164,7 +164,7 @@ On 1 January 2027 Tobias wrote that the computer drivers clump and seem equally 
 
 `holdPlace()` is the rubber band, one for each part. A rival has a place it likes early in the race (`plan`, in metres ahead of the player) and comes together with the player from about half way. It catches up mostly by popping more and longer, as a player does, and never pops past 70 m/s before the class pace. In the fastest five seconds of a race the rival was about as fast as the player, 69.5 against 69.1 m/s along the centre line on Full Fizz. How bold it is varies from race to race (`p.mood`). From the moment the driver or the foremost player has 250 m left (`honest`) there is no band at all, for anybody: each drives home in the form of its last seconds, wherever the player is, and `p.home` keeps it so through a rewind. Do not let the band work there. It would decide the race. A first version went by the rival's own distance alone, and a reader showed a race that a rival behind the player won by the help it still got. The other three go at their own pace (`field`) and are only kept within about five seconds, or the last one would not finish inside the ten seconds of a solo race.
 
-The numbers per class stand in `fizzClasses`. `close` and `rival` decide how often a weak player wins, `chase` how near a rival stays to a strong one. `sideLane()` takes the nearest lane that no player beside it is in, never across one of them, and the one with most room when all are taken: two rivals at the player's own place bumped the player about 20 times a race before that.
+The numbers per class stand in `fizzClasses`. `close` and `rival` decide how often a weak player wins, `chase` how near a rival stays to a strong one. `sideLane()` takes the nearest lane that no player beside it is in, not across one of them if there is any other way, and the one with most room when all are taken: two rivals at the player's own place bumped the player about 20 times a race before that.
 
 Cans depend on the distance too, not in Cap Chase: a leader more than 40 m clear gets only the Flip Top, and a kart more than 95 m behind the leader, the last one too, gets Jets or a Bendy Straw in place of a can that needs somebody near (`clearLead`, `farBehind` in `items.js`). The first rack of a race is the same for all.
 
@@ -176,15 +176,15 @@ Before and after, 480 races a class and version with the same seeds, five course
 
 | | Easy Pop before | Easy Pop after | Full Fizz before | Full Fizz after | Geyser before | Geyser after |
 |---|---|---|---|---|---|---|
-| Wins, novice / tour / club / line | 96.7 / 100.0 / 100.0 / 100.0 % | 87.5 / 94.2 / 100.0 / 100.0 % | 45.8 / 99.2 / 100.0 / 100.0 % | 45.8 / 65.0 / 90.0 / 95.8 % | 2.5 / 77.5 / 94.2 / 100.0 % | 5.8 / 54.2 / 76.7 / 91.7 % |
-| First to last computer driver | 1.8 s | 4.4 s | 1.0 s | 3.6 s | 1.0 s | 2.3 s |
-| Time with four of them within 30 m | 28.1 % | 1.3 % | 54.2 % | 6.0 % | 56.5 % | 13.8 % |
-| Time with nobody within 60 m of the player | 59.7 % | 25.4 % | 39.5 % | 4.4 % | 29.4 % | 5.8 % |
-| Nearest other at the finish, median | 2.48 s | 1.07 s | 1.01 s | 0.35 s | 0.67 s | 0.23 s |
-| The player in a top two within .5 s | 3.8 % | 22.3 % | 17.3 % | 54.8 % | 23.1 % | 55.2 % |
-| Another place at the line than 300 m before it | 2.7 % | 5.8 % | 16.7 % | 29.0 % | 21.0 % | 34.0 % |
+| Wins, novice / tour / club / line | 96.7 / 100.0 / 100.0 / 100.0 % | 89.2 / 95.8 / 98.3 / 100.0 % | 45.8 / 99.2 / 100.0 / 100.0 % | 45.0 / 69.2 / 85.0 / 97.5 % | 2.5 / 77.5 / 94.2 / 100.0 % | 6.7 / 51.7 / 75.0 / 89.2 % |
+| First to last computer driver | 1.8 s | 4.4 s | 1.0 s | 3.7 s | 1.0 s | 2.3 s |
+| Time with four of them within 30 m | 28.1 % | 1.3 % | 54.2 % | 6.1 % | 56.5 % | 13.5 % |
+| Time with nobody within 60 m of the player | 59.7 % | 25.4 % | 39.5 % | 4.2 % | 29.4 % | 5.7 % |
+| Nearest other at the finish, median | 2.48 s | 1.05 s | 1.01 s | 0.33 s | 0.67 s | 0.24 s |
+| The player in a top two within .5 s | 3.8 % | 21.0 % | 17.3 % | 55.8 % | 23.1 % | 54.4 % |
+| Another place at the line than 300 m before it | 2.7 % | 5.8 % | 16.7 % | 28.8 % | 21.0 % | 36.7 % |
 
-Nobody failed to finish in any of them. The rows about time leave out the first ten seconds of a race, where the grid is still together. The last row compares two moments, so a place lost and won back is not in it. 120 races a strategy and class move a win rate by about 9 points by chance alone, so use `RUNS=24 CLASS=1` before changing a number. Full Fizz aims at a novice who wins a little under half, which was 46 % in 360 races.
+Nobody failed to finish in any of them. The rows about time leave out the first ten seconds of a race, where the grid is still together. The last row compares two moments, so a place lost and won back is not in it. 120 races a strategy and class move a win rate by about 9 points by chance alone, so use `RUNS=24 CLASS=1` before changing a number. Full Fizz aims at a novice who wins a little under half, which was 43 % in 360 races.
 
 ### Vehicle
 

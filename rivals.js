@@ -127,8 +127,12 @@ function sideLane(p,x){
   const c=laneCost(p,lane)+abs(lane-p.x)
   if(c<cost){best=lane;cost=c}
  }
- look(clamp(p.x,-7,7))
- for(let i=0;i<seats;i++)if(!cars[i].finish&&abs(lapDistance(cars[i].s-p.s))<9){look(cars[i].x-laneRoom);look(cars[i].x+laneRoom)}
+ look(clamp(p.x,-7,7));look(-7);look(7)
+ for(let i=0;i<seats;i++)if(!cars[i].finish&&abs(lapDistance(cars[i].s-p.s))<9){
+  look(cars[i].x-laneRoom);look(cars[i].x+laneRoom)
+  // Boxed in, the middle of a gap is what is left.
+  for(let j=0;j<i;j++)look((cars[i].x+cars[j].x)/2)
+ }
  return best
 }
 // Where a driver of this temper would rather be than on its usual line, in metres from the middle.
