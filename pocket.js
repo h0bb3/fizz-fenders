@@ -127,7 +127,10 @@ function pocketScreen(){
   over:done?{title:$('over-title').textContent.slice(0,60)}:undefined}
 }
 function pocketTell(entry,seat,leaves,screen,now){
- const pad=entry.pad,mine=entry.pocket??={sent:new Map(),screen:'',cfg:''}
+ const pad=entry.pad,mine=entry.pocket??={sent:new Map(),screen:'',cfg:'',via:pad.transport}
+ // Words on their way when a phone changes from the direct link to the relay, or back, may be
+ // lost with the way they went. Tell it everything again.
+ if(mine.via!==pad.transport){mine.via=pad.transport;mine.sent.clear();mine.screen=''}
  const cfg=screen.round+JSON.stringify(screen.cfg),anew=cfg!==mine.cfg
  const key=JSON.stringify(screen)
  let said=false
@@ -212,7 +215,7 @@ function pocketPublish(){
 // What shakes a lens belongs to that driver alone, on the host's own phone as on the others.
 const pocketJolts={wall:x=>.055+.052*x,bump:()=>.062,land:()=>.105,hit:()=>.084,pop:()=>.07,tab:()=>.07,strip:()=>.07,jump:()=>.07,link:()=>.07}
 function pocketCue(name,p,x){
- if(!p||!pocketJolts[name])return
+ if(!p||!Object.hasOwn(pocketJolts,name))return
  if(pocketHost){
   if(p.i===ownSeat)pocketOut.shake=max(pocketOut.shake,pocketJolts[name](+x||0))
   if(p.human&&pocketOut.events.length<64)pocketOut.events.push([1,p.i,name,+(+x||0).toFixed(2)])
@@ -229,6 +232,7 @@ if(pocketHost){
 }
 
 // ---------------------------------------------------------------- a view
+const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
 const pocketIn={off:null,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
  rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[]}
 function pocketHear(bytes){
@@ -274,7 +278,7 @@ function pocketEvent(data){
   try{pocketHear(Uint8Array.from(atob(data.pp),c=>c.charCodeAt(0)).buffer)}catch{}
  }else if(Array.isArray(data?.pc)){
   const [id,i,n,text]=data.pc
-  if(typeof text!=='string'||!(n>0&&n<=64))return
+  if(typeof text!=='string'||!pocketWhole(n-1,64)||!pocketWhole(i,n)||text.length>1024)return
   if(net.parts?.id!==id)net.parts={id,list:[]}
   net.parts.list[i]=text
   if(i!==n-1||net.parts.list.length!==n||net.parts.list.includes(undefined))return
@@ -290,7 +294,6 @@ function pocketLocal(input){
  pocketIn.local.steer=clamp(+input?.steer||0,-1,1)
  pocketIn.local.back=!!input?.back
 }
-const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
 // The table of a result, from what the karts hold. Their last numbers come after the screen
 // does, so it is laid again with every word from the host while it shows.
 function pocketBoard(){
@@ -394,7 +397,8 @@ function pocketPut(car,path,v,r,t){
   return
  }
  const p=cars[car],keys=path.split('.')
- if(!p||keys.length>3||pocketSkip.has(keys[0])||keys.some(key=>!key||key==='__proto__'||key==='constructor'||key==='prototype'))return
+ // No name that every object has: a kart keeps its own toString, and its prototype.
+ if(!p||keys.length>3||pocketSkip.has(keys[0])||keys.some(key=>!key||key in Object.prototype))return
  let o=p
  for(let i=0;i<keys.length-1;i++){
   const inner=o[keys[i]]
@@ -422,9 +426,9 @@ function pocketTake({t,s,u,e}){
  if(Array.isArray(e)&&state==='playing')for(const event of e.slice(0,32)){
   if(!Array.isArray(event))continue
   if(event[0]===0){
-   const p=cars[event[1]],n=event[3],x=event[4]
-   if(p&&typeof event[2]==='number'&&n>0&&n<=40&&Number.isFinite(x))burst(p,event[2],n|0,clamp(x,-12,12))
-  }else if(pocketJolts[event[1]])pocketIn.shake=max(pocketIn.shake,min(.2,pocketJolts[event[1]](clamp(+event[2]||0))))
+   const p=pocketWhole(event[1],fieldSize)&&cars[event[1]],n=event[3],x=event[4]
+   if(p&&Number.isFinite(event[2])&&n>0&&n<=40&&Number.isFinite(x))burst(p,event[2],n|0,clamp(x,-12,12))
+  }else if(Object.hasOwn(pocketJolts,event[1]))pocketIn.shake=max(pocketIn.shake,min(.2,pocketJolts[event[1]](clamp(+event[2]||0))))
  }
 }
 // The host's clock at the moment this view draws.

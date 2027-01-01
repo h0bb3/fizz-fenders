@@ -16,7 +16,8 @@ if(role){
  const state=`({state,time,seats,own:ownSeat,mode:modeId,course:zone,laps,crew:[...crew],hero,holder:holder?holder.i:-1,
   cars:cars.map(p=>({s:p.s,x:p.x,v:p.v,lap:p.lap,item:p.item,finish:p.finish||0,human:!!p.human,drift:p.drift,notice:p.noticeTime>0?p.notice:'',
    threat:p.threat?[p.threat.from.i,p.threat.id]:null,kept:p.kept,takes:p.takes,stuck:p.stuck>0})),
-  order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer)})`
+  order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer),
+  sane:Number.isFinite(shake)&&cars.every(p=>p.toString===Object.prototype.toString&&p.valueOf===Object.prototype.valueOf)})`
  if(role==='host'){
   // Two phones: this one, and one that is told the race. What it is told goes to the parent.
   globalThis.told=[]
@@ -169,11 +170,15 @@ if(role){
    const before=JSON.stringify(seen)
    for(const bad of [{pk:{t:0,u:[[1,'__proto__.x',1],[1,'obj',null],[1,'constructor',1],[0,'notice',{$o:1}],[0,'item','<img>'],[9,'item',1],[0,'kart.pilot',null]]}},
     {pk:{t:0,s:{state:'playing',round:3,me:7,cfg:{seats:2}}}},{pk:{t:0,s:{state:'title',me:0,cfg:{seats:99,crew:[0,0,0,0,0,0],kart:[0,0,0,0],mode:0,cls:0,course:0,heat:0}}}},
-    {pc:[1,0,1,'{"t":0,"u":[[0,"vehicle",null]]}']},{pp:'AAAA'},{pk:null},{pk:'x'}])view.send(['e',JSON.stringify(bad)])
+    {pc:[1,0,1,'{"t":0,"u":[[0,"vehicle",null]]}']},{pp:'AAAA'},{pk:null},{pk:'x'},
+    // Names that every object answers to, and a part that is no place in a list.
+    {pk:{t:0,u:[[1,'toString',1],[1,'valueOf',2],[0,'notice.hasOwnProperty',3]]}},{pk:{t:0,e:[[1,'constructor',1],[1,'toString',1],[0,'length',3,2,0],[0,-1,3,2,0]]}},
+    {pc:[7,'length',1,'{}']},{pc:[8,-1,1,'{}']},{pc:[9,0,1e9,'{}']}])view.send(['e',JSON.stringify(bad)])
    view.send(['p',Buffer.from([70,0,1,0,0,0,0,0,0,0,0,0,200,255,255,255,255]).toString('base64')])
    view.send(['frame',tick+skew])
    const [,after]=await view.next()
    assert.equal(after.state,'playing');assert.equal(after.own,1);assert.equal(typeof after.cars[0].item,'number')
+   assert(after.sane,'a host put a word where none belongs')
    assert.equal(JSON.stringify(after.cars.map(p=>p.human)),JSON.stringify(JSON.parse(before).cars.map(p=>p.human)))
    assert(worst.along<6&&worst.side<1.2&&worst.clock<.12,JSON.stringify(worst))
    console.log(mode,'link',lag+'–'+(lag+jitter)+' ms,',Math.round(loss*100)+' % of pictures lost · the view draws',Math.round(where.delay),'ms behind the newest picture · off by at most',
