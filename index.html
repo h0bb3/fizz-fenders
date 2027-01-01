@@ -7,9 +7,20 @@
 <meta name="description" content="Shake your soda and surf the wake at Splashcap Bay">
 <link rel="canonical" href="https://h0bb3.github.io/fizz-fenders/">
 <script src="visits.js"></script>
-<!-- As the view under a phone's pad this page is no visit of its own. The races are still counted. -->
-<script>if(/^#pocket=/.test(location.hash))window.goatcounter={no_onload:true}</script>
-<script data-goatcounter="https://h0bb3.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- The one counter tag. Under a phone's pad (pocket.js) this page is no visit of its own: the phone
+     that runs a race counts its races and nothing else, and a phone that only draws somebody else's
+     race asks the counter for nothing at all, which is why the tag is written from here. -->
+<script>{
+ const role=new URLSearchParams(location.hash.slice(1)).get('pocket')
+ if(role==='host'||role==='view')window.goatcounter={no_onload:true}
+ if(role!=='view'){
+  const tag=document.createElement('script')
+  tag.async=true
+  tag.dataset.goatcounter='https://h0bb3.goatcounter.com/count'
+  tag.src='https://gc.zgo.at/count.js'
+  document.head.append(tag)
+ }
+}</script>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pad/lobby.css">

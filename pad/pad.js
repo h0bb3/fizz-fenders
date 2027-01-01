@@ -31,14 +31,15 @@ function toast(text) {
 // on the unreliable stream and the rest as events, and both are handed on
 // untouched. The frame gets no touch: the pad lies over all of it.
 const hosting = location.hash === '#host'
-let view, viewReady = false, heard = 0
-const early = []
+let view, viewReady = false, heard = 0, entered = false
 const game = () => viewReady ? view.contentWindow.pocketLink : undefined
 function openView(role) {
   if (view) return
   view = $('view')
   document.body.classList.add('pocket')
   view.hidden = false
+  // The game loads on the thread this pad answers its host from.
+  send.spare?.(25000)
   view.src = '../index.html#pocket='+role
   const wait = setInterval(() => {
     let api
@@ -57,8 +58,15 @@ function openView(role) {
       send = Object.assign(push,{action:(action,phase) => link.action(action,phase),age:() => 0})
       setInterval(push,1000/60)
       status({slot:0,mode:'local'})
+      // The room opens from the tap on the start card, and after this seat.
+      if (entered) api.open()
     } else {
-      for (const data of early.splice(0)) api.event(data)
+      // What the host said before this view could hear is gone: ask for all
+      // of it again, once the question can be sent.
+      const ask = () => { if (!send.action?.('view',phase || 'title')) setTimeout(ask,250) }
+      ask()
+      // It says when it is about to build something, and for how long at most.
+      api.busy = ms => send.spare?.(ms)
       // The view on this phone hears of the thumbs at once, before the host
       // does: steady steering rides the stream and sends nothing of its own.
       setInterval(() => api.local(input),1000/60)
@@ -95,12 +103,11 @@ function status({text,slot,mode,rtt,ended}) {
   }
 }
 function event(data) {
-  // The race itself, for the view under the pad. Until that has loaded, what
-  // must not be lost waits; a picture is only good while it is new.
+  // The race itself, for the view under the pad. A view that has not loaded
+  // yet misses it, and asks its host for everything when it has (openView).
   if (data.pk || data.pc || data.pp) {
     if (data.pp) heard = performance.now()
     if (viewReady) view.contentWindow.pocketLink.event(data)
-    else if (!data.pp && early.length < 400) early.push(data)
     return
   }
   if (data.race) gauges(data.race)
@@ -319,8 +326,9 @@ window.addEventListener('resize', () => { reframed(); turn() })
 // It asks the driver nothing: tilt and stick both steer.
 $('go').onclick = () => {
   $('gate').hidden = true
-  // The game under the pad sounds from this same tap.
-  if (hosting) game()?.sound()
+  // The game under the pad sounds from this same tap, and opens its room.
+  entered = true
+  if (hosting) { game()?.sound(); game()?.open() }
   wheelpad.start()
   const request = root.requestFullscreen || root.webkitRequestFullscreen
   if (request && !(document.fullscreenElement || document.webkitFullscreenElement))
@@ -388,7 +396,7 @@ async function invite(i) {
   pen.fillStyle = '#000'
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (matrix.isDark(y,x)) pen.fillRect((x+2)*4,(y+2)*4,4,4)
 }
-tap('invite',() => { if ($('invite').classList.contains('retry')) game()?.retry() })
+tap('invite',() => { if ($('invite').classList.contains('retry')) game()?.open() })
 for (const el of document.querySelectorAll('[data-action]'))
   tap(el.id,()=>{ if (!el.disabled) command(el.dataset.action) })
 

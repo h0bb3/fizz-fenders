@@ -50,6 +50,9 @@ async function play(transport){
     const p=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:2})
     p.setDefaultTimeout(30000)
     p.on('pageerror',e=>{errors.push(e);console.error(e)})
+    // What this phone asks the counter for. Every such request is stopped before it leaves.
+    p.counted=[]
+    p.on('request',r=>{if(/gc\.zgo\.at|goatcounter/.test(r.url()))p.counted.push(r.frame()===p.mainFrame()?'pad':'game')})
     await blockAnalytics(p)
     await fakeSensor(p)
     // Runs in the pad page and in the game under it.
@@ -79,6 +82,10 @@ async function play(transport){
   const host=await phone()
   open.host=host
   await host.goto(root+'pad/#host')
+  // A page that is only loaded opens no room: that takes the tap on the start card.
+  await until(host,'pocketLink.ready()&&!!localPad',90000)
+  await host.waitForTimeout(1200)
+  assert.equal(await inner(host,'!room&&!opening'),true,'no room before the tap')
   await enter(host)
   await host.evaluate(({beta,gamma})=>hold(beta,gamma),pose(0))
   await host.waitForFunction(()=>document.querySelector('#inviteCode').textContent.length===6&&
@@ -88,8 +95,11 @@ async function play(transport){
   assert.equal(await inner(host,'pocketRole'),'host')
   assert.equal(await host.locator('#quality').textContent(),'This phone')
   assert.equal(await host.locator('#number').textContent(),'P1')
-  // The view under the pad is no visit of its own, and nothing is sent.
+  // The view under the pad is no visit of its own, and nothing is sent. The phone that runs the
+  // race has the counter's tag, for its races; its pad page has none.
   assert.equal(await inner(host,'window.goatcounter.no_onload===true&&!window.goatcounter.count'),true)
+  assert.equal(await inner(host,'document.querySelectorAll("script[data-goatcounter]").length'),1)
+  assert(host.counted.length>0&&!host.counted.includes('pad'),'the host phone: '+host.counted)
   assert.equal(await inner(host,'document.documentElement.classList.contains("pocket")&&getComputedStyle(document.querySelector("#title")).display'),'none')
   await shot(host,'lobby-host')
   await allReady([host],host)
@@ -117,6 +127,8 @@ async function play(transport){
   await guest.waitForFunction(()=>document.body.classList.contains('pocket'))
   await guest.waitForFunction(()=>document.querySelector('#ready').textContent==='Ready'&&!document.querySelector('#ready').disabled,null,{timeout:90000})
   assert.equal(await inner(guest,'pocketRole'),'view')
+  // A phone that only draws asks the counter for nothing: no tag, no request.
+  assert.equal(await inner(guest,'document.querySelectorAll("script[data-goatcounter]").length+document.querySelectorAll("script[src*=zgo]").length'),0)
   assert.equal(await guest.locator('#number').textContent(),'P2')
   assert(await guest.locator('#invite').isHidden(),'only the host shows the way in')
   await guest.waitForFunction(mode=>document.querySelector('#quality').textContent.startsWith(mode),transport==='rtc'?'Direct':'Relay')
@@ -195,6 +207,29 @@ async function play(transport){
   await host.locator('#next').tap()
   await Promise.all([phase(host,'playing'),phase(guest,'playing')])
 
+  // ---- A word the view cannot draw does not end its frames, and the next one puts it right ----
+  const frames='(window.ran??=(()=>{const f=()=>{ran.n++;requestAnimationFrame(f)};requestAnimationFrame(f);return {n:0}})()).n'
+  await inner(guest,frames)
+  await inner(guest,'pocketLink.event({pk:{t:0,u:[[1,"threat",{$o:1}]]}})')
+  await until(guest,'pocketGuard.failed>3')
+  const drawn=await inner(guest,frames)
+  await until(guest,frames+'>'+(drawn+5))
+  await inner(guest,'pocketLink.event({pk:{t:0,u:[[1,"threat",null]]}})')
+  await until(guest,'pocketGuard.failed===0&&cars[1].threat===null')
+
+  // ---- A phone whose page is loaded again in the middle of a race is told all of it again ----
+  await host.mouse.up();await guest.mouse.up()
+  await inner(host,'cars[0].item=3')
+  await guest.reload()
+  await enter(guest)
+  await guest.evaluate(({beta,gamma})=>hold(beta,gamma),pose(0))
+  await phase(guest,'playing',90000)
+  await until(guest,'pocketRole==="view"&&state==="playing"&&pocketIn.ready&&ownSeat===1&&cars[0].item===3&&time>1',90000)
+  assert.equal(await inner(guest,setup),await inner(host,setup),'the same round after a reload')
+  await stick(guest,0,1)
+  await until(host,'!cars[1].autopilot&&cars[1].throttle',30000)
+  await guest.mouse.up()
+
   // ---- The line: the same table on both ----
   await stick(host,0,1);await stick(guest,0,1)
   await inner(host,'for(const p of cars){p.item=0;p.s=finishLine-50-(p.human?45:0)-p.i*5;p.lap=laps;p.highest=p.s}')
@@ -239,6 +274,7 @@ async function play(transport){
   await host.close()
   await guest.waitForFunction(()=>!document.querySelector('#away').hidden||!document.querySelector('#end').hidden,null,{timeout:20000})
   await shot(guest,'away-guest')
+  assert.deepEqual(guest.counted,[],'a phone that only draws asked the counter for something')
   await guest.close()
   assert.deepEqual(errors,[])
   console.log(transport,'ok')

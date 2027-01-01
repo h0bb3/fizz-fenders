@@ -68,7 +68,7 @@ if(role){
    // The view's clock is another phone's: it starts somewhere else.
    const skew=123456.5
    let tick=1000,wire=[],truth=[],seen,where
-   const worst={along:0,side:0,clock:0},sum={along:0,n:0}
+   const worst={along:0,side:0,clock:0},sum={along:0,n:0},split={whole:0}
    const frame=async(check=true)=>{
     tick+=1000/60
     host.send(['frame',tick])
@@ -76,6 +76,12 @@ if(role){
     truth.push({t:tick,...there})
     if(truth.length>90)truth.shift()
     for(const [kind,data] of told){
+     // A thing comes with what hangs under it, in one message: a view draws between two.
+     const said=kind==='e'&&JSON.parse(data).pk?.u
+     for(const [car,path,v] of said||[])if(v?.$o&&path==='threat'){
+      split.whole++
+      assert(said.some(leaf=>leaf[0]===car&&leaf[1]==='threat.from'),'a throw was told without its thrower')
+     }
      // The unreliable stream loses and reorders. The reliable one is only late, and keeps its order.
      if(kind==='p'&&random()<loss)continue
      const at=tick+lag+random()*jitter
@@ -127,6 +133,18 @@ if(role){
    host.send(['run','cars[0].threat=null'])
    ;[there,here]=await both()
    assert.equal(here.cars[0].threat,null)
+   // Much at once, more than one event holds: every throw still comes whole.
+   for(let round=0;round<20;round++){
+    host.send(['run',`for(const p of cars){p.threat={from:cars[(p.i+1+${round})%cars.length],id:1+(p.i+${round})%3,left:3,total:3}
+     p.notice='${'w'.repeat(round*2+1)}'+p.i;p.noticeTime=3}`])
+    ;[there,here]=await both()
+    assert.deepEqual(here.cars.map(p=>p.threat),there.cars.map(p=>p.threat))
+    host.send(['run','for(const p of cars)p.threat=null'])
+    ;[there,here]=await both()
+    // The computer's drivers throw too, so compare with the host and not with nothing.
+    assert.deepEqual(here.cars.map(p=>p.threat),there.cars.map(p=>p.threat))
+   }
+   assert(split.whole>=100,'throws told: '+split.whole)
 
    // ---- A pause holds the view still, and the race goes on from where it was ----
    host.send(['run',`show('paused')`])
@@ -173,12 +191,15 @@ if(role){
     {pc:[1,0,1,'{"t":0,"u":[[0,"vehicle",null]]}']},{pp:'AAAA'},{pk:null},{pk:'x'},
     // Names that every object answers to, and a part that is no place in a list.
     {pk:{t:0,u:[[1,'toString',1],[1,'valueOf',2],[0,'notice.hasOwnProperty',3]]}},{pk:{t:0,e:[[1,'constructor',1],[1,'toString',1],[0,'length',3,2,0],[0,-1,3,2,0]]}},
-    {pc:[7,'length',1,'{}']},{pc:[8,-1,1,'{}']},{pc:[9,0,1e9,'{}']}])view.send(['e',JSON.stringify(bad)])
+    {pc:[7,'length',1,'{}']},{pc:[8,-1,1,'{}']},{pc:[9,0,1e9,'{}']},
+    // A drink that is in no list.
+    {pk:{t:0,u:[[0,'item',99],[1,'item',-1],[1,'item',1.5],[1,'item',true]]}}])view.send(['e',JSON.stringify(bad)])
    view.send(['p',Buffer.from([70,0,1,0,0,0,0,0,0,0,0,0,200,255,255,255,255]).toString('base64')])
    view.send(['frame',tick+skew])
    const [,after]=await view.next()
    assert.equal(after.state,'playing');assert.equal(after.own,1);assert.equal(typeof after.cars[0].item,'number')
    assert(after.sane,'a host put a word where none belongs')
+   assert(after.cars.every(p=>Number.isInteger(p.item)&&p.item>=0&&p.item<8),'a drink that is none: '+after.cars.map(p=>p.item))
    assert.equal(JSON.stringify(after.cars.map(p=>p.human)),JSON.stringify(JSON.parse(before).cars.map(p=>p.human)))
    assert(worst.along<6&&worst.side<1.2&&worst.clock<.12,JSON.stringify(worst))
    console.log(mode,'link',lag+'–'+(lag+jitter)+' ms,',Math.round(loss*100)+' % of pictures lost · the view draws',Math.round(where.delay),'ms behind the newest picture · off by at most',

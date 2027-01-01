@@ -185,5 +185,5 @@ reset();
 // The first shield, wave and air gate use different material programs.
 // Compile them while the garage opens, before the clock starts.
 warmGarage()
-watchGraphics();connectPads();renderer.setAnimationLoop(frame);}
+watchGraphics();connectPads();renderer.setAnimationLoop(pocketView?pocketGuard(frame):frame);}
 if(renderer)boot()

@@ -137,6 +137,8 @@ function pocketTell(entry,seat,leaves,screen,now){
  const scene=()=>{
   if(said||key===mine.screen&&!anew)return true
   if(!pocketSend(pad,{t:now,s:{...screen,me:seat}}))return false
+  // Another course or field: the phone builds it, and is silent meanwhile.
+  if(anew)sparePhone(entry,12000)
   mine.screen=key;mine.cfg=cfg;said=true
   return true
  }
@@ -169,7 +171,9 @@ function pocketTell(entry,seat,leaves,screen,now){
   const pace=number&&was&&typeof was.v==='number'&&now>was.t?(v-was.v)/(now-was.t)*1000:0
   const r=abs(pace-1)<.2?1:abs(pace+1)<.2?-1:0
   const cost=id.length+text.length+(number?20:0)+10
-  if(size+cost>pocketCap-120&&!flush())return
+  // A thing and what hangs under it go in one message, however long: a view that drew a threat
+  // before it knew who threw it would stop.
+  if(!path.includes('.')&&size+cost>pocketCap-120&&!flush())return
   batch.push([number?[car,path,still?v:+v.toFixed(4)]:leaf,r,text]);size+=cost
  }
  if(!flush())return
@@ -233,6 +237,9 @@ if(pocketHost){
 
 // ---------------------------------------------------------------- a view
 const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
+// Numbers that name a drink are looked up in a list: only one that is there gets in.
+const pocketDrinkAt=poseKeys.map(key=>['usedDrink','hitDrink','laughDrink'].includes(key))
+const pocketDrinkIn=new Set(['item','threat.id'])
 const pocketIn={off:null,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
  rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[]}
 function pocketHear(bytes){
@@ -261,7 +268,7 @@ function pocketHear(bytes){
    if(!((k<32?lo>>>k:hi>>>(k-32))&1))continue
    if(at+4>data.byteLength)return
    const n=data.getFloat32(at);at+=4
-   v[k]=Number.isFinite(n)?n:0
+   v[k]=!Number.isFinite(n)||pocketDrinkAt[k]&&!pocketWhole(n,items.length)?0:n
   }
   // How far apart a kart's pictures come decides how far behind the newest this phone draws.
   if(ring.length&&t>ring.at(-1).t)net.gap=mix(net.gap,min(250,t-ring.at(-1).t),.04)
@@ -314,6 +321,7 @@ function pocketFits(c,me){
 }
 function pocketSetup(c){
  const net=pocketIn
+ window.pocketLink?.busy?.(12000)
  seats=c.seats;keyboardSeats=0
  for(let i=0;i<fieldSize;i++)crew[i]=c.crew[i]
  for(let i=0;i<4;i++){
@@ -406,12 +414,17 @@ function pocketPut(car,path,v,r,t){
   o=inner
  }
  const key=keys.at(-1),got=pocketDecode(v,Object.hasOwn(o,key)?o[key]:undefined,keys.length>1)
- if(!got)return
+ if(!got||pocketDrinkIn.has(path)&&!pocketWhole(got[0],items.length))return
  const value=got[0]
  if(value===null||value!==o[key]&&typeof value==='object')for(const other of net.running.keys())if(other.startsWith(id+'.'))net.running.delete(other)
  o[key]=value
  net.running.delete(id)
  if(r&&typeof value==='number')net.running.set(id,{put:n=>{o[key]=n},v:value,r:Math.sign(r),t})
+}
+// The same goes for a word it cannot draw: the next one may put it right, so the frames go on.
+const pocketGuard=run=>(...args)=>{
+ try{run(...args);pocketGuard.failed=0}
+ catch(error){if(!pocketGuard.failed++)console.warn(error)}
 }
 function pocketApply(message){
  // A word this page cannot take must not stop its frames.
@@ -468,8 +481,13 @@ function pocketFrame(dt){
   const c=net.pending
   net.pending=null
   pocketSetup(c)
-  // The faces on the card before the race, while nobody waits for them.
-  for(let i=0;i<seats;i++)closeUp(crew[i])
+  // The faces on the card before the race, while nobody waits for them: one at a time, since
+  // each takes a while and this phone's pad stands still meanwhile.
+  net.faces=crew.slice(0,seats);net.faceAt=performance.now()
+ }else if(net.faces?.length&&state==='title'&&now-net.faceAt>300){
+  window.pocketLink?.busy?.(8000)
+  closeUp(net.faces.shift())
+  net.faceAt=performance.now()
  }
  if(!net.ready||state==='title')return
  for(const p of cars)pocketPose(p,T)
@@ -533,5 +551,5 @@ if(pocketRole){
  // The pad page on top takes every touch and has the sound's first tap.
  window.pocketLink={role:pocketRole,ready:()=>!!renderer&&cars.length>0&&typeof _last==='number',
   hear:pocketHear,event:pocketEvent,local:pocketLocal,sound:()=>_unlockSound(),
-  failed:()=>!renderer||graphicsLost,seat:link=>seatLocalPad(link),retry:()=>{if(!room&&!opening)$('openPhones').click()}}
+  failed:()=>!renderer||graphicsLost,seat:link=>seatLocalPad(link),open:()=>wantRoom()}
 }

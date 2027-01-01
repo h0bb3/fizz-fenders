@@ -5,7 +5,7 @@ export function connect({code, input, status, event, reset, picture}) {
   const key = 'kart-link:' + signalUrl + ':' + code
   let token, ws, peer, timer, watchdog, retry, stopped = false, detached = false, tries = 0
   const sent = new Array(256) // [sequence, time] of the latest frames that left
-  let lastPing, lastSent, seq, previous, mode, slot, id, repeatUntil = 0
+  let lastPing, lastSent, seq, previous, mode, slot, id, repeatUntil = 0, grace = 0
   try { token = localStorage.getItem(key) } catch {}
   const send = (force = false) => {
     if (!mode) return
@@ -129,7 +129,7 @@ export function connect({code, input, status, event, reset, picture}) {
     }
     lastPing = performance.now()
     watchdog = setInterval(() => {
-      const silence = performance.now()-lastPing
+      const silence = performance.now()-Math.max(lastPing,grace)
       if (silence > 6000 && mode === 'rtc') peer.fallback()
       else if (silence > 8000) open()
     },1000)
@@ -147,6 +147,9 @@ export function connect({code, input, status, event, reset, picture}) {
   open()
   const flush = () => send(true)
   flush.action = (action,phase) => peer?.send({action,phase})
+  // This page is about to stand still, building the race it draws. What it does
+  // not hear meanwhile says nothing of its host: half a minute at most.
+  flush.spare = ms => { grace = Math.max(grace,performance.now()+Math.min(30000,Math.max(0,+ms || 0))) }
   // Milliseconds since that frame left. A frame this pairing does not remember is too old to tell.
   flush.age = n => {
     const entry = sent[n%sent.length]

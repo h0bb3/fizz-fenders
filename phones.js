@@ -13,7 +13,16 @@ const garageOpenForPads = () => state==='title'||state==='help'&&_helpFrom==='ti
 const phaseName = () => garageOpenForPads()?'title':state==='over'||state==='won' ? 'results' : state
 // Short network hiccups neutralize driving without changing lobby authority.
 function present(entry){
- return entry?.pad.connected && entry.pad.age < 2000
+ // In the garage a phone that builds its own view of the race is silent for a while (`spared`,
+ // pocket.js): it has not left, and stays as ready as it was.
+ return entry?.pad.connected && (entry.pad.age < 2000 || garageOpenForPads() && performance.now() < entry.spared)
+}
+// A phone without a big screen loads the game, then builds each course and field it is told of,
+// on the thread its pad answers from. Expect silence for so long.
+function sparePhone(entry,ms){
+ if(!pocketHost||!entry||entry.pad.local)return
+ entry.spared=performance.now()+ms
+ entry.pad.spare?.(ms)
 }
 function leaderSeat(){
  return phones.findIndex(present)
@@ -123,6 +132,7 @@ function acceptPhone(pad){
   if(i<0)return pad.kick(true)
  }
  phones[i]={slot:pad.slot,pad,ready:false,last:'',sent:0,lost:phones[i]?.lost??null}
+ sparePhone(phones[i],25000)
  if(garageOpenForPads())refreshSeats()
  readPhone(i)
 }
@@ -141,6 +151,13 @@ function pickFromPhone(i,kind,id){
 }
 function phoneAction({pad,action,phase}){
  const i=phones.findIndex(entry=>entry?.pad===pad)
+ // A phone whose own view of the race has just loaded, or loaded again, knows nothing of it:
+ // tell it everything (pocket.js). Whatever the screen, and no more often than a view can load.
+ if(action==='view'){
+  const entry=phones[i],now=performance.now()
+  if(pocketHost&&entry&&!pad.local&&!(now-entry.viewAt<1500)){entry.viewAt=now;entry.pocket=null;sparePhone(entry,12000)}
+  return
+ }
  if(graphicsLost || i<0 || !fresh(pad) || phase!==phaseName())return
  // The iris still shows the old menu. A second Race or Next tap there
  // would call startRound again and skip the upcoming card.
@@ -468,7 +485,19 @@ async function connectPads(){
  })
  let restore=false
  try{restore=!!sessionStorage.getItem(persisted)}catch{}
- // With phones alone the room is the game: open a real one at once, not a preview.
- if(pocketHost)automatic=false
- if(automatic||restore||pocketHost)start()
+ // With phones alone the room is the game, so it is a real one and no preview. A real room is
+ // only ever opened from a tap: here the one on the start card of this phone's own pad, which
+ // comes after that pad has its seat (`wantRoom`). A page that is merely loaded, in somebody
+ // else's frame, opens nothing, and nobody who comes back to a room is seated before its host.
+ if(pocketHost){
+  automatic=false
+  openRoom=start
+  if(roomWanted)start()
+ }else if(automatic||restore)start()
+}
+let openRoom=null,roomWanted=false
+function wantRoom(){
+ if(!pocketHost||!localPad)return
+ roomWanted=true
+ if(!room&&!opening)openRoom?.()
 }

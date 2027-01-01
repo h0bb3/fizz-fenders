@@ -51,7 +51,7 @@ export function host({signalUrl = defaultUrl, maxPads = 4, party = false, previe
     }
     function join({slot, name, id}) {
       let lastSeq, lastPong, lastPing, stale = false
-      let budget = 90, refill = performance.now(), lastTick = refill, actions = 4, lastAction = refill
+      let budget = 90, refill = performance.now(), lastTick = refill, actions = 4, lastAction = refill, grace = 0
       const pings = new Set()
       const pad = {
         slot, name, connected:false, transport:null, rtt:null, input:neutral(), lastInput:null,
@@ -66,6 +66,11 @@ export function host({signalUrl = defaultUrl, maxPads = 4, party = false, previe
         // A picture of the race for a phone that draws its own view.
         // False when it could not go directly: the caller may send it as an event.
         picture(bytes) { return peer.picture(bytes) },
+        // A phone that draws its own view builds it on the thread its pad answers
+        // from, and is silent meanwhile. That is no lost link: leave the direct
+        // one alone for so long, half a minute at most. Driving still stops with
+        // the input's age, as ever.
+        spare(ms) { grace = Math.max(grace,performance.now()+Math.min(30000,Math.max(0,+ms || 0))) },
         send(event) {
           const now = performance.now()
           budget = Math.min(90,budget + (now-refill)*.09)
@@ -127,7 +132,7 @@ export function host({signalUrl = defaultUrl, maxPads = 4, party = false, previe
           Object.assign(pad.input,neutral(),{ready:pad.ready})
           emit('change',pad)
         }
-        if (peer.mode === 'rtc' && (now-lastPong > 3000 || now-(pad.lastInput ?? started) > 4000))
+        if (peer.mode === 'rtc' && (now-Math.max(lastPong,grace) > 3000 || now-Math.max(pad.lastInput ?? started,grace) > 4000))
           return peer.fallback()
         if (force || now-lastPing >= 750) {
           lastPing = now

@@ -104,7 +104,7 @@ Append a switch to the game address and reload. Join switches with `&`, as in [t
 
 Your browser saves audio settings, best solo wins and best unassisted trial laps under three minutes. Records follow the course and class across karts. Full Fizz and Geyser keep separate wins and ghosts for each handling setting. The default picks up any runs you saved with `#seams=2`. Easy Pop uses the same handling and records with every setting. Earlier two-lap wins stay in browser storage.
 
-GoatCounter counts visits, first and second starts, modes and phone counts at each start. The phone page has no counter. Blocking the counter leaves gameplay intact.
+GoatCounter counts visits, first and second starts, modes and phone counts at each start. The phone page has no counter, and a phone that shows a friend's race on its own screen asks the counter for nothing. A phone that runs a race without a big screen counts its starts like any other host. Blocking the counter leaves gameplay intact.
 
 ## Run locally
 
