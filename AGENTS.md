@@ -234,6 +234,8 @@ nice -n 19 env HZ=12 node tools/drive.mjs .work/title Enter:.1 ArrowUp:4 \
 
 The person who does the work also publishes it, without asking for permission at each step. Everyone fetches and rebases their unpublished work on the latest `origin/main` before pushing. Resolve conflicts and run the checks on the rebased result. Once checks pass, push to `main`. Never force-push. If main advances, fetch, rebase and test again.
 
+Two kinds of change need less than the full round. Tobias said yes to this on 31 December 2026. A change that touches only `making-of/` needs no suite. A change that touches only tests, that is the suites' own scripts in `tools/` and `link/test/` and nothing the game or a phone loads, runs the suites it changes and the ones that use what it changes, not all fourteen. Everything else runs the full round as before, and a change to this section still needs his yes.
+
 GitHub Pages deploys the root of `main`. Wait for the deployment of the pushed commit and check [the live game](https://h0bb3.github.io/fizz-fenders/) with `nice -n 19 bash tools/live.sh`. Verify that a race runs and restarts. Report the commit and the live result.
 
 Deleting things, rewriting history or changing this Publishing section requires Tobias's explicit yes.
