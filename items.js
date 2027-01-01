@@ -27,7 +27,7 @@ const clearLead=40,farBehind=95
 function roadBetween(p,place,metres){
  if(chase)return false
  const o=sortedCars()[place]
- return !o.finish&&abs(o.s-p.s)>metres
+ return abs(o.s-p.s)>metres
 }
 function flavor(p,d,rank=rankOf(p),lap=p.lap){
  const rack=drinkRacks[d.rack],menu=rack[lap%2?1:2]??rack[1]
@@ -39,7 +39,7 @@ function flavor(p,d,rank=rankOf(p),lap=p.lap){
  // One who is well clear gets the cap alone: no more speed for whoever needs it least.
  if(rank===1)return (id===5||id===2)&&!roadBetween(p,1,clearLead)?id:7
  // Far behind, a can that needs somebody near becomes one that pulls by itself.
- if(roadBetween(p,0,farBehind))return id===1?2:id===3?5:id===4&&rank<cars.length?2:id
+ if(roadBetween(p,0,farBehind))return id===1?2:id===3?5:id===4?2:id
  if(rank<=Math.ceil(cars.length/2)){
   if(id===6)return 5
   if(id===4)return 3

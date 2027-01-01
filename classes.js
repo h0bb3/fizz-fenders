@@ -7,9 +7,9 @@ const ordinal=n=>n+(['','ST','ND','RD'][n]||'TH')
 // for the three others.
 // rivalLift is what the bubbles give a computer driver, in m/s of cruising speed.
 const fizzClasses=[
- {name:'Easy Pop',pace:.84,skill:-1,windup:2.1,rivalLift:0,finishSeconds:45,rival:-1,close:-9,reach:5,chase:6.5,field:[-1.5,-2.5,-3.5]},
- {name:'Full Fizz',pace:1,skill:0,windup:1.75,rivalLift:2,finishSeconds:35,rival:-.9,close:-10,reach:6,chase:8.5,field:[-4,-6,-8]},
- {name:'Geyser',pace:1.16,skill:1,windup:1.45,rivalLift:0,finishSeconds:30,rival:-.5,close:-8,reach:7,chase:9,field:[-3.5,-5,-7]}
+ {name:'Easy Pop',pace:.84,skill:-1,windup:2.1,rivalLift:0,finishSeconds:45,rival:-2.5,close:-22,reach:5,chase:6.5,field:[-1.5,-2.5,-3.5]},
+ {name:'Full Fizz',pace:1,skill:0,windup:1.75,rivalLift:2,finishSeconds:35,rival:-1.5,close:-12,reach:6,chase:8.5,field:[-4,-6,-8]},
+ {name:'Geyser',pace:1.16,skill:1,windup:1.45,rivalLift:0,finishSeconds:30,rival:-1.3,close:-13,reach:7,chase:9,field:[-3.5,-5,-7]}
 ]
 let classId=1
 const raceClass=()=>fizzClasses[classId]

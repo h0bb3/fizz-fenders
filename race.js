@@ -272,9 +272,7 @@ function cpu(p,t,dt){
  const d=p.temper,part=p.part
  p.next-=dt
  if(part)slipUp(p,t,dt)
- // Once a player is home, the field drives on as it was. The line would hold it back.
- const gap=part&&finishTimer?p.behind:Math.max(...cars.slice(0,seats).map(o=>o.s))-p.s
- p.behind=gap
+ const gap=Math.max(...cars.slice(0,seats).map(o=>o.s))-p.s
  const hunter=d.tow,cutter=d.apex
  const {pace,skill}=raceClass()
  const anticipation=track(p.s+11*pace)

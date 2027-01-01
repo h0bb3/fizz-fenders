@@ -8,7 +8,7 @@
 // rest,loose seconds between two pops, and how much of it is chance
 // pop        seconds a pop lasts longer
 // paint      0-1, how well the pink bubbles are used
-// care       seconds between two mistakes: a bend taken too wide, out to the rail
+// care       seconds between two mistakes: a bend taken too wide, out to the rail. 0 makes none
 // nerve      how much likelier a drink is blocked in time
 // thirst     how long a drink is kept, 1 as before
 // elbow      0-1, how much the door is shut on a player who comes up behind
@@ -23,7 +23,7 @@ const tempers=[
  // Lulu wants to be in front and to stay there, and drinks at once.
  {apex:false,tow:false,sway:3,bend:60,pace:45,rest:4.3,loose:2.2,pop:.06,paint:.3,care:24,nerve:-.05,thirst:.35,elbow:1,plan:17},
  // Nubbs has done all this before: no mistakes, a can kept for later, and time enough.
- {apex:true,tow:false,sway:.7,bend:236,pace:44.3,rest:4.3,loose:.8,pop:0,paint:.8,care:95,nerve:.3,thirst:2.4,elbow:.3,plan:-27},
+ {apex:true,tow:false,sway:.7,bend:236,pace:44.3,rest:4.3,loose:.8,pop:0,paint:.8,care:0,nerve:.3,thirst:2.4,elbow:.3,plan:-27},
  // Mo & Jo never agree on the line.
  {apex:false,tow:true,sway:5.9,bend:20,pace:44.9,rest:3.9,loose:3.2,pop:.04,paint:.3,care:16,nerve:0,thirst:.9,elbow:.1,plan:0,quarrel:true}
 ]
@@ -32,52 +32,59 @@ const seatTempers=[43,42.2,45.1,41,40.1,41.2].map((pace,i)=>({apex:i===2||i===4,
 // A newcomer to the roster drives like a sensible one until it gets a temper here.
 const temperOf=id=>tempers[id]??tempers[4]
 
-// p.part: 0 none (a player, or a mode without rivals), 1 the rival, 2 the second one, 3 and on the rest of the field.
-// A cup keeps its rivals from the first heat to the last. Otherwise each start has new ones.
-let cupRivals=[]
+// p.part: 0 none (a player, or a mode without rivals. A phone that only draws learns the parts from its host), 1 the rival, 2 the second one, 3 and on the rest of the field.
+// A cup keeps its rivals from the first heat to the last, and a race that is started over in the middle has
+// the same ones. Otherwise each start has new ones.
+let lastRivals=[]
 function castField(){
  const field=cars.slice(seats),race=!chase&&!trial&&!pocketView
- for(const p of cars){p.part=0;p.temper=seatTempers[p.i];p.form={lift:0,hurry:0,push:0};p.wide=p.painted=p.behind=0}
+ for(const p of cars){p.part=0;p.temper=seatTempers[p.i];p.form={lift:0,hurry:0,push:0};p.place={lift:0,hurry:0,push:0};p.home=false;p.wide=p.painted=p.mood=0}
  if(!race)return
- const names=field.map(p=>p.id),kept=cup&&heat>0&&cupRivals.every(id=>names.includes(id))?cupRivals:[]
+ const names=field.map(p=>p.id),again=state==='playing'||state==='paused',kept=(again||cup&&heat>0)&&lastRivals.every(id=>names.includes(id))?lastRivals:[]
+ // The first number of a small seed in the address says next to nothing. Let it go.
+ raceRandom()
  // Draw everybody in turn: the first ones drawn are the rivals.
  const order=[...kept]
  const rest=names.filter(id=>!kept.includes(id))
  while(rest.length)order.push(...rest.splice(Math.floor(raceRandom()*rest.length),1))
  // With company on the road there is one rival: the players have each other.
  const rivals=seats===1?2:1
- cupRivals=order.slice(0,rivals)
+ lastRivals=order.slice(0,rivals)
  for(const p of field){
   const n=order.indexOf(p.id)
   p.temper=temperOf(p.id);p.part=n<rivals?n+1:n-rivals+3
   p.slipIn=p.temper.care*(.4+raceRandom())
+  // How bold it is today: metres it wants to be ahead by on the home run, more or less.
+  p.mood=(raceRandom()-.5)*2*moodSwing
  }
 }
 const rivalOf=n=>cars.find(p=>p.part===n)
 
 // How a computer driver in a race holds its place. `gap` is how far the foremost player is ahead, in metres.
 // Returns m/s on top of the temper's pace, seconds off the wait for the next pop, and m/s on top of a pop.
-// Rivals catch up by popping more, as a player does, and only a little by cruising faster. On the home run
-// (`honest` metres before the line) nobody is helped or held back: there the two drive it out.
-const honest=250,fieldPlaces=[-35,-80,-125]
+// Rivals catch up by popping more, as a player does, and only a little by cruising faster. From the moment
+// the driver or the foremost player has `honest` metres left, nobody is helped or held back any more, not
+// after a rewind either: everyone drives home in the form of their last few seconds.
+const honest=250,moodSwing=16,fieldPlaces=[-35,-80,-125]
 function holdPlace(p,gap,dt){
- const d=p.temper,rules=raceClass(),run=clamp(p.s/finishLine)
+ const d=p.temper,rules=raceClass(),form=p.form
+ if(p.home||=max(p.s,p.s+gap)>=finishLine-honest)return form
+ let lift,hurry,push
  if(p.part>2){
   // The rest mind their own race. They are only kept from driving out of it.
-  const off=gap+fieldPlaces[p.part-3]
-  const far=max(0,off-70)
-  return {lift:rules.field[p.part-3]+clamp(off*.045,-3,3.5)+min(19,far*.08)+clamp((gap+110)*.04,-7,0),
-   hurry:clamp(off*.01,0,1.2)+clamp((gap+60)*.02,-2,0),push:min(10,far*.05)}
+  const off=gap+fieldPlaces[p.part-3],far=max(0,off-70)
+  lift=rules.field[p.part-3]+clamp(off*.045,-3,3.5)+min(19,far*.08)+clamp((gap+110)*.04,-7,0)
+  hurry=clamp(off*.01,0,1.2)+clamp((gap+60)*.02,-2,0);push=min(10,far*.05)
+ }else{
+  const second=p.part===2,late=clamp((p.s/finishLine-.45)/.33),s=late*late*(3-2*late)
+  const plan=(d.quarrel?19*sin(p.s*.011):d.plan)-(second?15:0)
+  const off=gap+mix(plan,rules.close+p.mood-(second?7:0),s)
+  lift=rules.rival-(second?.8:0)+clamp(off*(off<0?.17:.13),-7,rules.reach)+clamp((off-90)*.08,0,14)
+  hurry=clamp(off*.11,-1.6,3.1);push=clamp(off*.4,-3,rules.chase)
  }
- const second=p.part===2,form=p.form
- // The home run is driven in the form of the last few seconds, wherever the player is.
- if(finishLine-p.s<honest)return form
- const late=clamp((run-.45)/.33),s=late*late*(3-2*late)
- const plan=(d.quarrel?19*sin(p.s*.011):d.plan)-(second?15:0)
- const off=gap+mix(plan,second?-9:rules.close,s)
- const now={lift:rules.rival-(second?.8:0)+clamp(off*(off<0?.17:.13),-7,rules.reach)+clamp((off-90)*.08,0,14),
-  hurry:clamp(off*.07,-1.6,3.1),push:clamp((off-4)*.2,-3,rules.chase)}
- for(const key in now)form[key]=ease(form[key],now[key],dt*.22)
+ form.lift=ease(form.lift,lift,dt*.22);form.hurry=ease(form.hurry,hurry,dt*.22);form.push=ease(form.push,push,dt*.22)
+ const now=p.place
+ now.lift=lift;now.hurry=hurry;now.push=push
  return now
 }
 // A mistake: too fast into a bend, and out to the rail. The rail itself takes the speed.
@@ -88,6 +95,15 @@ function slipUp(p,t,dt){
  p.slipIn-=dt
  if(p.slipIn<=0&&abs(t.k)>.012&&p.v>36&&!p.air&&!p.spin){p.wide=.85;p.slipIn=d.care*(.55+.9*raceRandom())}
 }
+// Is there room beside every player who is about here?
+const laneRoom=2.9
+function laneFree(p,x){
+ for(let i=0;i<seats;i++){
+  const o=cars[i],to=lapDistance(o.s-p.s)
+  if(!o.finish&&to>-5&&to<9&&abs(x-o.x)<laneRoom-.01)return false
+ }
+ return true
+}
 // Where a driver of this temper would rather be than on its usual line, in metres from the middle.
 function temperLine(p,t,x){
  const d=p.temper
@@ -96,14 +112,19 @@ function temperLine(p,t,x){
   const at=mod(p.s,lengthM),mark=seams.find(a=>a.s>at-3&&a.s<at+38)
   if(mark)x=mix(x,mark.x,d.paint)
  }
- const room=2.9,o=cars.slice(0,seats).reduce((a,b)=>abs(a.s-p.s)<abs(b.s-p.s)?a:b),off=o.s-p.s
+ // The player nearest along the road, whatever lap they are on.
+ let o=null,off=Infinity
+ for(let i=0;i<seats;i++){
+  const to=lapDistance(cars[i].s-p.s)
+  if(!cars[i].finish&&abs(to)<abs(off)){o=cars[i];off=to}
+ }
+ if(!o)return x
  // Shut the door on a player who comes up behind, and who can still go round.
  if(d.elbow&&p.part<3&&off<-8&&off>-22)x=mix(x,clamp(o.x,-5,5),.55*d.elbow)
  // Side by side, race wheel to wheel and not through each other: take the lane next door.
- else if(!o.finish&&off>-5&&off<9&&abs(x-o.x)<room){
-  let side=p.x<o.x?-1:1
-  if(abs(o.x+side*room)>7)side=-side
-  x=o.x+side*room
+ else if(!laneFree(p,x)){
+  const side=p.x<o.x?-1:1
+  for(const d of [side,-side,2*side,-2*side])if(abs(o.x+d*laneRoom)<=7&&laneFree(p,o.x+d*laneRoom))return o.x+d*laneRoom
  }
  return x
 }
@@ -111,7 +132,7 @@ function temperLine(p,t,x){
 function paintPop(p){
  const lap=Math.floor(p.s/lengthM),at=p.s-lap*lengthM
  const a=seams.find(a=>abs(at-a.s)<2.5)
- if(!a||p.painted===lap*lengthM+a.s||p.air||abs(p.x-a.x)>2.6)return
+ if(p.s<p.highest||!a||p.painted===lap*lengthM+a.s||p.air||abs(p.x-a.x)>2.6)return
  p.painted=lap*lengthM+a.s;p.next-=.95*p.temper.paint
  burst(p,punch,5)
 }

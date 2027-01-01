@@ -26,7 +26,7 @@ const scenario=new Function('strategy','seed','heavy','trace','maps','steering',
  String.raw`
 const delay=Number(process.env.CHASE_DELAY||0),partners=[]
 const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=delay?4:1, trial=lift!==undefined, remoteFire=[],driverIndex=0, carChoice=[heavy,1,2,0]
-const pocketView=false,heat=0,noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
+const pocketView=false,state='title',heat=0,noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 classId=Number(process.env.CLASS??1)
 chase=!!(process.env.CHASE||delay);modeId=chase?2:0
 if(trial){laps=1;finishLine=lengthM}
@@ -38,6 +38,8 @@ const input=(p,action)=>{
 }
 const fleet=roster.map(()=>vehicles.map(()=>({rig:null})))
 for(let i=0;i<fieldSize;i++)cars.push({obj:{add:noop}})
+// Every driver gets to be the player, and so the others to be rivals.
+if(process.env.FIELD)for(let j=0,d=(seed>>>8)%fieldSize;j<fieldSize;j++)crew[j]=(d+j)%fieldSize
 stockDrinks((s,x,item,rack,lane)=>drinks.push({s,x,item,rack,lane,alt:drinkRacks[rack][2]?.[lane]}))
 reset()
 countdown=0
@@ -97,8 +99,9 @@ for(let j=0;j<maxTicks&&!player.finish;j++){
  rank=rankOf(player)
  if(rank===1)lead++
  steps++
- // Where everybody is, ten times a second, for tools/field.mjs.
- if(film&&j%12===0)film.push([+time.toFixed(2),rank,...cars.map(c=>+c.s.toFixed(1))])
+ // Where everybody is, ten times a second, for tools/field.mjs. In the tick the player is home the others
+ // are driven home too, so it would count as a leap.
+ if(film&&j%12===0&&!p.finish)film.push([+time.toFixed(2),rank,...cars.map(c=>+c.s.toFixed(1))])
 }
 const second=sortedCars()[1]
 // Once the trailing CPUs run through, compare crossing times at the

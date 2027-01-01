@@ -20,7 +20,7 @@ function judge({film,cast,laps,lengthM,name,level,wall}){
  const sorted=[...cpu].sort((a,b)=>a-b),gaps=r=>r.slice(3).map(s=>Math.abs(s-r[2]))
  return {name,level,rank,dnf:cast[0][1]&&cast.some(c=>!c[1]),fastMe:fast(2),fastCpu:Math.max(...[3,4,5,6,7].map(fast)),fastRival:cast.some(c=>c[3]===1)?fast(2+cast.findIndex(c=>c[3]===1)):NaN,wall,near,done:!!cast[0][1],spread:sorted[4]-sorted[0],step:mid(sorted.slice(1).map((t,i)=>t-sorted[i])),
   pack:mean(rows.map(r=>Math.max(...r.slice(3))-Math.min(...r.slice(3)))),crowd:mean(rows.map(r=>gaps(r).filter(g=>g<30).length)),
-  clump:share(rows,r=>gaps(r).filter(g=>g<30).length>=4),duel:share(rows,r=>{const n=gaps(r).filter(g=>g<30).length;return n>0&&n<3}),alone:share(rows,r=>Math.min(...gaps(r))>60),
+  bunch:share(rows,r=>{const s=r.slice(3).sort((a,b)=>a-b);return Math.min(s[3]-s[0],s[4]-s[1])<30}),clump:share(rows,r=>gaps(r).filter(g=>g<30).length>=4),duel:share(rows,r=>{const n=gaps(r).filter(g=>g<30).length;return n>0&&n<3}),alone:share(rows,r=>Math.min(...gaps(r))>60),
   before:lap[0]?.[1]??rank,late:stretch[0]?.[1]??rank,swaps:lap.filter((r,i)=>i&&r[1]!==lap[i-1][1]).length,since:changed<0?99:last[0]-film[changed][0],
   top:mine-Math.min(...cpu),order:order.filter(i=>i).map(i=>cast[i][0]),parts:cast.map(c=>c[3]),cast:cast.map(c=>c[0]),times,mine}
 }
@@ -35,15 +35,15 @@ const rows=(title,list)=>{
  const n=(x,d=1)=>Number.isFinite(x)?x.toFixed(d):'-',avg=k=>mean(list.map(r=>r[k]))
  const won=list.filter(r=>r.rank===1),lost=list.filter(r=>r.rank>1)
  return {title,races:list.length,win:n(share(list,r=>r.rank===1)),rank:n(avg('rank')),'1st-last CPU s':n(avg('spread')),'did not finish %':n(share(list,r=>r.dnf)),'between CPUs s':n(avg('step'),2),'pack m':n(avg('pack'),0),'within 30 m':n(avg('crowd'),2),
-  'clump %':n(avg('clump')),'1-2 near %':n(avg('duel')),'alone %':n(avg('alone')),'nearest s':n(mid(list.map(r=>r.near)),2),'<.5 s %':n(share(list,r=>r.near<.5)),
-  'lap changes place %':n(share(list,r=>r.before!==r.rank)),'last 300 m %':n(share(list,r=>r.late!==r.rank)),'top 2 within .5 s %':n(share(list,r=>{const t=[...r.times].sort((a,b)=>a-b);return r.rank<3&&t[1]-t[0]<.5})),
+  '4 CPUs in 30 m %':n(avg('bunch')),'4 within 30 m %':n(avg('clump')),'1-2 near %':n(avg('duel')),'alone %':n(avg('alone')),'nearest s':n(mid(list.map(r=>r.near)),2),'<.5 s %':n(share(list,r=>r.near<.5)),
+  'place at last lap <> end':n(share(list,r=>r.before!==r.rank)),'place at 300 m <> end':n(share(list,r=>r.late!==r.rank)),'top 2 within .5 s %':n(share(list,r=>{const t=[...r.times].sort((a,b)=>a-b);return r.rank<3&&t[1]-t[0]<.5})),
   'fastest 5 s, you':n(avg('fastMe')),'fastest 5 s, CPU':n(avg('fastCpu')),'fastest 5 s, rival':n(avg('fastRival')),'won by s':n(mid(won.map(r=>-r.top)),2),'lost by s':n(mid(lost.map(r=>r.top)),2)}
 }
 for(const level of classes){
  const all=races.filter(r=>r.level==level)
  console.log('\nclass '+level)
  const table=[...kinds.map(k=>rows(k,all.filter(r=>r.name===k))),rows('all',all)],keys=Object.keys(table[0])
- for(const k of keys)console.log(k.padEnd(22),...table.map(t=>String(t[k]).padStart(8)))
+ for(const k of keys)console.log(k.padEnd(25),...table.map(t=>String(t[k]).padStart(8)))
  console.log('best CPU, by driver    ',names.map((m,i)=>m+' '+share(all.filter(r=>r.order.includes(i)),r=>r.order[0]===i).toFixed(0)+'%').join('  '))
  console.log('mean place among CPUs  ',names.map((m,i)=>m+' '+mean(all.filter(r=>r.order.includes(i)).map(r=>r.order.indexOf(i)+1)).toFixed(1)).join('  '))
  const lead=all.filter(r=>r.parts.includes(1)),as=i=>lead.filter(r=>r.cast[r.parts.indexOf(1)]===i)

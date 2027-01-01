@@ -369,9 +369,9 @@ function mapHUD($,self){
   }
   if(!p.human){
    const rival=p.part===1||p.part===2
-   c.beginPath();c.arc(x,y,rival?14:10,0,TAU)
+   c.beginPath();c.arc(x,y,rival?14:11,0,TAU)
    c.fillStyle='#'+C(roster[p.id].paint).getHexString();c.fill()
-   c.strokeStyle=p===holder?'#ffcd21':'#fff';c.lineWidth=p===holder?10:rival?6:3;c.stroke()
+   c.strokeStyle=p===holder?'#ffcd21':'#fff';c.lineWidth=p===holder?10:rival?6:4;c.stroke()
    continue
   }
   c.beginPath();c.arc(x,y,seats===1?18:22,0,TAU)
@@ -425,6 +425,12 @@ function seatMarkers(p,cam,racing){
   label.style.top=y.toFixed(2)+'%'
  }
 }
+// Where a name or a number is on this view now, and half its width, all in per cent of the view.
+function tagSpot(box,i){
+ const label=box.children[i]
+ if(box.hidden||!label||label.hidden)return null
+ return {x:parseFloat(label.style.left),y:parseFloat(label.style.top),half:(label.textContent.length*.31+.45)*1.13*(views>1?2:1)}
+}
 // A seal on the actual kart in this camera, matching the can in this
 // seat's pocket. Never reuse the previous camera's visibility or projection.
 function markTargets(p,cam){
@@ -439,11 +445,12 @@ function markTargets(p,cam){
   const a=markerAnchor(o,cam)
   if(abs(a.x)>.95||abs(a.y)>.94||abs(a.z)>1){pin.hidden=true;continue}
   let x=(1+a.x)*50,y=(1-a.y)*50
-  const label=huds[p.i]('rivals').children[o.i]
-  if(label&&!label.hidden){
-   x=parseFloat(label.style.left)+(views>1?4.7:3.1)+(o.human?0:label.textContent.length*.32)
-   y=parseFloat(label.style.top)
-  }
+  // Beside the name of that kart, to the right or else to the left, and never over the name of another.
+  const tags=huds[p.i]('rivals'),own=tagSpot(tags,o.i),step=own?own.half+(views>1?2.3:1.9):0
+  if(own){x=own.x+step;y=own.y}
+  const over=()=>cars.some(c=>{const t=c!==o&&tagSpot(tags,c.i);return t&&abs(t.x-x)<t.half+(views>1?2.3:1.9)&&abs(t.y-y)<6})
+  if(over()){if(own)x=own.x-step;else y-=7}
+  if(over()){pin.hidden=true;continue}
   // With five simultaneous targets, keep the closest marks attached
   // to the cars. Don't stack a tower of dots over a distant pack.
   if(y<12||x>97||x<24&&y<39||x>73&&y<29||behindPocket(box,x,y)||used.some(([u,v])=>abs(u-x)<4&&abs(v-y)<7)){
