@@ -97,9 +97,50 @@ async function play(transport){
     document.querySelector('#inviteQR').width>40&&!document.querySelector('#invite').hidden)
   const code=await host.locator('#inviteCode').textContent()
   assert.match(code,/^[A-HJKMNP-Z2-9]{6}$/)
+  // ---- A tap on the way in sends it to a chat: the phone's share sheet, or the link copied ----
+  assert.equal(await host.locator('#inviteNote').textContent(),'Scan, or tap to send the link')
+  await host.evaluate(()=>{window.sharedWith=[];navigator.share=async what=>{sharedWith.push(what)};navigator.canShare=()=>true})
+  await host.locator('#invite').tap()
+  await host.waitForFunction(()=>sharedWith.length===1)
+  const sent=await host.evaluate(()=>sharedWith[0])
+  assert.equal(sent.url,await inner(host,'room.joinUrl'));assert(sent.url.startsWith('http')&&sent.url.endsWith('pad/#'+code),sent.url)
+  assert.equal(sent.title,'Fizz Fenders')
+  // A sheet that is closed without a choice says nothing. Without a sheet the link is copied.
+  await host.evaluate(()=>{
+    window.copied=[]
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied.push(text)}}})
+    navigator.share=async()=>{throw Object.assign(new Error('closed'),{name:'AbortError'})}
+  })
+  await host.locator('#invite').tap()
+  await host.waitForTimeout(300)
+  assert.equal(await host.evaluate(()=>copied.length),0,'a closed share sheet copied the link')
+  await host.evaluate(()=>{navigator.share=undefined})
+  await host.locator('#invite').tap()
+  await host.waitForFunction(()=>copied.length===1&&document.querySelector('#toast').textContent==='Link copied'&&!document.querySelector('#toast').hidden)
+  assert.equal(await host.evaluate(()=>copied[0]),sent.url)
+  // The page a chat fetches for its preview says what it is, with a picture that is there.
+  const card=await host.evaluate(()=>Object.fromEntries([...document.querySelectorAll('meta[property^="og:"]')].map(m=>[m.getAttribute('property'),m.content])))
+  assert.equal(card['og:title'],'Fizz Fenders');assert.match(card['og:image'],/\/share\.jpg$/)
+  assert((await host.request.get(root+'share.jpg')).ok(),'the preview picture is not served')
+  // ---- A name of one's own: written on a card, kept on the phone ----
+  assert.equal(await host.locator('#number small').textContent(),'Name ✎')
+  await shot(host,'lobby-unnamed')
+  const name=async(p,text,way='#number')=>{
+    if(way==='#rename'){await p.locator('#gear').tap();await p.waitForTimeout(400)}
+    await p.locator(way).tap()
+    await p.waitForFunction(()=>!document.querySelector('#named').hidden&&document.activeElement?.id==='name')
+    await p.locator('#name').fill(text)
+    if(shots&&text==='Åsa')await shot(p,'name-guest')
+    await p.locator('#nameDone').tap()
+    await p.waitForFunction(()=>document.querySelector('#named').hidden)
+  }
+  await name(host,'Tobias')
+  assert.equal(await host.locator('#number b').textContent(),'Tobias');assert.equal(await host.locator('#number small').textContent(),'P1')
+  await until(host,'phones[0].name==="Tobias"&&seatName(0)==="Tobias"')
+  assert.equal(await host.evaluate(()=>localStorage.getItem('padName')),'Tobias')
   assert.equal(await inner(host,'pocketRole'),'host')
   assert.equal(await host.locator('#quality').textContent(),'This phone')
-  assert.equal(await host.locator('#number').textContent(),'P1')
+  assert.equal(await host.locator('#number small').textContent(),'P1')
   // The view under the pad is no visit of its own, and nothing is sent. The phone that runs the
   // race has the counter's tag, for its races; its pad page has none.
   assert.equal(await inner(host,'window.goatcounter.no_onload===true&&!window.goatcounter.count'),true)
@@ -134,7 +175,7 @@ async function play(transport){
   assert.equal(await inner(guest,'pocketRole'),'view')
   // A phone that only draws asks the counter for nothing: no tag, no request.
   assert.equal(await inner(guest,'document.querySelectorAll("script[data-goatcounter]").length+document.querySelectorAll("script[src*=zgo]").length'),0)
-  assert.equal(await guest.locator('#number').textContent(),'P2')
+  assert.equal(await guest.locator('#number b').textContent(),'P2')
   assert(await guest.locator('#invite').isHidden(),'only the host shows the way in')
   await guest.waitForFunction(mode=>document.querySelector('#quality').textContent.startsWith(mode),transport==='rtc'?'Direct':'Relay')
   assert.equal(await inner(host,'phones[1].pad.transport'),transport)
@@ -145,21 +186,27 @@ async function play(transport){
     link.hear=bytes=>{heard.pictures++;hear(bytes)}
     link.event=data=>{data.pp?heard.text++:heard.events++;event(data)}
   })
-  // ---- The band is the host's, until a friend turns it on in ☰ ----
-  assert.equal(await inner(guest,'_audio===null'),true,'a phone that only draws is silent until asked')
+  // ---- The friend's name, on both phones, as text ----
+  await name(guest,'Åsa')
+  assert.equal(await guest.locator('#number b').textContent(),'Åsa');assert.equal(await guest.locator('#number small').textContent(),'P2')
+  await until(host,'seatName(1)==="Åsa"')
+  await until(guest,'seatName(0)==="Tobias"&&seatName(1)==="Åsa"')
+  assert.equal(await inner(host,'document.querySelector("#garage").children[1].firstChild.data.trim()'),'Åsa')
+  // ---- The band plays on a friend's phone from its first tap after the race has loaded ----
+  // Nobody asked for it: it is on until its owner turns it off in ☰.
+  assert.equal(await guest.evaluate(()=>localStorage.getItem('padMusic')),null)
   assert.equal(await inner(host,'_audio.state'),'running')
+  await until(guest,'_audio?.state==="running"&&!_muted&&soundFrame.check().tune==="menu"',60000)
   await host.locator('#gear').tap()
   assert(await host.locator('#music').isHidden(),'the phone that runs the race has no switch: it plays the band')
   await host.waitForTimeout(400)
   await host.locator('#done').tap()
   await guest.locator('#gear').tap()
-  assert.equal(await guest.locator('#music').textContent(),'MusicOff')
+  assert.equal(await guest.locator('#music').textContent(),'MusicOn')
+  assert.equal(await guest.locator('#rename').textContent(),'NameÅsa')
   await guest.waitForTimeout(400)
   await shot(guest,'settings-guest')
-  await guest.locator('#music').tap()
-  assert.equal(await guest.locator('#music').textContent(),'MusicOn')
   await guest.locator('#done').tap()
-  await until(guest,'_audio?.state==="running"&&!_muted&&soundFrame.check().tune==="menu"',60000)
   // Its own setting, not the game's: this address as a big screen keeps what it had.
   assert.equal(await inner(guest,'saved.get("muted",false)'),false)
   const sounds='(()=>{const h=soundFrame.check().heard;return {tick:h["tick:-1"]||0,go:h["go:-1"]||0,race:h.race||0,motor:soundFrame.check().seat.filter(me=>Object.keys(me.loop).length).length}})()'
@@ -307,6 +354,18 @@ async function play(transport){
   await guest.locator('#done').tap()
   await until(guest,'_muted===true')
   assert.equal(await guest.evaluate(()=>localStorage.getItem('padMusic')),'0')
+  // The names stand in the result, and a name that looks like markup is text on both phones.
+  for(const p of [host,guest])assert.deepEqual(await inner(p,'[...document.querySelectorAll(".order .result small")].map(el=>el.textContent).filter(text=>text==="Tobias"||text==="Åsa").sort()'),['Tobias','Åsa'])
+  await name(guest,'<img src=x onerror=alert(1)>','#rename')
+  assert.equal(await guest.locator('#number b').textContent(),'<img src=x')
+  await until(host,'seatName(1)==="<img src=x"')
+  await until(guest,'seatName(1)==="<img src=x"')
+  await name(guest,'Åsa','#rename')
+  await until(host,'seatName(1)==="Åsa"')
+  for(const p of [host,guest]){
+    assert.equal(await inner(p,'document.querySelectorAll("img[src=x]").length'),0)
+    assert.equal(await p.evaluate(()=>document.querySelectorAll('img[src=x]').length),0)
+  }
 
   // ---- Again, then the garage, then another mode ----
   await host.locator('#next').tap()

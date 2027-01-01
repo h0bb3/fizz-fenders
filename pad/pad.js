@@ -81,6 +81,17 @@ function hear(bytes) {
   game()?.hear(bytes)
 }
 // The host has gone quiet: its phone was put away, or the way to it is gone.
+// A name of one's own: see further down.
+const clean = text => {
+  let out = ''
+  for (const sign of String(text ?? '').slice(0,64).replace(/[\p{C}\p{Z}]+/gu,' ').trim()) {
+    if (out.length+sign.length > 11) break
+    out += sign
+  }
+  return out.trim()
+}
+let named = '', seatNumber = 0, nameSent = 0, nameTries = 0
+try { named = clean(localStorage.getItem('padName')) } catch {}
 setInterval(() => {
   $('away').hidden = !view || hosting || !phase || !heard || performance.now()-heard < 2500 || !$('end').hidden
 },500)
@@ -92,7 +103,7 @@ function status({text,slot,mode,rtt,ended}) {
     if (text==='Pairing…') { phase = null; hostAxes = false; axes() }
   }
   if (!phase && slot !== undefined) {
-    $('number').textContent = 'P'+(slot+1)
+    badge(slot+1)
     document.documentElement.style.setProperty('--accent',skin.colors[slot % skin.colors.length])
   }
   $('quality').textContent = text || (mode === 'local' ? 'This phone' : mode === 'rtc' ? 'Direct' : 'Relay') +
@@ -187,8 +198,9 @@ function reset() {
   axes()
 }
 window.addEventListener('blur', () => { reset(); send() })
+// Not in a field somebody writes in: a name is selected to be typed over.
 for (const type of ['contextmenu','selectstart','gesturestart','touchmove','dblclick'])
-  document.addEventListener(type, e => e.preventDefault(), {passive:false})
+  document.addEventListener(type, e => { if (!e.target?.matches?.('input,textarea')) e.preventDefault() }, {passive:false})
 function menu(enabled) {
   if ($('drive').hidden === enabled) return
   reset()
@@ -265,12 +277,12 @@ tap('gear', () => sheet($('sheet').hidden))
 tap('done', () => sheet(false))
 $('volume').lastElementChild.textContent = volume()
 tap('volume', () => { $('volume').lastElementChild.textContent = nextVolume(); tune() })
-// The band, on a phone that draws a friend's race: off until its owner wants
-// it, since friends in one room have the host's phone playing it. The level
-// is the one of this pad's own sounds. Sound starts from a tap only, so any
-// later tap asks again.
-let music = false
-try { music = localStorage.getItem('padMusic') === '1' } catch {}
+// The band, on a phone that draws a friend's race: on until its owner turns
+// it off here, which the phone remembers. The level is the one of this pad's
+// own sounds. Sound starts from a tap only, so the first tap after the race
+// has loaded starts it, and any later tap asks again.
+let music = true
+try { music = localStorage.getItem('padMusic') !== '0' } catch {}
 function tune() {
   $('music').lastElementChild.textContent = music ? 'On' : 'Off'
   $('music').setAttribute('aria-pressed',music)
@@ -281,6 +293,64 @@ tap('music', () => {
   try { localStorage.setItem('padMusic',music ? '1' : '0') } catch {}
   tune()
 })
+
+// ---- A name of one's own ----
+// Written on a card of its own and kept on this phone. It goes to the host as the action
+// `=Name`, twelve characters with the sign, and the host shows it wherever this seat was
+// called P1 to P4. The host cuts it the same way (`cleanName()` in phones.js): keep the two alike.
+function badge(player = seatNumber) {
+  seatNumber = player
+  const el = $('number')
+  el.firstElementChild.textContent = named || (player ? 'P'+player : '–')
+  el.lastElementChild.textContent = named ? (player ? 'P'+player : '') : 'Name ✎'
+  el.classList.toggle('named',!!named)
+  // A long name is written smaller, so that the row it stands in keeps its buttons.
+  el.dataset.long = named.length > 8 ? 2 : named.length > 5 ? 1 : 0
+  $('rename').lastElementChild.textContent = named || '–'
+}
+// `heard` is the name the host has for this seat, when it says. A host from before names
+// says nothing, and is told a few times and then left alone.
+function tellName(heard) {
+  if (heard === named) { nameTries = 0; return }
+  const now = performance.now()
+  if (now-nameSent < 1500 || nameTries >= 6) return
+  if (send.action?.('='+named,phase || 'title')) { nameSent = now; nameTries++ }
+}
+function naming(open) {
+  if ($('named').hidden === !open) return
+  reset()
+  send()
+  $('named').hidden = !open
+  if (open) {
+    $('name').value = named
+    // From the tap itself, or a phone shows no keyboard.
+    $('name').focus()
+    $('name').select()
+  } else {
+    $('name').blur()
+    wheelpad.resume()
+  }
+}
+// No form: the page has one, for the room's code, and that one is found as the page's form.
+function rename() {
+  const next = clean($('name').value)
+  if (next !== named) {
+    named = next
+    try { localStorage.setItem('padName',named) } catch {}
+    nameSent = nameTries = 0
+    badge()
+    tellName()
+  }
+  naming(false)
+}
+$('nameDone').onclick = rename
+$('name').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); rename() } }
+// The badge is the way in while nobody drives; the settings have it at any time. On the click
+// and not as the finger lifts: the click that follows a lift lands on the card, which has
+// come up under the finger by then, and takes the field's focus and the keyboard away again.
+$('number').onclick = () => { if (phase === 'title' || !phase) naming(true) }
+$('rename').onclick = () => { sheet(false); naming(true) }
+badge()
 
 // ---- Sideways, the start card and the thumbs ----
 // Sideways: plenty of phones are locked to portrait by their owner, and an
@@ -331,7 +401,7 @@ function turn(next = lean) {
 const covered = () => upright() && !turnedNow
 const wheelpad = grip({$, input, steer, toast, turn, send:() => send(), refresh:axes,
   racing:() => !$('drive').hidden,
-  driving:() => !$('drive').hidden && $('sheet').hidden && !document.hidden && !covered()})
+  driving:() => !$('drive').hidden && $('sheet').hidden && $('named').hidden && !document.hidden && !covered()})
 axes()
 side(lefty)
 tap('side', () => side(!lefty))
@@ -389,7 +459,7 @@ else document.addEventListener('pointerup',() => { if (music) tune() },true)
 // ---- The way in, on the phone that runs the race ----
 // The game says which room it has (`invite` in the title event): a code,
 // and the address a friend's phone opens, as a QR code.
-let invited = ''
+let invited = '', inviteUrl = ''
 async function invite(i) {
   const box = $('invite')
   box.hidden = !i
@@ -399,7 +469,8 @@ async function invite(i) {
   invited = key
   const open = typeof i.code === 'string' && typeof i.url === 'string'
   $('inviteCode').textContent = open ? i.code : ''
-  $('inviteNote').textContent = open ? 'Friends scan this, or enter the code' : String(i.note || '').slice(0,40)
+  inviteUrl = open && /^https?:\/\//.test(i.url) ? i.url : ''
+  $('inviteNote').textContent = open ? (inviteUrl ? 'Scan, or tap to send the link' : 'Friends scan this, or enter the code') : String(i.note || '').slice(0,40)
   $('inviteQR').hidden = !open
   box.classList.toggle('retry',!open && !!i.retry)
   if (!open) return
@@ -415,7 +486,30 @@ async function invite(i) {
   pen.fillStyle = '#000'
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (matrix.isDark(y,x)) pen.fillRect((x+2)*4,(y+2)*4,4,4)
 }
-tap('invite',() => { if ($('invite').classList.contains('retry')) game()?.open() })
+// A tap sends the way in to a chat: the phone's own share sheet where there is one, or else
+// the link is copied. Both need the tap, and a page on plain http has neither.
+async function shareInvite() {
+  const url = inviteUrl, what = {title:'Fizz Fenders',text:'Join my race in Fizz Fenders',url}
+  if (!url) return
+  if (navigator.share && (!navigator.canShare || navigator.canShare(what))) {
+    try { await navigator.share(what); return } catch (error) {
+      // Closed without a choice: nothing to say. Anything else: the copy below.
+      if (error?.name === 'AbortError') return
+    }
+  }
+  try { await navigator.clipboard.writeText(url); return toast('Link copied') } catch {}
+  const field = document.createElement('textarea')
+  field.value = url
+  field.readOnly = true
+  field.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text'
+  document.body.append(field)
+  field.select()
+  let copied = false
+  try { copied = document.execCommand('copy') } catch {}
+  field.remove()
+  toast(copied ? 'Link copied' : 'Friends enter the code '+$('inviteCode').textContent)
+}
+tap('invite',() => { if ($('invite').classList.contains('retry')) game()?.open(); else shareInvite() })
 for (const el of document.querySelectorAll('[data-action]'))
   tap(el.id,()=>{ if (!el.disabled) command(el.dataset.action) })
 
@@ -532,7 +626,9 @@ function gauges(g) {
   // The card before a race is read through the pad.
   document.body.classList.toggle('carded',live && !!g.card)
   root.style.setProperty('--accent',skin.colors[(g.player-1)%skin.colors.length])
-  $('number').textContent = 'P'+g.player
+  badge(g.player)
+  // The host says which name it has for this seat: one that did not arrive is told again.
+  tellName(typeof g.name === 'string' ? g.name : named ? undefined : '')
   $('title').textContent = g.driver
   $('number').setAttribute('aria-label','You are P'+g.player+' · '+g.driver)
   $('speed').hidden = !title || !g.speed
@@ -579,7 +675,7 @@ function gauges(g) {
     $('result').textContent = done ? 'Finished · '+g.place : finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : view ? '' : 'On the big screen'
     $('goHome').hidden = $('next').hidden = done || !g.leader || g.phase === 'help'
     $('waiting').hidden = !done && (g.leader || g.phase === 'help')
-    $('waiting').textContent = !done ? 'Waiting for P'+g.captain : g.left > 0 ? 'The others have '+g.left+' s' : 'Waiting for the others'
+    $('waiting').textContent = !done ? 'Waiting for '+(typeof g.boss === 'string' && g.boss ? g.boss : 'P'+g.captain) : g.left > 0 ? 'The others have '+g.left+' s' : 'Waiting for the others'
     $('next').textContent = finished ? g.next : 'Resume'
   } else {
     const color = Number.isInteger(g.color) ? '#'+(g.color&0xffffff).toString(16).padStart(6,'0') : ''

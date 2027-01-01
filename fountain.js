@@ -243,7 +243,7 @@ function drinkHUD(p,$){
   counter?'COUNTER NOW':id===6&&count?'FREEZE ×'+count:
   aim?.reflect?'FLIP TOP!':aim?.guard?'GUARDED':aim?[null,steal?'STEAL':'SPIN','LINE UP','INFECT','REWIND','HOOK'][id]||'TARGET':
   ['',fallback,'AIM FOR RING',fallback,fallback,'HOOK RAIL',fallback,'RETURN A HIT'][id]||''
- const name=aim?(aim.human?'P'+(aim.i+1):roster[aim.id].name.toUpperCase()):''
+ const name=aim?(aim.human?seatName(aim.i):roster[aim.id].name).toUpperCase():''
  const hint=verb+(aim&&fizzGap(p,aim)<0?' ↓':'')
  const stamp=id+hint+name+(aim?.id??'')
  if(reach.stamp!==stamp){
@@ -266,7 +266,7 @@ function drinkHUD(p,$){
   const action=flip?p.flipText:!hit?p.stuck?key+' TO ESCAPE':p.rewind?'REWIND!':'BUMP TO PASS':
    safe?'BLOCK READY':id===7||id===1?key+' TO COUNTER':hit.id===2&&!ready?'DODGE OR POP':cue
   setText(inc.children[0],action)
-  setText(inc.children[2],flip?'FLIP TOP · FOAM':hit?items[hit.id].name.toUpperCase()+' · '+(hit.from.human?'P'+(hit.from.i+1):roster[hit.from.id].name.toUpperCase()):p.stuck?'STILL SODA · 0 BPM':p.rewind?'REWIND ROOT':'HIC-HOP!')
+  setText(inc.children[2],flip?'FLIP TOP · FOAM':hit?items[hit.id].name.toUpperCase()+' · '+(hit.from.human?seatName(hit.from.i):roster[hit.from.id].name).toUpperCase():p.stuck?'STILL SODA · 0 BPM':p.rewind?'REWIND ROOT':'HIC-HOP!')
   inc.classList.toggle('safe',!!safe||flip)
   inc.children[1].style.transform='scaleX('+clamp(flip?p.flipTime/1.28:hit?duration/hit.total:p.hic?p.hic/3.42:p.rewind?p.rewind/rewindFrames:p.stuck/.49)+')'
  }

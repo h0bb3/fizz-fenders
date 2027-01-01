@@ -368,7 +368,7 @@ async function race(transport){
       await wait(()=>cars.slice(0,3).every(p=>p.throttle && p.v>5) && !cars[3].human && cars[3].v>5)
       await tv.keyboard.up('ArrowUp')
       await pads[0].waitForTimeout(1000)
-      assert.equal(await pads[0].locator('#number').textContent(),'P3')
+      assert.equal(await pads[0].locator('#number b').textContent(),'P3')
       assert.equal(await pads[0].evaluate(()=>document.documentElement.style.getPropertyValue('--accent')),'#ff7991')
       console.log('Keyboard, gamepad, phone and CPU share a race')
     }else{

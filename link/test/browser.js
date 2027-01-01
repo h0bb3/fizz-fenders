@@ -147,7 +147,7 @@ try {
   // The settings no longer ask which of the two steers.
   await a.locator('#gear').tap()
   assert.deepEqual(await a.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(el=>el.offsetWidth).map(el=>el.id)),
-    ['sense','side','full','volume','done'])
+    ['sense','side','full','volume','rename','done'])
   // They rest for a moment after they open.
   await a.waitForTimeout(450)
   await a.locator('#done').tap()

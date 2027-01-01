@@ -113,7 +113,7 @@ function blockDrink(o){
  if(o.reflect){
   // A flip sends a harmless foam blast back, never a second full attack.
   if(!p.guard){p.drag=max(p.drag,.41);drinkHit(p,7,o)}
-  const name=c=>c.human?'P'+(c.i+1):roster[c.id].name.toUpperCase()
+  const name=c=>(c.human?seatName(c.i):roster[c.id].name).toUpperCase()
   o.flipTime=p.flipTime=1.28
   o.flipText=name(p)+(p.guard?' BLOCKED':' SLOWED')
   p.flipText=p.guard?'FOAM BLOCKED':name(o)+' SLOWED YOU'

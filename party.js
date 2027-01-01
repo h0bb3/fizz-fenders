@@ -70,14 +70,14 @@ function partyMenu(){
   '<div><b>P2</b> WASD · Shift · E</div>',
   '<div><b>P3</b> IJKL · U · O</div>',
   '<div><b>P4</b> Num 8456 · 0 · Enter</div>'
- ].slice(0,seats).map((text,i)=>phones[i]?'<div><b>P'+(i+1)+'</b> Phone</div>':
+ ].slice(0,seats).map((text,i)=>phones[i]?'<div><b>'+escapeHTML(seatName(i))+'</b> Phone</div>':
   gamepads[i]?'<div><b>P'+(i+1)+'</b> Gamepad</div>':text).join('')
  if(seats>1)$('guide').innerHTML+='<div class="legend">DRIVE &nbsp;·&nbsp; DRIFT &nbsp;·&nbsp; DRINK<br>R &nbsp;Restart &nbsp; ESC &nbsp;Pause</div>'
  $('garage').innerHTML=seats===1?'':cars.slice(0,seats).map(p=>{
   const i=p.i,local=!phones[i]&&!gamepads[i]
   const steer=local?['← →','A D','J L','4 6'][i]:phones[i]?'Phone':'Pad'
   const kart=local?'<kbd>'+['V','B','N','H'][i]+'</kbd>':' · '
-  return '<div>P'+(i+1)+' <kbd>'+steer+'</kbd> '+escapeHTML(roster[p.id].name)+kart+vehicles[carChoice[i]].name+'</div>'
+  return '<div>'+escapeHTML(seatName(i))+' <kbd>'+steer+'</kbd> '+escapeHTML(roster[p.id].name)+kart+vehicles[carChoice[i]].name+'</div>'
  }).join('')
  // Preserve the click targets for keyboard guests in the lineup.
  for(const [i,tag] of [...$('garage').children].entries()){

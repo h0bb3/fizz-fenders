@@ -12,7 +12,7 @@ const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const code = () => Array.from({length: 6}, () => letters[randomInt(letters.length)]).join('')
 const token = () => randomBytes(24).toString('base64url')
 const types = {html:'text/html', js:'text/javascript', css:'text/css', svg:'image/svg+xml', ttf:'font/ttf', png:'image/png', webp:'image/webp',
-  ogg:'audio/ogg', mp3:'audio/mpeg'}
+  ogg:'audio/ogg', mp3:'audio/mpeg', jpg:'image/jpeg'}
 
 async function serve(req, res, serveStatic) {
   const end = (status, data, mime = 'text/plain') => {
@@ -29,7 +29,7 @@ async function serve(req, res, serveStatic) {
   const file = path.endsWith('/') ? path + 'index.html' : path
   const mime = types[file.split('.').pop()]
   // Expose only browser assets. No tools, tests, server code, dotfiles or dependencies.
-  const asset = /^\/(?:[\w-]+(?:\.min)?\.(?:js|css|ttf)|index\.html|(?:pad\/(?:vendor\/)?|link\/demo\/)[\w-]+\.(?:html|js|css)|sound\/[\w-]+\.(?:ogg|mp3)|pad\/cast\/[\w-]+\.webp)$/
+  const asset = /^\/(?:[\w-]+(?:\.min)?\.(?:js|css|ttf)|index\.html|(?:pad\/(?:vendor\/)?|link\/demo\/)[\w-]+\.(?:html|js|css)|sound\/[\w-]+\.(?:ogg|mp3)|pad\/cast\/[\w-]+\.webp|share\.jpg)$/
   if (serveStatic && typeof mime === 'string' && asset.test(file)) {
     try {
       const data = await readFile(new URL('../..' + file, import.meta.url))

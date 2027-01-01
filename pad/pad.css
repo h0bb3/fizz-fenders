@@ -13,7 +13,16 @@ body {position:fixed; inset:0; margin:0; overflow:hidden; display:grid; grid-tem
 #stage {position:relative; display:grid; grid-template-rows:auto 1fr; gap:3vmin; min-width:0; min-height:0}
 header,.info,.track,.actions,button,aside {display:flex; align-items:center; gap:2vmin}
 header {gap:1.55vmin;border-bottom:1px solid #ffffff20; padding-bottom:2vmin}
-#number {font-size:10vmin; background:var(--accent); color:var(--bg); border-radius:3vmin; text-align:center; width:15vmin; line-height:14vmin; font-weight:400}
+#number {font-size:10vmin; background:var(--accent); color:var(--bg); border-radius:3vmin; text-align:center; min-width:15vmin; height:14vmin; padding:0 2vmin; box-sizing:border-box; line-height:1; font-weight:400; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.6vmin}
+#number b {font-weight:400}
+/* A name of one's own in place of the number, which then stands under it. Without a name the
+   garage says where one is written. */
+#number.named b {font-size:6.4vmin; max-width:38vmin; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#number[data-long="1"] b {font-size:5vmin}
+#number[data-long="2"] b {font-size:4vmin}
+#number small {font:700 2.7vmin Barlow,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--bg)}
+#number:not(.named) small {display:none}
+[data-phase=title] #number:not(.named) small {display:block}
 .info {min-width:0;margin-right:auto; align-items:start; gap:1vmin; flex-direction:column}
 .info b {max-width:28vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 #quality,small {font-size:.82rem; color:var(--muted)}
@@ -86,6 +95,13 @@ button:disabled {background:#2b2851!important;color:#c5bedf!important;box-shadow
 #drift>* {position:relative}
 #drift small,#drink small {font-size:3.8vmin;color:inherit}
 #end {gap:5vmin; z-index:5}
+/* The card a name is written on lies outside the turned picture, so the keyboard is the right
+   way up on a phone that is locked upright, and its field is at the top, above the keyboard. */
+#named {z-index:6; gap:4vmin; justify-content:flex-start; padding-top:7vmin}
+#named b {font-weight:400; font-size:6vmin; color:#ffca16}
+#named div {display:flex; gap:3vmin; align-items:center}
+#named button {background:#40ffce; color:var(--bg)}
+#name {text-transform:none; width:62vmin}
 #end strong {font:10vmin Lilita;transform:skew(-10deg) rotate(-4deg);color:#ffca16;text-shadow:0 .06em #e53145}
 #end b {font-weight:400}
 form {display:flex;gap:2vmin}

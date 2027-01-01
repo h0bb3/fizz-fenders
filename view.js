@@ -406,7 +406,7 @@ function seatMarkers(p,cam,racing){
   const label=box.children[i],o=cars[i],rival=o.part===1||o.part===2
   label.hidden=true
   // A player wears the seat's colour. A rival wears a name on cream, like the cans.
-  const text=rival?roster[o.id].name.toUpperCase():'P'+(i+1)
+  const text=(rival?roster[o.id].name:seatName(i)).toUpperCase()
   if(label.textContent!==text){
    label.textContent=text
    label.style.setProperty('--seat',rival?'#fff4da':seatTint[i]??'#fff4da')
@@ -583,8 +583,8 @@ function hud(p,$){
  $('hud').classList.toggle('watching',!!watch)
  $('cutoff').hidden=finishTimer<=0
  if(finishTimer>0)setText($('cutoff'),Math.ceil(finishTimer)+' s LEFT')
- if(watch)setText($('liveSeat'),'LIVE · P'+(watch.i+1)+' '+roster[watch.id].name+' · '+Math.ceil(finishLine-watch.s)+' m left')
- if(!chase)setText($('score'),watch?'P'+(p.i+1)+' · '+formatScore(p.finish):views>1?'P'+(p.i+1)+' · '+roster[p.id].name:formatScore(time))
+ if(watch)setText($('liveSeat'),'LIVE · '+seatName(watch.i)+' '+roster[watch.id].name+' · '+Math.ceil(finishLine-watch.s)+' m left')
+ if(!chase)setText($('score'),watch?seatName(p.i)+' · '+formatScore(p.finish):views>1?seatName(p.i)+' · '+roster[p.id].name:formatScore(time))
  if(!trial)markup($('place'),rank+'<small>'+ordinal(rank).slice(1)+'</small>')
  $('heatName').hidden=!cup||time>1.3
  if(!$('heatName').hidden)setText($('heatName'),circuits[zone].name.toUpperCase())
@@ -686,7 +686,7 @@ function liveBoard(){
   const title=chase?'CAP CHASE':circuits[zone].name.toUpperCase()
   board.innerHTML='<header><h2>'+title+'</h2><strong></strong></header>'+
    cars.map(p=>'<div class="result'+(p.human?' human':'')+'"><b></b>'+portraits[p.id]+
-    '<span>'+escapeHTML(roster[p.id].name)+'</span><small>'+(p.human?'P'+(p.i+1):'CPU')+
+    '<span>'+escapeHTML(roster[p.id].name)+'</span><small>'+(p.human?escapeHTML(seatName(p.i)):'CPU')+
     '</small><em></em><span></span></div>').join('')
  }
  const stamp=chase?Math.ceil(chaseLength-time)+' s':formatScore(time)

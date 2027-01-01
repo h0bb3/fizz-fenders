@@ -37,7 +37,7 @@ function announceLine(){
  verdict.hidden=!margin
  if(margin){
   const pair=[focus,beside].sort((a,b)=>order.indexOf(a)-order.indexOf(b))
-  const name=p=>p.human&&seats>1?'P'+(p.i+1):roster[p.id].name.toUpperCase()
+  const name=p=>(p.human&&seats>1?seatName(p.i):roster[p.id].name).toUpperCase()
   verdict.textContent=ordinal(order.indexOf(pair[0])+1)+' · '+name(pair[0])+' BEAT '+name(pair[1])+' · '+margin
  }
  // A rival already over the line leaves the road on the very next
@@ -52,7 +52,7 @@ function announceLine(){
  shot.querySelector('footer').innerHTML=cars.slice(0,seats).map(p=>{
   const rank=ordinal(1+order.indexOf(p))
   const value=trial?formatScore(time,3):chase?p.kept.toFixed(3)+' s':p.finish?formatScore(p.finish,digits):'DNF'
-  return '<div>'+portraits[p.id]+'<span>'+(seats>1?'P'+(p.i+1):escapeHTML(roster[p.id].name))+'</span><b>'+(trial?'TIME':rank)+'</b><i>'+value+'</i></div>'
+  return '<div>'+portraits[p.id]+'<span>'+escapeHTML(seats>1?seatName(p.i):roster[p.id].name)+'</span><b>'+(trial?'TIME':rank)+'</b><i>'+value+'</i></div>'
  }).join('')
  shot.hidden=false
  $('over').classList.add('calling')

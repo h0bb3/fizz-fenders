@@ -562,7 +562,7 @@ function standings(){
  const digits=finishDigits(order)
  return '<div class="order">'+order.map((p,i)=>{
   let label=escapeHTML(roster[p.id].name)
-  const viewer=p.human?seats===1?'YOU':'P'+(p.i+1):p.part===1||p.part===2?'RIVAL':''
+  const viewer=p.human?seats===1?'YOU':escapeHTML(seatName(p.i)):p.part===1||p.part===2?'RIVAL':''
   const gap=chase?p.takes+(p.takes===1?' grab':' grabs'):p.finish&&first.finish&&i?resultGap(p.finish,first.finish,digits):''
   const value=chase?p.kept.toFixed(3)+' s':p.finish?formatScore(p.finish,digits):'DNF'
   return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+label+'</span>'+

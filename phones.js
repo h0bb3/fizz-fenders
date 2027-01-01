@@ -1,6 +1,23 @@
 // The transport slot follows the phone's resume token. The seat belongs to
 // this race and can differ when local players joined the garage first.
 const phones = Array(4).fill(null)
+// A player's own name, typed on their phone. It stands wherever a seat is called P1 to P4, on
+// the big screen and on every phone. It is another person's text: write it with textContent or
+// escapeHTML, as a driver's name. Eleven characters, since it travels as the action `=Name` and
+// an action has twelve, and since a longer one fits no label.
+const seatNameLength=11
+function cleanName(text){
+ if(typeof text!=='string')return ''
+ // Nothing that is no sign: line breaks, marks that turn the text round, signs nobody has defined.
+ let out=''
+ for(const sign of text.slice(0,64).replace(/[\p{C}\p{Z}]+/gu,' ').trim()){
+  if(out.length+sign.length>seatNameLength)break
+  out+=sign
+ }
+ return out.trim()
+}
+// A phone that draws somebody else's race has the names from its host (pocket.js).
+const seatName=i=>(typeof pocketView!=='undefined'&&pocketView?pocketIn.names[i]:phones[i]?.name)||'P'+(i+1)
 let room, opening = false
 // The game on phones alone (pocket.js). #pocket=host: this page runs the race inside the pad page
 // of the phone that opened the room, which is its own P1 through `localPad`. #pocket=view: this page
@@ -158,6 +175,16 @@ function phoneAction({pad,action,phase}){
   if(pocketHost&&entry&&!pad.local&&!(now-entry.viewAt<1500)){entry.viewAt=now;entry.pocket=null;sparePhone(entry,12000)}
   return
  }
+ // A name is its player's own, whatever is on the screen.
+ if(action[0]==='='){
+  const entry=phones[i],name=cleanName(action.slice(1))
+  if(entry&&name!==(entry.name||'')){
+   entry.name=name
+   if(state==='title')partyMenu()
+   publishPhones()
+  }
+  return
+ }
  if(graphicsLost || i<0 || !fresh(pad) || phase!==phaseName())return
  // The iris still shows the old menu. A second Race or Next tap there
  // would call startRound again and skip the upcoming card.
@@ -209,7 +236,7 @@ function publishPhones(){
  if(room&&garageOpenForPads())reconcilePhones(now)
  const players=phones.filter(present),leader=leaderSeat()
  if(phaseName()==='title'){
-  const waiting=phones.flatMap((entry,i)=>entry&&present(entry)&&!entry.ready?['P'+(i+1)]:[])
+  const waiting=phones.flatMap((entry,i)=>entry&&present(entry)&&!entry.ready?[seatName(i)]:[])
   const label=waiting.length?'Ready up · '+waiting.join(' '):readyToRace()?'':'Pairing…'
   if($('phoneWait').textContent!==label)$('phoneWait').textContent=label
   $('phoneHint').hidden=!waiting.length
@@ -240,7 +267,8 @@ function publishPhones(){
    continue
   }
   const [id,model,item,pressure,,rank,range,,,,,cue]=gauges[i]
-  const race={phase,player:i+1,leader:i===leader,axes:1,driver:roster[id].name,
+  // `name` is the name this phone has here, so that a phone whose name did not arrive tells it again.
+  const race={phase,player:i+1,name:entry.name||'',leader:i===leader,axes:1,driver:roster[id].name,
    place:rank?rank+(['ST','ND','RD'][rank-1]||'TH'):'Trial',captain:leader+1}
   // No shared screen: the phone draws its own view of the race under its pad.
   if(pocketHost)race.pocket=1
@@ -278,6 +306,8 @@ function publishPhones(){
   })
   // A seat the finish clock ran out on has no place: DNF, as on the big screen.
   if(phase==='results'&&!chase&&!trial&&!p.finish)race.place='DNF'
+  // Whoever the others wait for, by name.
+  if(phase!=='title'&&phase!=='playing'&&phones[leader]?.name)race.boss=phones[leader].name
   // A phone that drew the race itself has a film of its own, and its pad asks it (pocket.js).
   if(phase==='results')Object.assign(race,{
    film:!!tape.stamp,next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'

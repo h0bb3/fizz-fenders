@@ -77,7 +77,7 @@ try{
   assert.equal(await tv.evaluate(()=>crew[0]),driver)
   await tv.keyboard.press('/')
   await second.locator('#start:enabled').waitFor()
-  assert.equal(await second.locator('#number').textContent(),'P1')
+  assert.equal(await second.locator('#number b').textContent(),'P1')
   await tv.keyboard.press('t')
   await tv.waitForFunction(()=>trial && !phones[1])
   await tv.keyboard.press('t')

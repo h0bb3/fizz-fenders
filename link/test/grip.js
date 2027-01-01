@@ -672,7 +672,7 @@ async function drive(transport){
     await pad.waitForTimeout(200)
     await wait(()=>padAxes[0].active&&padAxes[0][3]>.4)
     assert.deepEqual((await axesOf()).slice(0,2),[0,0])
-    assert.equal(await pad.locator('#number').textContent(),'P1')
+    assert.equal(await pad.locator('#number b').textContent(),'P1')
     await thumb('touchStart',box.y+8)
     await wait(()=>padAxes[0][0]>.7&&cars[0].throttle)
     await thumb('touchEnd')
@@ -978,8 +978,9 @@ async function drive(transport){
         assert.deepEqual(await tv.evaluate(()=>[cars[0].item,pressed,phone[0]]),[1,[0,0],0])
         return [...new Set(tried)].sort().join()
       }
-      // With the stick on either side, every setting gets its turn.
-      assert.equal(await quickTaps(),'done,full,sense,side,volume')
+      // With the stick on either side, every setting that lies under a control gets its turn. The
+      // top row, Tilt and the thumb, lies above them since the settings have a third row, for the name.
+      assert.equal(await quickTaps(),'done,full,rename,volume')
       await own.locator('#gear').tap()
       // The other hand: the same pad mirrored, from the settings.
       await own.locator('#side',{hasText:'Right thumb'}).waitFor()
@@ -995,7 +996,7 @@ async function drive(transport){
       await own.locator('#side',{hasText:'Left thumb'}).waitFor()
       await own.locator('#done').tap()
       await joystick(true,'mirrored-stick-844x390')
-      assert.equal(await quickTaps(),'done,full,sense,side,volume')
+      assert.equal(await quickTaps(),'done,full,rename,volume')
       for(const [width,height] of [[844,390],[740,360],[568,320]]){
         await own.setViewportSize({width,height})
         const clipped=await own.evaluate(()=>[...document.querySelectorAll('button,#stick,#number,#place,#title')].filter(el=>{
@@ -1967,7 +1968,7 @@ async function drive(transport){
         assert.deepEqual(await old.evaluate(()=>[...document.querySelectorAll('#sheet button')].filter(el=>el.offsetWidth).map(el=>{
           const r=el.getBoundingClientRect()
           return el.id+(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||r.height<44||r.width<44?' clipped':'')
-        })),['sense','side','full','volume','done'],'settings at '+width+'×'+height)
+        })),['sense','side','full','volume','rename','done'],'settings at '+width+'×'+height)
       }
       await old.setViewportSize({width:844,height:390})
       await shot(old,'settings-844x390')

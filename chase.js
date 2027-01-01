@@ -142,7 +142,7 @@ function chaseHUD(p,$){
  if(table.cast!==cast){
   table.cast=cast
   table.innerHTML='<header>TIME HELD</header>'+cars.map(o=>{
-   const name=o.human?(seats===1?'YOU':'P'+(o.i+1)):roster[o.id].name
+   const name=o.human?(seats===1?'YOU':seatName(o.i)):roster[o.id].name
    return '<div><b></b>'+portraits[o.id]+'<span>'+escapeHTML(name)+'</span><i>CAP</i><em></em></div>'
   }).join('')
  }

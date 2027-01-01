@@ -124,7 +124,10 @@ function pocketScreen(){
  const done=state==='won'||state==='over'
  return {state,from:_helpFrom,round:phoneRound,card:reelBusy(),
   cfg:{seats,crew:[...crew],kart:carChoice.slice(),mode:modeId,cls:classId,course:selected,heat},
-  over:done?{title:$('over-title').textContent.slice(0,60)}:undefined}
+  over:done?{title:$('over-title').textContent.slice(0,60)}:undefined,
+  // What the players call themselves (`seatName()` in phones.js). Not part of the round: a
+  // name may change in the middle of one.
+  names:phones.some(entry=>entry?.name)?phones.map(entry=>entry?.name||''):undefined}
 }
 function pocketTell(entry,seat,leaves,screen,now){
  const pad=entry.pad,mine=entry.pocket??={sent:new Map(),screen:'',cfg:'',via:pad.transport}
@@ -270,7 +273,7 @@ const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
 const pocketDrinkAt=poseKeys.map(key=>['usedDrink','hitDrink','laughDrink'].includes(key))
 const pocketDrinkIn=new Set(['item','threat.id'])
 const pocketIn={off:null,far:0,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
- rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[],beat:9,T:Infinity}
+ rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[],beat:9,T:Infinity,names:[]}
 function pocketHear(bytes){
  // The buffer comes from the pad page, another window: it is no ArrayBuffer of this one.
  let data
@@ -393,6 +396,8 @@ function pocketScene(s){
  const net=pocketIn,c=s.cfg
  if(!['title','playing','paused','won','over','help'].includes(s.state)||!pocketFits(c,s.me))return
  net.me=ownSeat=s.me
+ // Names are another player's text: cut as the host cuts them, and only ever written as text.
+ net.names=Array.isArray(s.names)?s.names.slice(0,4).map(cleanName):[]
  // The garage is the pad's, on top of this page. What is chosen there is built here meanwhile,
  // once it has stood for a moment, so that the course and the karts are there when the race starts:
  // building them stops this phone's pad for as long as it takes.

@@ -68,11 +68,11 @@ Keep the code private. The website pairs phones via Cloudflare and [Kart Link](l
 No big screen? The game also runs on the phones themselves, and each player sees their own driver.
 
 1. On one phone, open the game and choose **Play on this phone**. Hold the phone sideways and tap **Start**.
-2. That phone shows a QR code and a six-character code. The others scan it or enter the code on their own phones.
+2. That phone shows a QR code and a six-character code. The others scan it or enter the code on their own phones. A tap on the code sends the link to a chat.
 3. Everybody picks a driver and a kart and taps **Ready**. The first phone chooses mode, course and speed and taps **Race!**
 4. Each phone shows the race from behind its own kart, with its place, lap and drink. The controls lie on top: the stick and the tilt steer as above, **Drink** and **Drift** are under the left thumb.
 
-The first phone runs the race and sends it to the others, directly when the phones are on the same network. Keep it in the foreground: put away, it pauses the race for everybody. Every phone shows the finish on film, and **Finish cam** on the results replays the winner's run-in. Music plays on the first phone; a friend who sits somewhere else turns it on for their own phone with **Music** under ☰. Time Trial is for one phone.
+The first phone runs the race and sends it to the others, directly when the phones are on the same network. Keep it in the foreground: put away, it pauses the race for everybody. Every phone shows the finish on film, and **Finish cam** on the results replays the winner's run-in. Music plays on every phone; **Music** under ☰ turns it off on a friend's phone. Tap the badge in the corner of the garage, or **Name** under ☰, to race under a name of your own instead of P1 to P4. Time Trial is for one phone.
 
 ## Seven drinks
 

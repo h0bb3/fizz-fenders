@@ -16,7 +16,7 @@ if(role){
  const state=`({state,time,seats,own:ownSeat,mode:modeId,course:zone,heat,lastCup:cupIds.at(-1),laps,crew:[...crew],hero,holder:holder?holder.i:-1,
   cars:cars.map(p=>({s:p.s,x:p.x,v:p.v,lap:p.lap,item:p.item,finish:p.finish||0,human:!!p.human,drift:p.drift,notice:p.noticeTime>0?p.notice:'',
    threat:p.threat?[p.threat.from.i,p.threat.id]:null,kept:p.kept,takes:p.takes,stuck:p.stuck>0})),
-  order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer),
+  order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer),names:[0,1].map(seatName),
   // The two films of a finish: how long, where they end, and where every kart is 0, 8 and 24 ticks before that.
   film:(()=>{
    const at=(f,i)=>f.frames[mod(f.next-1-i,f.frames.length)]
@@ -360,6 +360,22 @@ if(role){
    assert(there.time>2&&Math.abs(here.time-there.time)<.5,'the clock after a change of link: '+here.time+' against '+there.time)
    host.send(['run',`mode='${mode}'`])
    await settle(20)
+
+   // ---- A name of one's own, cut by the host and cut again by the phone that draws ----
+   host.send(['run',`phoneAction({pad:phones[1].pad,action:'=<i>Zed</i>',phase:''})`])
+   ;[there,here]=await both()
+   assert.deepEqual(there.names,['P1','<i>Zed</i>']);assert.deepEqual(here.names,there.names)
+   assert.equal(here.state,'playing','a name began a new round')
+   // A host that cuts nothing: too long, with a sign that turns the text round, and no text at all.
+   host.send(['run',`phones[1].name='x'.repeat(40)+'\\u202e<b>';phones[0].name={a:1}`])
+   ;[there,here]=await both()
+   assert.deepEqual(here.names,['P1','xxxxxxxxxxx'])
+   host.send(['run',`phones[1].name='a\\u202eb  c\\n';phones[0].name=''`])
+   ;[there,here]=await both()
+   assert.deepEqual(here.names,['P1','a b c'])
+   host.send(['run',`phones[1].name=''`])
+   ;[there,here]=await both()
+   assert.deepEqual(here.names,['P1','P2'])
 
    // ---- What the view refuses: a host is another player's phone ----
    const before=JSON.stringify(seen)
