@@ -128,7 +128,18 @@ In Race and Cup the first local crossing starts a single finish clock. Solo give
 
 ### Handling
 
-Full Fizz and Geyser default to `#seams=2`. Pink bubbles reward drifting at an apex. Exit steering carries briefly, and straights and climbs give up to 2.4 m/s extra speed, tapering to 40% of that lift in a full slide. A pop released from a drift that touched the paint gets the full lift. `#seams=1` keeps bubbles and carry without the lift. `#seams=0` restores stock handling. Easy Pop always uses stock rules. Select on page load. Wake speed, guard timing and CPU logic are common to all settings.
+Full Fizz and Geyser default to `#seams=2`. Pink bubbles reward drifting at an apex. Exit steering carries briefly, and straights and climbs give up to 2.4 m/s extra speed, tapering to 40% of that lift in a full slide. A pop released from a drift that touched the paint gets the full lift. `#seams=1` keeps bubbles and carry without the lift. `#seams=0` restores stock handling. Easy Pop always uses stock rules. Select on page load. Wake speed and guard timing are common to all settings. So is CPU logic, apart from `rivalLift`.
+
+`rivalLift` in `classes.js` is what the lift gives a computer driver: m/s added to its cruising speed, before the class pace, in a race under `#seams=2`. A seat that the CPU takes over gets it too. Full Fizz has 2, the other classes 0. Before it, only the player gained from the bubbles, and Tobias asked for a little more challenge there. Cap Chase, Time Trial, `#seams=0` and `#seams=1` are untouched. The number moves little because a CPU ahead of the leading player eases off: 1.2 and 1.8 gave 48% novice wins, 2.4 gave 40%. Solo wins on Full Fizz, five courses and three karts, no DNFs in any of them:
+
+| Strategy | `#seams=0` | Lift, field without | Lift, `rivalLift` 2 |
+|---|---|---|---|
+| novice | 34% (600 races) | 51% (1200) | 45% (1200) |
+| flow | 20% (420) | 29% (180) | 17% (600) |
+| ideal | 100% (180) | 100%, median lead 2.05 s (180) | 100%, 1.79 s (180) |
+| gas | 0% (180) | 0% (180) | 0% (180) |
+
+Geyser stays at 0 since a novice wins only 5% there (600 races, 2% with `#seams=0`). Chance alone moves a win rate by 7 points at 180 races and 13 at 60, so use `RUNS=40` or more before changing the number. The player's own race time stays within 0.1 s on average, so record keys are the same.
 
 Use `seamRules()` for records. Default and explicit `#seams=2` share the existing `-seams2` keys. Keep `-seams1` separate and leave the handling suffix off stock keys, including Easy Pop. The pedal correction appended `-v3` after the course, class and optional switch. Time Trial ghosts keep that suffix. Solo Race wins over 3–5 laps use `-v4` since two-lap times are not comparable. Leave earlier keys intact. Before the pedal correction, laps could carry more speed with the gas released, and saves contain no pedal history to separate them.
 

@@ -93,6 +93,21 @@ drive 2 Enter:.1 'assert=handling===2&&recordKey("best",0)==="best-seams2-v4"' \
  '=player.carry=4;player.carryUntil=time+.3;setPad(0,2,{steer:0,brake:.6});bend(0);true' \
  'assert=!player.carry&&player.braking'
 
+# The field cruises 2 m/s faster beside a player with the lift, in a Full Fizz race and nowhere else.
+drive 2 Enter:.1 '=function cruiseGain(level){
+  const speeds=[0,1,2].map(rules=>{
+   const rival=cars[1];classId=level;handling=rules
+   Object.assign(rival,{s:player.s,v:43,boost:0,surf:0,jet:0,next:9})
+   for(let i=0;i<120;i++)cpu(rival,{k:0,f:{y:0}},STEP)
+   return rival.v
+  })
+  return speeds.slice(1).map(v=>+(v-speeds[0]).toFixed(3)).join()
+ }
+ const gains=()=>[0,1,2].map(cruiseGain).join(" ")
+ const inRace=gains();chase=true;const inChase=gains();chase=false;trial=true;const inTrial=gains();trial=false
+ inRace+" | "+inChase+" | "+inTrial' \
+ 'assert=inRace==="0,0 0,2 0,0"&&inChase==="0,0 0,0 0,0"&&inTrial===inChase'
+
 # A full can crossing on the outside tyres banks time. Countersteer must be held.
 drive 2 KeyT:.1 Enter:.1 ArrowUp:3.85 ArrowUp+ArrowRight+Space:1.46 \
  'assert=player.pressure===1&&!player.seams&&!$("seamHint").textContent' \

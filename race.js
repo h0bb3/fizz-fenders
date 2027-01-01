@@ -312,7 +312,9 @@ function cpu(p,t,dt){
  // beginners extra room to pull away before the faster recovery starts.
  const recoveryGap=skill<0?100:55
  const recoverSpeed=race?clamp((gap-recoveryGap)*.08,0,12):0
- const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp+recoverSpeed-abs(t.k)*(75-16*skill)+skill*3.6
+ // The bubble rules lift the player on straights and climbs. The field gets a flat share.
+ const lift=race&&handling===2?raceClass().rivalLift:0
+ const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp+recoverSpeed-abs(t.k)*(75-16*skill)+skill*3.6+lift
  // Better drivers stay on the throttle through the end of a pop.
  // A pack of six can surf each other almost continuously. Scale how
  // efficiently CPUs ride that wake without taking any tow away from P1–4.
