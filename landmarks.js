@@ -170,10 +170,11 @@ function marina(frame){
     bar(g,vanilla,V(end.x,sea+1,end.z),V(to.x,1.9,to.z),.09,.09,4)
    }
   }
-  // Two jetties stand on piles along the outside of the bends, with boats moored on their far side. The first one
-  // begins 3 m further out. Beyond 22 m its first pile would stand in the pier that was there before.
-  for(const [from,d] of [[222,-1],[374,1]]){
-   const jetty=group(world),piles=Array.from({length:9},(_,i)=>beside(from+i*9,d*(i||d>0?18:21)))
+  // Two jetties stand on eight piles each along the outside of the bends, with boats moored on their far side.
+  // Each had a ninth pile, at 222 and at 446 m, that stood in an island of the bay, and so did the boat nearest
+  // to it. The boats are 20 to 25 m long: these stations leave 2 m of water or more between two, and to an island.
+  for(const [from,d,boats] of [[231,-1,[243,264,287]],[374,1,[385,405,422]]]){
+   const jetty=group(world),piles=Array.from({length:8},(_,i)=>beside(from+i*9,d*18))
    for(const [i,p] of piles.entries()){
     pile(jetty,p,i)
     if(i){
@@ -182,7 +183,7 @@ function marina(frame){
      box(plank,0x4a2f9e,0,0,0,3.6,.45,p.distanceTo(q)+1.2)
     }
    }
-   for(const [i,s] of [from+12,from+38,from+64].entries()){const n=i+(d>0?5:1);moor(jetty,hull(jetty,n,s,d*(20.4+size(n)[1])),piles)}
+   for(const [i,s] of boats.entries()){const n=i+(d>0?5:1);moor(jetty,hull(jetty,n,s,d*(20.4+size(n)[1])),piles)}
    bake(jetty)
   }
   // Two rows of piles line the deep straight, with a boat tied up outside every other gap. A driver looks across
@@ -250,8 +251,9 @@ function marina(frame){
   }
  }
  // The little bell-shaped divers collect bubbles in dangling straws.
- // The two at 262 and 333 m float between two mooring piles of the harbour below: at 258 and 328 m each was in one.
- for(let [i,s] of [86,151,204,262.5,286,333,354,409,460,527,694,758,920,977].entries()){
+ // Three float between two mooring piles of the harbour below, at 262, 333 and 355 m: at 258, 328 and 354 m each
+ // was in one, or touched it.
+ for(let [i,s] of [86,151,204,262.5,286,333,355,409,460,527,694,758,920,977].entries()){
   const d=i%2===0?1:-1
   // The offset lies in the banked road's plane. On a steep bank that is much nearer in plan, so keep 16 m level distance.
   const lean=track(s).r,a=track(s,d*max(15.7+2.5*sin(i),16/Math.hypot(lean.x,lean.z)))
