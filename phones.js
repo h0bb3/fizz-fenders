@@ -217,9 +217,18 @@ function publishPhones(){
  const readyCount=players.filter(entry=>entry.ready).length
  const phase=phaseName()
  const gauges=players.length?padGauges():[]
+ const knocked=(p,entry)=>p.spin>0||p.bump>0||p.wall>0||p.hitCount>entry.hits
  for(const [i,entry] of phones.entries()){
   if(!entry)continue
   const p=cars[i],pad=entry.pad
+  // No rumble is owed outside a race: what has happened by then counts as told. That goes for
+  // a phone that is heard from and for one that is not just then, or a pause it was silent
+  // through would leave a tick for when the race goes on.
+  if(phase!=='playing'){
+   entry.hit=knocked(p,entry)
+   entry.hits=p.hitCount
+   entry.pops=p.pops
+  }
   if(!fresh(pad)){
    releasePhone(i)
    if(!present(entry))entry.ready=false
@@ -272,12 +281,15 @@ function publishPhones(){
   // been told of what went out to it and of nothing else: a pop that came with the start of
   // a hit, or in a message that could not be sent, gets its tick in the next one, and a hit
   // that could not be sent its rumble. The phone ends one rumble when it begins another, so
-  // a hit and a pop at once are felt as one rumble about as long as the hit's. Nothing is
-  // owed outside a race, or when the hit or the pop's kick is over: a late tick tells nothing.
-  const hit=p.spin>0||p.bump>0||p.wall>0||p.hitCount>entry.hits
+  // a hit and a pop at once are felt as one rumble about as long as the hit's. A late tick
+  // tells nothing: it is owed for a third of a second by the clock on the wall, since the
+  // race's own timers stand still for a kart that is stopped in time. `owed` is when no
+  // tick last was.
+  const hit=knocked(p,entry)
   entry.hits=p.hitCount
-  const struck=phase==='playing'&&hit&&!entry.hit
-  const popped=phase==='playing'&&p.kick>0&&p.pops>entry.pops
+  if(!(p.pops>entry.pops))entry.owed=now
+  const struck=hit&&!entry.hit
+  const popped=p.pops>entry.pops&&now-entry.owed<330
   const rumble=struck?120:popped?55:0
   const data=JSON.stringify(race)
   const sent=(rumble||data!==entry.last||now-entry.sent>900)&&pad.send({race,rumble})

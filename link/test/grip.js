@@ -800,7 +800,7 @@ async function drive(transport){
       // in the middle of the road first, so that nothing else happens to it;
       // should a rival knock it all the same, that is one more 120, and the
       // checks below count around it.
-      const told=async({hit,pop,refuse,pause},ms=400)=>{
+      const told=async({hit,pop,refuse,pause,silent},ms=400)=>{
         // (Taking the kart off the rail lets a pop go that the rail held
         // back: that one is over, and told of, before anything is counted.)
         await tv.evaluate(()=>{ window.stoodStill=()=>{
@@ -811,20 +811,32 @@ async function drive(transport){
         await wait(()=>stoodStill())
         await own.waitForTimeout(150)
         await own.evaluate(()=>{ rumbles.length=0 })
-        await wait(({hit,pop,refuse,pause})=>{
+        await wait(({hit,pop,refuse,pause,silent})=>{
           if(!stoodStill())return false
           const p=cars[0],entry=phones[0],pad=entry.pad
           const send=pad.send.bind(pad)
           let refused=0
           window.unrefuse=()=>{ pad.send=send }
-          // Refused so many times, or for as long as the pop's kick lasts.
-          if(refuse)pad.send=event=>(refuse==='kick'?p.kick>0:refused++<refuse)?false:send(event)
+          // Refused so many times, or for half a second.
+          const until=performance.now()+500
+          if(refuse)pad.send=event=>(refuse==='long'?performance.now()<until:refused++<refuse)?false:send(event)
           if(hit)p.bump=.33
           if(pop){ p.pops++; p.kick=.33 }
           publishPhones()
+          if(silent){
+            // The phone is not heard from while the race is paused and goes
+            // on, all in this turn, and is back when the host next publishes.
+            const age=Object.getOwnPropertyDescriptor(pad,'age')
+            Object.defineProperty(pad,'age',{get:()=>1e9,configurable:true})
+            show('paused')
+            publishPhones()
+            show('playing')
+            publishPhones()
+            Object.defineProperty(pad,'age',age)
+          }
           if(pause)show('paused')
           return true
-        },{hit,pop,refuse,pause})
+        },{hit,pop,refuse,pause,silent})
         await own.waitForTimeout(ms)
         await tv.evaluate(()=>unrefuse())
         return own.evaluate(()=>rumbles.join())
@@ -838,9 +850,13 @@ async function drive(transport){
       assert.equal(ticks(felt),1,'a pop whose message was refused: '+felt)
       felt=await told({hit:true,refuse:1})
       assert.ok(felt.startsWith('120')&&!ticks(felt),'a hit whose message was refused: '+felt)
-      // Refused until the pop's kick is over: a tick that late tells nothing.
-      felt=await told({pop:true,refuse:'kick'},900)
-      assert.equal(ticks(felt),0,'a pop that could not be told of while it lasted: '+felt)
+      // Refused for half a second: a tick that late tells nothing. The kart
+      // is stopped in time meanwhile, as by a Still Soda, so that the race's
+      // own timers stand still and only the clock on the wall runs.
+      await tv.evaluate(()=>{ cars[0].stuck=3 })
+      felt=await told({pop:true,refuse:'long'},900)
+      assert.deepEqual([ticks(felt),await tv.evaluate(()=>cars[0].kick>0)],[0,true],'a pop that could not be told of for half a second: '+felt)
+      await tv.evaluate(()=>{ cars[0].stuck=0 })
       // The race is paused in the very turn: nothing is owed when it goes on.
       felt=await told({hit:true,pop:true,pause:true})
       await tv.evaluate(()=>show('playing'))
@@ -848,6 +864,11 @@ async function drive(transport){
       await own.waitForTimeout(400)
       felt=await own.evaluate(()=>rumbles.join())
       assert.ok(felt.startsWith('120')&&!ticks(felt),'a pop and a hit as the race was paused: '+felt)
+      // A phone that was not heard from through a pause: what it was owed
+      // before is not told after. The hit's message was refused, so nothing
+      // at all is felt; looked at soon, before a rival can come by.
+      felt=await told({hit:true,pop:true,refuse:1,silent:true},150)
+      assert.equal(felt,'','a hit and a pop owed to a phone that was silent through a pause: '+felt)
       // A second tap right after ☰ lands on the sheet: it neither presses the
       // setting that appeared under the finger nor the Drink button beneath.
       const tapAt=async box=>{ await hands('touchStart',[{id:0,x:box.x+box.width/2,y:box.y+box.height/2}]); await hands('touchEnd',[]) }
@@ -869,8 +890,10 @@ async function drive(transport){
         }))
         await own.locator('#done').tap()
         const before=await kept(),tried=[]
-        // The page tells a second tap that came too late for the test: more
-        // than 250 ms after the sheet opened, where its buttons rest for 350.
+        // The page tells a second tap that came too late for the test: the
+        // buttons rest for 350 ms after the sheet opens, and a tap later than
+        // 340 is one that may press. Any tap before that counts, so a rest
+        // that was made shorter is still found out.
         await own.evaluate(()=>{
           if(window.lateTap!==undefined)return
           window.lateTap=0
@@ -879,7 +902,7 @@ async function drive(transport){
           let opened=0
           new MutationObserver(()=>{ if(!sheet.hidden)opened=performance.now() }).observe(sheet,{attributes:true,attributeFilter:['hidden']})
           for(const type of ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'])addEventListener(type,e=>{
-            if(!tapArmed||sheet.hidden||performance.now()-opened<=250)return
+            if(!tapArmed||sheet.hidden||performance.now()-opened<=340)return
             lateTap=performance.now()-opened
             e.stopImmediatePropagation()
             if(e.cancelable)e.preventDefault()
