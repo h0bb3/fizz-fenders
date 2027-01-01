@@ -794,6 +794,60 @@ async function drive(transport){
         return true
       })
       await own.waitForFunction(()=>rumbles.includes(120))
+      // What the phone is told of a hit and a pop. The host publishes fifteen
+      // times a second, so the two often fall in one message, and a message
+      // may be refused when too many go out at once. The kart is stood still
+      // in the middle of the road first, so that nothing else happens to it;
+      // should a rival knock it all the same, that is one more 120, and the
+      // checks below count around it.
+      const told=async({hit,pop,refuse,pause},ms=400)=>{
+        // (Taking the kart off the rail lets a pop go that the rail held
+        // back: that one is over, and told of, before anything is counted.)
+        await tv.evaluate(()=>{ window.stoodStill=()=>{
+          const p=cars[0],entry=phones[0]
+          p.v=p.vx=p.x=p.spin=p.wall=p.bump=0
+          return state==='playing'&&fresh(entry?.pad)&&p.kick===0&&!entry.hit&&entry.pops===p.pops
+        } })
+        await wait(()=>stoodStill())
+        await own.waitForTimeout(150)
+        await own.evaluate(()=>{ rumbles.length=0 })
+        await wait(({hit,pop,refuse,pause})=>{
+          if(!stoodStill())return false
+          const p=cars[0],entry=phones[0],pad=entry.pad
+          const send=pad.send.bind(pad)
+          let refused=0
+          window.unrefuse=()=>{ pad.send=send }
+          // Refused so many times, or for as long as the pop's kick lasts.
+          if(refuse)pad.send=event=>(refuse==='kick'?p.kick>0:refused++<refuse)?false:send(event)
+          if(hit)p.bump=.33
+          if(pop){ p.pops++; p.kick=.33 }
+          publishPhones()
+          if(pause)show('paused')
+          return true
+        },{hit,pop,refuse,pause})
+        await own.waitForTimeout(ms)
+        await tv.evaluate(()=>unrefuse())
+        return own.evaluate(()=>rumbles.join())
+      }
+      const ticks=list=>list.split(',').filter(n=>n==='55').length
+      // Both in one message: the hit's rumble, and the pop's tick in the next.
+      let felt=await told({hit:true,pop:true})
+      assert.ok(felt.startsWith('120,55')&&ticks(felt)===1,'a pop in the same message as the start of a hit: '+felt)
+      // A message that was refused: the tick, or the rumble, goes in the next.
+      felt=await told({pop:true,refuse:1})
+      assert.equal(ticks(felt),1,'a pop whose message was refused: '+felt)
+      felt=await told({hit:true,refuse:1})
+      assert.ok(felt.startsWith('120')&&!ticks(felt),'a hit whose message was refused: '+felt)
+      // Refused until the pop's kick is over: a tick that late tells nothing.
+      felt=await told({pop:true,refuse:'kick'},900)
+      assert.equal(ticks(felt),0,'a pop that could not be told of while it lasted: '+felt)
+      // The race is paused in the very turn: nothing is owed when it goes on.
+      felt=await told({hit:true,pop:true,pause:true})
+      await tv.evaluate(()=>show('playing'))
+      await wait(()=>state==='playing')
+      await own.waitForTimeout(400)
+      felt=await own.evaluate(()=>rumbles.join())
+      assert.ok(felt.startsWith('120')&&!ticks(felt),'a pop and a hit as the race was paused: '+felt)
       // A second tap right after ☰ lands on the sheet: it neither presses the
       // setting that appeared under the finger nor the Drink button beneath.
       const tapAt=async box=>{ await hands('touchStart',[{id:0,x:box.x+box.width/2,y:box.y+box.height/2}]); await hands('touchEnd',[]) }
@@ -815,6 +869,22 @@ async function drive(transport){
         }))
         await own.locator('#done').tap()
         const before=await kept(),tried=[]
+        // The page tells a second tap that came too late for the test: more
+        // than 250 ms after the sheet opened, where its buttons rest for 350.
+        await own.evaluate(()=>{
+          if(window.lateTap!==undefined)return
+          window.lateTap=0
+          window.tapArmed=false
+          const sheet=document.querySelector('#sheet')
+          let opened=0
+          new MutationObserver(()=>{ if(!sheet.hidden)opened=performance.now() }).observe(sheet,{attributes:true,attributeFilter:['hidden']})
+          for(const type of ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'])addEventListener(type,e=>{
+            if(!tapArmed||sheet.hidden||performance.now()-opened<=250)return
+            lateTap=performance.now()-opened
+            e.stopImmediatePropagation()
+            if(e.cancelable)e.preventDefault()
+          },true)
+        })
         // Every such setting, tapped where it lies over Drink, Drift or the stick.
         for(const id of ['#drink','#drift','#stick']){
           const box=await own.locator(id).boundingBox()
@@ -823,10 +893,20 @@ async function drive(transport){
           assert.ok(spots.length,'no setting lies over '+id)
           for(const [name,l,t,r,b] of spots){
             const under={x:(l+r)/2,y:(t+b)/2,width:0,height:0}
-            await tapAt(gear)
-            await own.waitForTimeout(60)
-            await tapAt(under)
-            await own.waitForTimeout(450)
+            // The second tap has to come while the buttons still rest, and on
+            // a busy machine it may not: the page then keeps it from going
+            // anywhere, and it is tried again. Such a tap says nothing.
+            for(let tries=0;;tries++){
+              await own.evaluate(()=>{ lateTap=0; tapArmed=true })
+              await tapAt(gear)
+              await own.waitForTimeout(60)
+              await tapAt(under)
+              await own.waitForTimeout(450)
+              const late=await own.evaluate(()=>{ tapArmed=false; return lateTap })
+              if(!late)break
+              assert.ok(tries<5,'the second tap came '+Math.round(late)+' ms after the sheet opened, six times over')
+              await own.locator('#done').tap()
+            }
             assert.ok(await own.locator('#sheet').isVisible(),'the tap on '+name+' over '+id+' closed or left the sheet')
             // That setting does lie there, can be pressed, and was not.
             assert.equal(await own.evaluate(([x,y])=>document.elementFromPoint(x,y).closest('#sheet button:enabled')?.id,[under.x,under.y]),name)

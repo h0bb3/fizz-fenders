@@ -268,16 +268,25 @@ function publishPhones(){
   if(phase==='results')Object.assign(race,{
    film:!!tape.stamp&&(!pocketHost||!!pad.local),next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'
   })
+  // A hit rumbles as it begins and a pop ticks, one of the two in a message. The phone has
+  // been told of what went out to it and of nothing else: a pop that came with the start of
+  // a hit, or in a message that could not be sent, gets its tick in the next one, and a hit
+  // that could not be sent its rumble. The phone ends one rumble when it begins another, so
+  // a hit and a pop at once are felt as one rumble about as long as the hit's. Nothing is
+  // owed outside a race, or when the hit or the pop's kick is over: a late tick tells nothing.
   const hit=p.spin>0||p.bump>0||p.wall>0||p.hitCount>entry.hits
   entry.hits=p.hitCount
-  const rumble=phase!=='playing'?0:hit&&!entry.hit?120:p.pops>entry.pops?55:0
-  entry.hit=hit
-  entry.pops=p.pops
+  const struck=phase==='playing'&&hit&&!entry.hit
+  const popped=phase==='playing'&&p.kick>0&&p.pops>entry.pops
+  const rumble=struck?120:popped?55:0
   const data=JSON.stringify(race)
-  if((rumble||data!==entry.last||now-entry.sent>900)&&pad.send({race,rumble})){
+  const sent=(rumble||data!==entry.last||now-entry.sent>900)&&pad.send({race,rumble})
+  if(sent){
    entry.last=data
    entry.sent=now
   }
+  if(!struck||sent)entry.hit=hit
+  if(!popped||sent&&!struck)entry.pops=p.pops
   $('peers').children[i].classList.toggle('ready',entry.ready)
  }
 }
