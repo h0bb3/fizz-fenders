@@ -21,6 +21,8 @@ Pick Pip, Bram, Zing, Lulu, Nubbs or the cherry twins Mo & Jo with **← →**. 
 
 **Z** changes speed and rival skill together. Try **Easy Pop**, **Full Fizz** (default) or **Geyser**. **Tab** changes course outside the cup. Press a mode key again to return to Race.
 
+In a race and in the cup, two of the computer drivers are your rivals, or one when you have company. The title card introduces them and their names ride above their karts. Each driver has a way of driving: Bram sits in your fizz, Zing cuts every corner, Lulu shuts the door.
+
 | Mode | Key | Goal |
 | --- | --- | --- |
 | Race | Default | Win over 3–5 laps, depending on course length. |

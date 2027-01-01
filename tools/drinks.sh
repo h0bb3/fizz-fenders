@@ -55,7 +55,7 @@ nice -n 19 env HZ=12 node tools/drive.mjs Tab:.1 :.1 Tab:.1 Enter:.1 ArrowUp:3 \
   for(let n=1;n<=laps;n++){
    const line=(n-1)*lengthM
    player.lap=Math.max(1,n-1);player.s=line-8
-   for(const p of cars.slice(1))p.s=line+100
+   for(const p of cars.slice(1))p.s=line+80
    d.reset=0;player.item=0
    showDrinks(player,true,1,camera)
    if(!d.base.visible)return false

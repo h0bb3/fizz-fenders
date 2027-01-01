@@ -16,7 +16,7 @@
 const pocketCap=900           // bytes of JSON in one event, under the transport's 1024
 const pocketSkip=new Set([...poseKeys,'i','id','model','fat','obj','aura','wave','guardBubble','kart','vehicle','fx',
  'history','historyHead','historySize','lastRack','contact','camX','fov','anim','next','seq','trail','strips','highest',
- 'itemWait','nextDrink','turnLocal'])
+ 'itemWait','nextDrink','turnLocal','temper','form','behind','wide','slipIn','painted'])
 // These jump from one value to the next. Everything else in a picture is blended.
 const pocketSteps=new Set(['drift','braking','rewind',...poseSteps])
 const pocketStepAt=poseKeys.map(key=>pocketSteps.has(key))

@@ -88,6 +88,7 @@ function reset(){
   p.kart=fleet[id][model];p.obj.add(p.kart.rig)
  }
  player=cars[0]
+ castField()
  chaseReset();resetView();partyMenu();trialReset()
  modes[modeId].reset?.()
 }
@@ -266,14 +267,19 @@ function hitWall(p){
 }
 // Three styles: the tow hunter crosses lanes, the apex driver takes short
 // lines, the cruiser rides outside with longer runs between big boosts.
+// rivals.js says who drives how, and who is a rival.
 function cpu(p,t,dt){
+ const d=p.temper,part=p.part
  p.next-=dt
- const gap=Math.max(...cars.slice(0,seats).map(o=>o.s))-p.s
- const hunter=p.i===1||p.i===5,cutter=p.i===2||p.i===4
+ if(part)slipUp(p,t,dt)
+ // Once a player is home, the field drives on as it was. The line would hold it back.
+ const gap=part&&finishTimer?p.behind:Math.max(...cars.slice(0,seats).map(o=>o.s))-p.s
+ p.behind=gap
+ const hunter=d.tow,cutter=d.apex
  const {pace,skill}=raceClass()
  const anticipation=track(p.s+11*pace)
  const bend=t.k*.5+anticipation.k*.5
- let target=clamp((cutter?2.45:4.15)*sin(.015*p.s+p.i*2.7)+bend*(cutter?242:hunter?100:-70),-6.4,6.4)
+ let target=clamp(d.sway*sin(.015*p.s+p.i*2.7)+bend*d.bend,-6.4,6.4)
  const toTab=tabS-mod(p.s,lengthM)
  if(toTab>0&&toTab<(cutter?74:55)&&(cutter||hunter&&gap>8))target=tabLane(p)
  if(gap>0&&gap<104&&!p.boost){
@@ -281,6 +287,7 @@ function cpu(p,t,dt){
   if(!p.air&&tow&&(hunter||cutter&&abs(p.x-tow.x)<5))target=tow.x
  }
  if(chase)target=chaseLine(p,target)
+ else if(part)target=temperLine(p,t,target)
  if(p.hic&&!p.passLock){
   const rival=cars.find(o=>o!==p&&!o.finish&&!o.guard&&abs(lapDistance(p.s-o.s))<9)
   if(rival)target=rival.x
@@ -294,33 +301,36 @@ function cpu(p,t,dt){
  p.vx=ease(p.vx,targetV,dt*(5+skill))
  p.turn=ease(p.turn,clamp(targetV/11+t.k*19,-1,1),dt*8)
  const oldDrift=p.drift,oldPressure=p.pressure
- if(p.next<=0&&p.v>28){
+ const place=part?holdPlace(p,gap,dt):null
+ if(part&&handling&&d.paint)paintPop(p)
+ if(p.next<=0&&p.v>28&&!p.wide){
   if(oldDrift)cue('pop',p,oldPressure>=.99?2:1)
-  p.next=(cutter?4.12:4.54)+raceRandom()*2.2-clamp(gap*.024,0,1.25)-skill*.69
-  popBoost(p,.73+raceRandom()*.4+clamp(gap*.009,0,.4))
+  const wait=d.rest+raceRandom()*d.loose
+  p.next=part?max(1.15,wait-place.hurry-skill*.5):wait-clamp(gap*.024,0,1.25)-skill*.69
+  popBoost(p,.73+d.pop+raceRandom()*.4+(part?max(0,place.hurry)*.16:clamp(gap*.009,0,.4)))
  }
  p.drift=abs(t.k)>.011&&p.next<1.38?Math.sign(t.k):0
  p.pressure=p.drift?clamp(1-p.next*.7):0
  if(p.drift&&oldDrift!==p.drift)cue(oldDrift?'swing':'drift',p)
  if(p.pressure>=.38&&oldPressure<.38)cue('tell',p,1)
  if(p.pressure>=.99&&oldPressure<.99)cue('tell',p,2)
- const recover=clamp(gap*(gap<0?.14:.24),skill<0?-2.8:-7,[11,13,12,10,9,10][p.i])
+ const recover=part?place.lift:clamp(gap*(gap<0?.14:.24),skill<0?-2.8:-7,d.pull)
  // The long race has a faster second gear when running well behind.
  const race=!chase&&!trial
- const catchUp=race?clamp((gap-32)*.13,0,3.8):0
+ const catchUp=race&&!part?clamp((gap-32)*.13,0,3.8):0
  // Close long breakaways on throttle and pops. On Easy Pop leave
  // beginners extra room to pull away before the faster recovery starts.
  const recoveryGap=skill<0?100:55
- const recoverSpeed=race?clamp((gap-recoveryGap)*.08,0,12):0
+ const recoverSpeed=part?place.push:race?clamp((gap-recoveryGap)*.08,0,12):0
  // The bubble rules lift the player on straights and climbs. The field gets a flat share.
  const lift=race&&handling===2?raceClass().rivalLift:0
- const cruise=[43,42.2,45.1,41,40.1,41.2][p.i]+recover+catchUp+recoverSpeed-abs(t.k)*(75-16*skill)+skill*3.6+lift
+ const cruise=d.pace+recover+catchUp+recoverSpeed-abs(t.k)*(75-16*skill)+skill*3.6+lift
  // Better drivers stay on the throttle through the end of a pop.
  // A pack of six can surf each other almost continuously. Scale how
  // efficiently CPUs ride that wake without taking any tow away from P1–4.
  const push=skill<0?57:skill>0?65:62
  const tow=skill<0?50:skill>0?59:55
- let top=(p.jet?74:p.boost?min(74,push+recoverSpeed):p.surf?max(cruise,tow):cruise)*pace-t.f.y*9.5
+ let top=(p.jet?74:p.boost?min(part?70:74,push+recoverSpeed):p.surf?max(cruise,tow):cruise)*pace-t.f.y*9.5
  if(chase)top=chaseSpeed(p,top)
  p.v+=clamp(top-p.v,-dt*15,dt*pace*(p.boost?55:19+(p.i%4)*1.7+skill*1.8))
 }
@@ -554,7 +564,7 @@ function standings(){
  const digits=finishDigits(order)
  return '<div class="order">'+order.map((p,i)=>{
   let label=escapeHTML(roster[p.id].name)
-  const viewer=p.human&&(seats===1?'YOU':'P'+(p.i+1))
+  const viewer=p.human?seats===1?'YOU':'P'+(p.i+1):p.part===1||p.part===2?'RIVAL':''
   const gap=chase?p.takes+(p.takes===1?' grab':' grabs'):p.finish&&first.finish&&i?resultGap(p.finish,first.finish,digits):''
   const value=chase?p.kept.toFixed(3)+' s':p.finish?formatScore(p.finish,digits):'DNF'
   return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+label+'</span>'+

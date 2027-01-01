@@ -32,7 +32,7 @@ function shutIris(start){
 // The round is set up and stands still at the start. Bill it, then let the light in.
 function raiseCurtain(){
  if(state!=='playing')return
- if(reelOn.cards&&reel.card){reel.act='card';reel.t=0;reel.faces=cars.slice(0,seats).map(p=>closeUp(p.id))}
+ if(reelOn.cards&&reel.card){reel.act='card';reel.t=0;reel.faces=cars.slice(0,seats).map(p=>closeUp(p.id));for(const id of roster.keys())billFace(id)}
  else if(reel.act==='dark'){reel.act='open';reel.t=0}
  reel.card=false
 }
@@ -90,7 +90,7 @@ function drawReel(){
 }
 
 // One sharp close-up per driver, rendered in the dark the first time it is needed.
-const closeUps=[]
+const closeUps=[],billFaces=[]
 function closeUp(id){
  if(closeUps[id])return closeUps[id]
  const size=384,level=new T.Scene(),lens=new T.OrthographicCamera(-1.16,1.16,1.16,-1.16,.1,8)
@@ -110,6 +110,10 @@ function closeUp(id){
  for(let y=0;y<size;y++)data.data.set(pixels.subarray((size-y-1)*size*4,(size-y)*size*4),y*size*4)
  c.putImageData(data,0,0)
  return closeUps[id]=canvas
+}
+// The rivals on the card are the small portraits of the results: nothing to render on a phone.
+function billFace(id){
+ return billFaces[id]??=Object.assign(new Image(),{src:new DOMParser().parseFromString(portraits[id],'text/html').querySelector('img').src})
 }
 function cardLine(){
  if(cup)return 'HEAT '+(heat+1)+' OF '+cupIds.length+'  ·  '+laps+' LAPS'
@@ -164,7 +168,19 @@ function titleCard(c,w,h,t){
  if(n===1){
   write('STARRING '+roster[cars[0].id].name.toUpperCase(),262,52,'#ffcc3a')
   write(billing[cars[0].id]??'IN A FIRST APPEARANCE',316,25,'#fff4da',6)
- }else write(cars.slice(0,n).map(p=>roster[p.id].name.toUpperCase()).join('  ·  '),276,40,'#ffcc3a')
+ }else write(cars.slice(0,n).map(p=>roster[p.id].name.toUpperCase()).join('  ·  ')+(rivalOf(1)?'  AGAINST  '+roster[rivalOf(1).id].name.toUpperCase():''),276,40,'#ffcc3a')
+ if(n>1)return
+ // The rivals look on from either side. Read from the karts, as a phone learns them during the card.
+ for(const part of [1,2]){
+  const p=rivalOf(part),x=part===1?420:-420
+  if(!p)continue
+  const face=billFace(p.id)
+  c.save();c.translate(x,120);c.rotate((part===1?1:-1)*(.05+.03*sin(t*4)));c.beginPath();c.arc(0,0,84,0,TAU)
+  c.fillStyle='#'+C(roster[p.id].paint).getHexString();c.fill();c.lineWidth=8;c.strokeStyle='#1c1022';c.stroke();c.clip()
+  if(face.complete&&face.naturalWidth)c.drawImage(face,-84,-84,168,168)
+  c.restore()
+  c.save();c.translate(x,0);write('RIVAL',6,26,'#fff4da');write(roster[p.id].name.toUpperCase(),232,38,'#ffcc3a');c.restore()
+ }
 }
 
 // Gate weave: twelve times a second the menu picture moves by a pixel under a little grain. Not in

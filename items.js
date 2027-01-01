@@ -22,6 +22,13 @@ const drinkRacks=[
 function stockDrinks(place){
  for(const [j,[xs,ids]] of drinkRacks.entries())xs.forEach((x,i)=>place(circuits[zone].drinks[j],x,ids[i],j,i))
 }
+const clearLead=40,farBehind=95
+// Is the kart in that place of the race further than this from p, in metres? Not in Cap Chase.
+function roadBetween(p,place,metres){
+ if(chase)return false
+ const o=sortedCars()[place]
+ return !o.finish&&abs(o.s-p.s)>metres
+}
 function flavor(p,d,rank=rankOf(p),lap=p.lap){
  const rack=drinkRacks[d.rack],menu=rack[lap%2?1:2]??rack[1]
  const id=menu[(d.lane+Math.floor((lap-1)/2))%menu.length]
@@ -29,7 +36,10 @@ function flavor(p,d,rank=rankOf(p),lap=p.lap){
  if(trial)return 0
  if(d.rack===0&&lap===1)return id
  // The leader can hook the rail, get a defensive cap or aim at a jet gate.
- if(rank===1)return id===5||id===2?id:7
+ // One who is well clear gets the cap alone: no more speed for whoever needs it least.
+ if(rank===1)return (id===5||id===2)&&!roadBetween(p,1,clearLead)?id:7
+ // Far behind, a can that needs somebody near becomes one that pulls by itself.
+ if(roadBetween(p,0,farBehind))return id===1?2:id===3?5:id===4&&rank<cars.length?2:id
  if(rank<=Math.ceil(cars.length/2)){
   if(id===6)return 5
   if(id===4)return 3
@@ -323,7 +333,7 @@ function drinkStep(p,dt){
   const hit=p.threat
   hit.left-=dt
   if(hit.left<=.4&&hit.left+dt>.4&&controlled(p)&&!p.guard)sound(450,.13,'square',877,.044)
-  if(!controlled(p)&&hit.left<=.16&&hit.left+dt>.16&&p.pressure>=.38&&raceRandom()<.38+.21*raceClass().skill)p.guard=.61
+  if(!controlled(p)&&hit.left<=.16&&hit.left+dt>.16&&p.pressure>=.38&&raceRandom()<.38+.21*raceClass().skill+p.temper.nerve)p.guard=.61
  }
  return false
 }
@@ -349,7 +359,7 @@ function collectDrink(p){
   if(!controlled(p)){
    // CPUs read the same racks. Keep a can available for human lines.
    if(trial||time<p.nextDrink||p.lastRack===d)continue
-   p.lastRack=d;p.itemWait=.59+raceRandom()*.62
+   p.lastRack=d;p.itemWait=(.59+raceRandom()*.62)*p.temper.thirst
    p.nextDrink=time+5.25-raceClass().skill*.8
   }else{
    d.reset=3

@@ -104,14 +104,15 @@ browser Digit2:.1 KeyP:.1 Enter:.1 ArrowUp:4 \
  :3 'assert=state!=="playing"&&!cars[1].finish&&lineFilm.duration' \
  Enter:.1 'assert=!finishTimer&&state==="playing"'
 # Measure the extra speed at an 80 m gap with a pop already at cruise.
-# The same gap is below the Easy Pop recovery threshold.
-browser '=function popSpeed(gap){
+# The same gap is below the Easy Pop recovery threshold. This is the rule by seat, for a player's kart
+# the computer drives. A rival never pops past 70, however far behind.
+browser '=function popSpeed(gap,part=0){
   const rival=cars[1];player.s=100+gap
-  Object.assign(rival,{s:100,v:70*raceClass().pace,boost:1,next:2})
+  Object.assign(rival,{s:100,v:70*raceClass().pace,boost:1,next:2,part,temper:part?tempers[1]:seatTempers[1]})
   for(let i=0;i<120;i++)cpu(rival,{k:0,f:{y:0}},STEP)
   return rival.v/raceClass().pace
  };true' \
- 'assert=abs(popSpeed(55)-62)<.001&&abs(popSpeed(80)-64)<.001' KeyZ:.1 \
+ 'assert=abs(popSpeed(55)-62)<.001&&abs(popSpeed(80)-64)<.001&&abs(popSpeed(300,1)-70)<.001&&popSpeed(-40,1)<62' KeyZ:.1 \
  'assert=abs(popSpeed(55)-65)<.001&&abs(popSpeed(80)-67)<.001' :.1 KeyZ:.1 \
  'assert=abs(popSpeed(80)-57)<.001&&abs(popSpeed(125)-59)<.001'
 nice -n 19 env CHECK_RECOVERY=1 node tools/pace.mjs

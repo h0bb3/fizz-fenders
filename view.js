@@ -352,7 +352,7 @@ function mapHUD($,self){
  if(trial){
   // The bottled kart may be outside the camera, below it or at the line.
   if(bottle)dot(null,track(ghostS).p,19)
- }else for(const p of cars)if(!p.human)dot(p,p.obj.position,12)
+ }else for(const p of cars)if(!p.human)dot(p,p.obj.position,p.part===1||p.part===2?15:12)
  for(const {x,y,u,v,p} of spots){
   if(abs(x-u)+abs(y-v)<2)continue
   c.beginPath();c.moveTo(u,v);c.lineTo(x,y)
@@ -368,9 +368,10 @@ function mapHUD($,self){
    continue
   }
   if(!p.human){
-   c.beginPath();c.arc(x,y,11,0,TAU)
+   const rival=p.part===1||p.part===2
+   c.beginPath();c.arc(x,y,rival?14:10,0,TAU)
    c.fillStyle='#'+C(roster[p.id].paint).getHexString();c.fill()
-   c.strokeStyle=p===holder?'#ffcd21':'#fff';c.lineWidth=p===holder?10:4;c.stroke()
+   c.strokeStyle=p===holder?'#ffcd21':'#fff';c.lineWidth=p===holder?10:rival?6:3;c.stroke()
    continue
   }
   c.beginPath();c.arc(x,y,seats===1?18:22,0,TAU)
@@ -397,14 +398,20 @@ function markerAnchor(o,cam){
 }
 function seatMarkers(p,cam,racing){
  const box=huds[p.i]('rivals')
- box.hidden=!racing||seats<2
+ box.hidden=!racing||seats<2&&!rivalOf(1)
  if(box.hidden)return
- if(!box.childElementCount)box.innerHTML=seatTint.map((t,i)=>'<b style="--seat:'+t+'">P'+(i+1)+'</b>').join('')
+ if(!box.childElementCount)box.innerHTML=cars.map((o,i)=>'<b style="--seat:'+(seatTint[i]??'#fff4da')+'">P'+(i+1)+'</b>').join('')
  const used=[]
- for(let i=0;i<4;i++){
-  const label=box.children[i],o=cars[i]
+ for(let i=0;i<cars.length;i++){
+  const label=box.children[i],o=cars[i],rival=o.part===1||o.part===2
   label.hidden=true
-  if(i>=seats||i===p.i||!o.obj.visible||o.obj.position.distanceToSquared(cam.position)>100*100)continue
+  // A player wears the seat's colour. A rival wears a name on cream, like the cans.
+  const text=rival?roster[o.id].name.toUpperCase():'P'+(i+1)
+  if(label.textContent!==text){
+   label.textContent=text
+   label.style.setProperty('--seat',rival?'#fff4da':seatTint[i]??'#fff4da')
+  }
+  if(i>=seats&&!rival||i===p.i||o.finish&&rival||!o.obj.visible||o.obj.position.distanceToSquared(cam.position)>100*100)continue
   const a=markerAnchor(o,cam)
   if(abs(a.x)>.95||abs(a.y)>.93||abs(a.z)>1)continue
   const x=clamp((1+a.x)*50,6,94)
@@ -433,8 +440,8 @@ function markTargets(p,cam){
   if(abs(a.x)>.95||abs(a.y)>.94||abs(a.z)>1){pin.hidden=true;continue}
   let x=(1+a.x)*50,y=(1-a.y)*50
   const label=huds[p.i]('rivals').children[o.i]
-  if(o.human&&label&&!label.hidden){
-   x=parseFloat(label.style.left)+(views>1?4.7:3.1)
+  if(label&&!label.hidden){
+   x=parseFloat(label.style.left)+(views>1?4.7:3.1)+(o.human?0:label.textContent.length*.32)
    y=parseFloat(label.style.top)
   }
   // With five simultaneous targets, keep the closest marks attached

@@ -101,7 +101,7 @@ function cupBoard(order=sortedCars()){
  const table=order.slice().sort((a,b)=>totals[b.i]-totals[a.i])
  const winner=final?table[0]:order[0]
  const rows=table.map((p,i)=>{
-  const label=p.human?'<small>P'+(p.i+1)+'</small>':''
+  const label=p.human?'<small>P'+(p.i+1)+'</small>':p.part===1||p.part===2?'<small>RIVAL</small>':''
   const pos=order.indexOf(p)
   return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+escapeHTML(roster[p.id].name)+'</span>'+label+
    '<em>'+ordinal(pos+1).toLowerCase()+' &nbsp; +'+prizes[pos]+'</em><span>'+totals[p.i]+(totals[p.i]===1?' pt':' pts')+'</span></div>'

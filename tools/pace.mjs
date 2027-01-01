@@ -22,11 +22,11 @@ const scenario=new Function('strategy','seed','heavy','trace','maps','steering',
  source('bay.js').split('function post(')[0].replace('=plotCircuit(circuits[0])','=sample(0)'),
  `if(process.env.ZONE){zone=+process.env.ZONE;({frames,lengthM,diveIn,diveOut,jumpS}=sample(zone))}`,
  existsSync((process.env.COURSE||'.')+'/seams.js')?source('seams.js'):'',
- source('chase.js'),source('race.js'),
+ source('chase.js'),source('race.js'),existsSync((process.env.COURSE||'.')+'/rivals.js')?source('rivals.js'):'const castField=()=>{}',
  String.raw`
 const delay=Number(process.env.CHASE_DELAY||0),partners=[]
 const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=delay?4:1, trial=lift!==undefined, remoteFire=[],driverIndex=0, carChoice=[heavy,1,2,0]
-const noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
+const pocketView=false,heat=0,noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 classId=Number(process.env.CLASS??1)
 chase=!!(process.env.CHASE||delay);modeId=chase?2:0
 if(trial){laps=1;finishLine=lengthM}
@@ -43,6 +43,7 @@ reset()
 countdown=0
 let straight=0,straightN=0,uphill=0,uphillN=0
 let wall=0,edge=0,impacts=0,near=0,n=0,lead=0,passes=0,rank=fieldSize,drifts=0,steps=0,dishes=0,arm=0,tonic=0,slip=0,peakX=0
+const film=process.env.FIELD?[]:null
 let alone=0,joined=0,log=[],routeS=-Infinity,closest=Infinity,scrub=0,pops=0,full=0,blocked=0,attacked=0
 // A full race can take more than two minutes on Easy Pop.
 const maxTicks=120*(chase?chaseLength:trial?180:60*laps)
@@ -96,6 +97,8 @@ for(let j=0;j<maxTicks&&!player.finish;j++){
  rank=rankOf(player)
  if(rank===1)lead++
  steps++
+ // Where everybody is, ten times a second, for tools/field.mjs.
+ if(film&&j%12===0)film.push([+time.toFixed(2),rank,...cars.map(c=>+c.s.toFixed(1))])
 }
 const second=sortedCars()[1]
 // Once the trailing CPUs run through, compare crossing times at the
@@ -104,7 +107,7 @@ const margin=player.finish&&rank===1?(second.finish?55*(second.finish-player.fin
 const dnf=cars.filter(c=>!c.finish).length
 const behind=player.finish-sortedCars()[0].finish
 const closestFinish=Math.min(...cars.slice(1).filter(p=>p.finish).map(p=>Math.abs(p.finish-player.finish)))
-return {laps,lengthM,dnf,behind,closestFinish,straight,straightN,uphill,uphillN,seams:player.seams||0,gain:player.seamGain||0,alone,joined,finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:player.finish||time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
+return {film,cast:cars.map(c=>[c.id,c.finish,c.s,c.part||0]),laps,lengthM,dnf,behind,closestFinish,straight,straightN,uphill,uphillN,seams:player.seams||0,gain:player.seamGain||0,alone,joined,finished:!!player.finish,links:player.links,warned:player.warned||0,margin,pops,full,scrub:100*scrub/steps,blocked,attacked,kept:player.kept,grabs:player.takes,changes:cars.reduce((t,o)=>t+o.takes,0),leader:sortedCars()[0].kept,seconds:player.finish||time,win:rank===1?100:0,rank,near:100*near/steps,lead:100*lead/steps,fast:100*tonic/steps,slip:100*slip/steps,edge:100*edge/steps,wall,impacts,passes,drifts,dishes,log}
 `].join('\n'))
 const run=(fn,seed,kart,trace)=>scenario(fn,seed,kart,trace,maps,steering)
 
@@ -128,6 +131,8 @@ const strategies={
   const steer=p.drift?Math.sign(delta+dir*1.5):charge?dir:(Math.abs(delta)>1?Math.sign(delta):0)
   return {up:true,left:steer<0,right:steer>0,drift:charge,fire:!!p.item&&!p.boost}
  },
+ // A player who knows the line and the drift, and loses the thread for a second in every four.
+ club:o=>o.time%4<1?{up:true,left:o.k<-.008,right:o.k>.008}:strategies.line(o),
  novice:({time,k})=>({up:true,left:k<-.009&&time%2<1,right:k>.008&&time%2<1,drift:time%2<1,fire:time%3<.3}),
  tour:({time,k,player:p})=>({up:true,left:k<-.007&&p.x>-3,right:k>.007&&p.x<3,drift:time%2.1<1.38,fire:time%3.1<.1}),
  test:({time})=>({up:true,right:time>=2&&time<3.6,left:time>=4.5&&time<5.4,drift:time>=2&&time<3.6,fire:time>3.6&&time<3.72})
@@ -167,6 +172,13 @@ if(process.env.CHECK_RECOVERY){
    const seed=i*153+34,r=run(strategies[name],seed,0,false)
    console.log([zone,name,seed,r.joined?r.joined.toFixed(2):'',r.alone.toFixed(2),r.grabs,r.kept.toFixed(2)].join(','))
   }
+ }
+}else if(process.env.FIELD){
+ // One line of JSON per race, for tools/field.mjs to add up.
+ for(const name of (process.env.ONLY||'novice').split(','))for(const model of vehicles.keys())for(let i=0;i<Number(process.env.RUNS||3);i++){
+  // The same seeds for two versions, and no two races alike: a seed also picks the rivals.
+  const seed=Math.imul((+process.env.SEED||1)+i+1000*model+4000*process.env.ZONE+40000*Object.keys(strategies).indexOf(name),2654435761)>>>0,{film,cast,laps,lengthM,wall}=run(strategies[name],seed,model,false)
+  console.log(JSON.stringify({name,zone:+process.env.ZONE,level:+process.env.CLASS,model,seed,film,cast,laps,lengthM,wall}))
  }
 }else if(process.env.MATRIX){
  // Long-form CSV makes two builds comparable down to the kart and seed.

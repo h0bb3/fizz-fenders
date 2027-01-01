@@ -130,7 +130,7 @@ In Race and Cup the first local crossing starts a single finish clock. Solo give
 
 Full Fizz and Geyser default to `#seams=2`. Pink bubbles reward drifting at an apex. Exit steering carries briefly, and straights and climbs give up to 2.4 m/s extra speed, tapering to 40% of that lift in a full slide. A pop released from a drift that touched the paint gets the full lift. `#seams=1` keeps bubbles and carry without the lift. `#seams=0` restores stock handling. Easy Pop always uses stock rules. Select on page load. Wake speed and guard timing are common to all settings. So is CPU logic, apart from `rivalLift`.
 
-`rivalLift` in `classes.js` is what the lift gives a computer driver: m/s added to its cruising speed, before the class pace, in a race under `#seams=2`. A seat that the CPU takes over gets it too. Full Fizz has 2, the other classes 0. Before it, only the player gained from the bubbles, and Tobias asked for a little more challenge there. Cap Chase, Time Trial, `#seams=0` and `#seams=1` are untouched. The number moves little because a CPU ahead of the leading player eases off: 1.2 and 1.8 gave 48% novice wins, 2.4 gave 40%. Solo wins on Full Fizz, five courses and three karts, no DNFs in any of them:
+(The table below is from before the rivals. See Rivals for what a race is like now.) `rivalLift` in `classes.js` is what the lift gives a computer driver: m/s added to its cruising speed, before the class pace, in a race under `#seams=2`. A seat that the CPU takes over gets it too. Full Fizz has 2, the other classes 0. Before it, only the player gained from the bubbles, and Tobias asked for a little more challenge there. Cap Chase, Time Trial, `#seams=0` and `#seams=1` are untouched. The number moves little because a CPU ahead of the leading player eases off: 1.2 and 1.8 gave 48% novice wins, 2.4 gave 40%. Solo wins on Full Fizz, five courses and three karts, no DNFs in any of them:
 
 | Strategy | `#seams=0` | Lift, field without | Lift, `rivalLift` 2 |
 |---|---|---|---|
@@ -154,6 +154,25 @@ for rules in 0 1 2; do
   done
 done
 ```
+
+### Rivals
+
+On 1 January 2027 Tobias wrote that the computer drivers clump and seem equally good, and asked for different drivers, one or two that challenge the player, and finishes that are decided near the line. He was right: one rubber band pulled all five to the same place, and they came home within about a second of each other. `rivals.js` holds the answer, in two parts.
+
+- **A temper belongs to the driver**, by roster index in `tempers`: line, pace, rhythm of the pops, use of the pink bubbles, mistakes, how long a can is kept. Give a new driver one there. Until then it drives as Nubbs does. Pip starts like a cork and misses bends, Bram sits in your fizz and comes late, Zing cuts every apex, Lulu leads, shuts the door and drinks at once, Nubbs makes no mistakes and keeps the can, Mo & Jo weave.
+- **A part belongs to the race**, in `p.part`: 1 the rival, 2 the second one, 3 to 5 the rest, 0 nobody (players, Cap Chase, Time Trial, a phone that only draws). `castField()` draws them at each start with `raceRandom()`. A cup keeps its rivals through all its heats. With more than one player there is one rival. The title card, the name above the kart, the larger dot on the map and the result table show who they are.
+
+`holdPlace()` is the rubber band, one for each part. A rival has a place it likes early in the race (`plan`, in metres ahead of the player) and comes together with the player from about half way. It catches up mostly by popping more and longer, as a player does, and never pops past 70 m/s before the class pace. In the fastest five seconds of a race the rival was as fast as the player, 69.0 against 69.0 m/s. On the last 250 m (`honest`) there is no band at all: the rival drives on in the form of the last seconds, wherever the player is, so that the two drive it out. Do not let the band work there. It would decide the race. The other three go at their own pace (`field`) and are only kept within about five seconds, or the last one would not finish inside the ten seconds of a solo race. When the foremost player is home, `p.behind` stands still, since the line would otherwise hold the field back.
+
+The numbers per class stand in `fizzClasses`. `close` and `rival` decide how often a weak player wins, `chase` how near a rival stays to a strong one. `temperLine()` keeps a lane between a computer driver and a player beside it: two rivals at the player's own place bumped the player 20 times a race before that, and 13 after.
+
+Cans depend on the distance too, not in Cap Chase: a leader more than 40 m clear gets only the Flip Top, and a kart more than 95 m behind gets Jets or a Bendy Straw in place of a can that needs somebody near (`clearLead`, `farBehind` in `items.js`).
+
+Cap Chase, Time Trial and a player's kart the computer drives keep the older drivers by seat, `seatTempers`, with the older band in `cpu()`. Cap Chase played out exactly as before, to the last digit, in the pace tool.
+
+`tools/field.mjs` measures what a race is like to be in, on pace.mjs: `RUNS=12 JOBS=8 nice -n 19 node tools/field.mjs`, with `COURSE=folder` for the scripts of an earlier version. Its players are fixed rules and no people: `novice`, `tour`, `club` (the ideal line, but lost one second in four) and `line`. `nice -n 19 node tools/rivals.mjs` checks who gets which part in every kind of round, without a browser.
+
+@@TABLE@@
 
 ### Vehicle
 
@@ -266,6 +285,7 @@ Three environment settings adapt `tools/drive.mjs`, and the keyboard suites, to 
 for suite in fenders line review seams check extensions visits drinks duel cues sofa cadence reel sound; do
   nice -n 19 bash "tools/$suite.sh" || exit 1
 done
+nice -n 19 node tools/rivals.mjs
 nice -n 19 bash tools/profile.sh
 ```
 
