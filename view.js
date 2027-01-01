@@ -727,7 +727,7 @@ function draw(dt){
   else moveCamera(cams[i],title?cars[hero]:cars[i],dt,title)
  }
  mixSound(player)
- hushFountain(state==='playing'&&cars.some(p=>p.human&&p.stuck))
+ hushFountain(state==='playing'&&cars.some(p=>p.human&&p.stuck&&(!pocketView||p.i===ownSeat)))
 }
 // Motor, intake noise and the whistle from the pressure valve. No audio files.
 let motor

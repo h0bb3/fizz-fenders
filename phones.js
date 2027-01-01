@@ -278,9 +278,9 @@ function publishPhones(){
   })
   // A seat the finish clock ran out on has no place: DNF, as on the big screen.
   if(phase==='results'&&!chase&&!trial&&!p.finish)race.place='DNF'
-  // Only the phone that ran the race has its film.
+  // A phone that drew the race itself has a film of its own, and its pad asks it (pocket.js).
   if(phase==='results')Object.assign(race,{
-   film:!!tape.stamp&&(!pocketHost||!!pad.local),next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'
+   film:!!tape.stamp,next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'
   })
   // A hit rumbles as it begins and a pop ticks, one of the two in a message. The phone has
   // been told of what went out to it and of nothing else: a pop that came with the start of

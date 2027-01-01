@@ -181,8 +181,9 @@ function pocketTell(entry,seat,leaves,screen,now){
   if(!path.includes('.')&&size+cost>pocketCap-120&&!flush())return
   // A clock that is told on a whole second would look like a count to the view, which lets no
   // whole number run: it stood at 2.000 there for the rest of the race. Tell it a hair off.
+  // A finishing time is told exactly the first time: a phone cuts its film of the line by it.
   let say=v
-  if(number&&!still){
+  if(number&&!still&&path!=='finish'){
    say=+v.toFixed(4)
    if(r&&Number.isInteger(say))say+=1e-4
   }
@@ -269,7 +270,7 @@ const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
 const pocketDrinkAt=poseKeys.map(key=>['usedDrink','hitDrink','laughDrink'].includes(key))
 const pocketDrinkIn=new Set(['item','threat.id'])
 const pocketIn={off:null,far:0,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
- rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[]}
+ rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[],call:0,beat:9}
 function pocketHear(bytes){
  // The buffer comes from the pad page, another window: it is no ArrayBuffer of this one.
  let data
@@ -379,8 +380,11 @@ function pocketSetup(c,racing){
  state=racing?'playing':'title'
  reset()
  state=was
- net.running.clear();net.turn=0
+ net.running.clear();net.turn=0;net.call=0;net.beat=9
+ pocketReel.count=pocketReel.next=pocketReel.wait=0;pocketReel.line=pocketReel.tape=false;pocketReel.crossed.length=0
  for(const p of cars)p.trail=0
+ // The band counts a new round in from the top (sound.js), on a phone that plays it.
+ if(racing)onCue?.('start')
  warmField()
 }
 function pocketScene(s){
@@ -405,6 +409,8 @@ function pocketScene(s){
  }
  // Tips opened from a pause are the host's to read: the race stands still here.
  const next=s.state==='help'?'paused':s.state
+ // A race that ends under this phone's eyes has its shot of the line (`pocketFilms`).
+ if((next==='won'||next==='over')&&state==='playing'&&!anew)net.call=1
  if(next!==state||anew&&next==='playing'){
   const begun=next==='playing'&&anew
   show(next)
@@ -539,6 +545,15 @@ function pocketFrame(dt){
   const n=v+r*(T-t)/1000
   put(r<0&&v>0?max(0,n):n)
  }
+ pocketRecord(T)
+ pocketFilms()
+ // The three ticks and the go, for a phone that plays the band: the host's own cues stay with it.
+ // The first tick is the band's own. A clock that is set right by a hair never ticks twice.
+ const beat=Math.ceil(countdown/.62)
+ if(state==='playing'&&beat<net.beat){
+  if(net.beat<9)onCue?.(beat?'tick':'go',null,beat)
+  net.beat=beat
+ }
  const live=state==='playing'&&!countdown
  // The wheel in the hands turns with the thumb, before the host has heard of it.
  const own=cars[net.me]
@@ -568,6 +583,149 @@ function pocketFrame(dt){
  shake=net.shake=max(0,net.shake-dt)
 }
 
+// ---------------------------------------------------------------- a view: the finish on film
+// The host's two films are poses, one for every tick of the race (`lineFilm` in finish.js, `tape`
+// in race.js). A view has those poses in the pictures it draws from, so nothing more is sent: it
+// keeps the last two and a half seconds before the line, a pose every 120th of a second by the
+// host's clock, and cuts both films out of them when it hears who crossed the line.
+const pocketReel={frames:[],next:0,count:0,k:0,wait:0,line:false,tape:false,crossed:[]}
+const pocketReelSize=300,pocketTick=1000/120
+const pocketWay=poseKeys.map(key=>key==='s'||key==='x'||key==='meters')
+// One kart at one moment of the host's clock, between two pictures and never past the newest.
+// 0 where there is nothing to film: no picture, another round, or a race that stands still.
+function pocketShot(p,T,dst){
+ const ring=pocketIn.rings[p.i]
+ if(!ring?.length)return 0
+ let b=ring.length-1
+ while(b>0&&ring[b-1].t>=T)b--
+ const next=ring[b],prev=ring[b-1],round=pocketIn.round&255
+ if(next.round!==round||T>next.t)return 0
+ let a=next,f=0
+ if(T<next.t){
+  if(prev?.round!==round)return 0
+  a=prev;f=(T-prev.t)/max(1e-3,next.t-prev.t)
+ }
+ const parked=frame=>!chase&&frame.v[pocketKey.s]>=finishLine&&!frame.v[pocketKey.v]
+ const still=!next.moving,home=parked(next)
+ // Two pictures are not blended when the later one is no part of the drive:
+ // - A kart is parked in the very tick it crosses the line in, so the first picture from beyond
+ //   the line has it at a standstill, its hands and its fizz at rest. Blended, it slowed down
+ //   before the line and crossed it up to three ticks late, and a rival it beat by a nose was
+ //   level with it in the picture.
+ // - The picture a race stops in is laid out for the result: the winner in the middle of the
+ //   road, in Cap Chase at the start. Two players who cross the line within a picture of each
+ //   other end the race there.
+ // Up to such a picture the film runs on from the one before, at the speed the kart had, and
+ // no further than where it was parked.
+ if(still||home&&a!==next&&!parked(a)){
+  const run=(T-a.t)/1000
+  if(still&&(a===next||!a.moving)||run>.2)return 0
+  for(let k=0;k<poseKeys.length;k++)dst[poseKeys[k]]=a.v[k]
+  if(!dst.stuck&&!dst.rewind&&!parked(a)){
+   let go=dst.v*run*(dst.drag?.84:1)
+   if(home)go=min(go,max(0,next.v[pocketKey.s]-dst.s))
+   dst.s+=go;dst.meters+=go;dst.x=clamp(dst.x+dst.vx*run,-railLimit(p),railLimit(p))
+  }
+  return parked(a)?2:1
+ }
+ for(let k=0;k<poseKeys.length;k++){
+  const u=a.v[k],v=next.v[k]
+  dst[poseKeys[k]]=pocketStepAt[k]?(f<.5?u:v):u+(v-u)*f
+ }
+ return home?2:1
+}
+function pocketRecord(T){
+ const reel=pocketReel
+ if(reel.line&&reel.tape||!Number.isFinite(T))return
+ // Only what every kart has a picture for: a tick waits for the pictures on their way.
+ let limit=T
+ for(const p of cars)limit=min(limit,pocketIn.rings[p.i]?.at(-1)?.t??-Infinity)
+ const k=Math.floor(limit/pocketTick)
+ if(!(chase?time>chaseLength-3:cars.some(p=>p.s>=finishLine-230))){reel.k=k;return}
+ // After a pause, or a phone that stood still, the film goes on from where the race does.
+ if(!(k-reel.k<=60))reel.k=k-1
+ while(reel.k<k){
+  const at=++reel.k*pocketTick
+  const frame=reel.frames[reel.next]??=cars.map(()=>({}))
+  const before=reel.count?reel.frames[mod(reel.next-1,pocketReelSize)]:null
+  let whole=true
+  for(const p of cars){
+   const dst=frame[p.i],got=pocketShot(p,at,dst)
+   if(!got){whole=false;break}
+   dst.offRoad=false
+   if(chase||dst.s<finishLine)continue
+   // The first tick beyond the line is the crossing. A kart that was home when the film began
+   // crossed long ago.
+   const since=reel.crossed[p.i]??=before?reel.k:-9
+   if(got===2&&before)for(let n=0;n<poseKeys.length;n++)if(!pocketWay[n])dst[poseKeys[n]]=before[p.i][poseKeys[n]]
+   // It leaves the road after the line, as on the host, but not before a rival's close finish
+   // is over, which is cut to the tick: a phone's ticks are not the race's own.
+   dst.offRoad=reel.k-since>2
+  }
+  if(!whole)continue
+  frame.k=reel.k
+  reel.next=(reel.next+1)%pocketReelSize;reel.count=min(pocketReelSize,reel.count+1)
+ }
+}
+// The last of the reel up to a tick, oldest first, as a film of its own.
+function pocketCut(end,most){
+ const reel=pocketReel,out=[]
+ for(let i=0;i<reel.count&&out.length<most;i++){
+  const frame=reel.frames[mod(reel.next-1-i,pocketReelSize)]
+  if(frame.k<=end)out.unshift(frame.map(pose=>({...pose})))
+ }
+ return out
+}
+// The host's clock counts whole ticks, and a crossing lies inside one.
+const pocketTickAfter=seconds=>Math.ceil(seconds/STEP-1e-6)*STEP
+function pocketFilms(){
+ const reel=pocketReel,net=pocketIn
+ // A crossing is told in words, a little after the pictures of it. One that is not on the reel by
+ // then, on a page that was loaded after it or through a link that stood still, is left out.
+ const cut=(p,most)=>{
+  const at=reel.crossed[p.i]
+  if(at>0)return pocketCut(at,most)
+  return at===undefined&&++reel.wait<90?null:[]
+ }
+ if(!chase&&!reel.tape&&cars.some(p=>p.finish)){
+  const first=sortedCars()[0],frames=cut(first,241)
+  if(frames){
+   reel.tape=true;reel.wait=0
+   if(frames.length>24){
+    tape.frames=frames;tape.next=0
+    tape.stamp=first.finish;tape.winner=first.i;tape.end=pocketTickAfter(first.finish)
+   }
+  }
+ }
+ if(!chase&&!reel.line&&cars.some(p=>p.human&&p.finish)){
+  const focus=sortedCars().find(p=>p.human),frames=cut(focus,80)
+  if(frames){
+   reel.line=true;reel.wait=0
+   if(frames.length>24){
+    lineFilm.frames=frames;lineFilm.next=0
+    lineFilm.focus=focus.i;lineFilm.end=pocketTickAfter(focus.finish)
+   }
+  }
+ }
+ if(tape.stamp)tape.stamp=cars[tape.winner].finish||tape.stamp
+ if(!net.call)return
+ // Cap Chase has no line: its shot ends with the last moment the karts moved in.
+ if(chase&&!reel.line){
+  const frames=pocketCut(Infinity,80)
+  reel.line=reel.tape=true
+  if(frames.length>24){
+   lineFilm.frames=frames;lineFilm.next=0
+   lineFilm.focus=sortedCars()[0].i;lineFilm.end=chaseLength
+  }
+ }
+ // The result is on the screen. The shot goes with it, or a moment later when the crossing
+ // that ended the race is still on its way.
+ if(reel.line||!cars.some(p=>p.human&&p.finish)||++net.call>24){
+  net.call=0
+  if(state==='won'||state==='over')announceLine()
+ }
+}
+
 // ---------------------------------------------------------------- both: a picture a phone can draw
 // A phone has a quarter of a laptop's graphics. Draw fewer pixels until the frames come on time,
 // and more again when there is time to spare. `renderTrim` in engine.js scales the 3D layer only.
@@ -595,5 +753,16 @@ if(pocketRole){
  // The pad page on top takes every touch and has the sound's first tap.
  window.pocketLink={role:pocketRole,ready:()=>!!renderer&&cars.length>0&&typeof _last==='number',
   hear:pocketHear,event:pocketEvent,local:pocketLocal,sound:()=>_unlockSound(),
-  failed:()=>!renderer||graphicsLost,seat:link=>seatLocalPad(link),open:()=>wantRoom()}
+  failed:()=>!renderer||graphicsLost,seat:link=>seatLocalPad(link),open:()=>wantRoom(),
+  // Whether this phone has the winner's film, for its Finish cam button.
+  film:()=>!!tape.stamp,
+  // A friend's phone plays the band when its owner turns it on, at the level of the pad's own
+  // sounds. Neither is kept with the game's own settings: those are for this address as a big screen.
+  music:(on,gain=.8)=>{
+   _muted=!on
+   if(!on)return
+   window.soundFrame?.turn?.(gain)
+   _unlockSound()
+  },
+  raised:()=>!!window.soundFrame?.raised?.()}
 }

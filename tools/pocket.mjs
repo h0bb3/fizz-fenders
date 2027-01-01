@@ -17,6 +17,12 @@ if(role){
   cars:cars.map(p=>({s:p.s,x:p.x,v:p.v,lap:p.lap,item:p.item,finish:p.finish||0,human:!!p.human,drift:p.drift,notice:p.noticeTime>0?p.notice:'',
    threat:p.threat?[p.threat.from.i,p.threat.id]:null,kept:p.kept,takes:p.takes,stuck:p.stuck>0})),
   order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer),
+  // The two films of a finish: how long, where they end, and where every kart is 0, 8 and 24 ticks before that.
+  film:(()=>{
+   const cut=f=>({n:f.frames.length,end:f.end,poses:[0,8,24].map(i=>f.frames[mod(f.next-1-i,f.frames.length)].map(q=>[q.s,q.x,q.v,q.offRoad?1:0]))})
+   return {line:lineFilm.end?{...cut(lineFilm),focus:lineFilm.focus,duration:lineFilm.duration,close:!!lineFilm.close,rival:lineFilm.rival,stop:lineFilm.stop,span:lineFilm.span}:null,
+    tape:tape.stamp?{...cut(tape),stamp:tape.stamp,winner:tape.winner}:null}
+  })(),
   sane:Number.isFinite(shake)&&typeof seats==='number'&&Array.prototype.map.x===undefined&&cars.every(p=>p.toString===Object.prototype.toString&&p.valueOf===Object.prototype.valueOf)})`
  if(role==='host'){
   // Two phones: this one, and one that is told the race. What it is told goes to the parent.
@@ -119,6 +125,40 @@ if(role){
    // The view shows the host as it was a moment ago. What changes by itself is compared with that.
    const lately=pick=>truth.slice(-30).some(f=>JSON.stringify(pick(f))===JSON.stringify(pick(seen)))
    host.send(['run',`mode='${mode}'`])
+   // The finish on film: a view cuts its own out of the pictures it drew from, and it is the host's.
+   const films={n:0,close:0,worst:0}
+   const sameFilm=(there,here,what)=>{
+    for(const name of ['line','tape']){
+     const a=there.film[name],b=here.film[name]
+     assert.equal(!!b,!!a,what+': the '+name+' film on the host '+!!a+', on the phone '+!!b)
+     if(!a)continue
+     films.n++
+     const lead=name==='line'?a.focus:a.winner
+     if(name==='line'){
+      for(const key of ['focus','duration','close','rival'])assert.equal(b[key],a[key],what+': '+key+' of the shot of the line')
+      assert(Math.abs(b.stop-a.stop)<1/119&&Math.abs(b.span-a.span)<.02,what+': the shot stops at '+b.stop+' for '+b.span+' s, on the host at '+a.stop+' for '+a.span)
+      if(a.close)films.close++
+     }else{
+      assert.equal(b.winner,a.winner);assert.equal(b.stamp,a.stamp)
+     }
+     assert(Math.abs(b.end-a.end)<1/119,what+': the '+name+' film ends at '+b.end+', on the host at '+a.end)
+     assert(b.n>=Math.min(a.n,name==='line'?80:241)-30,what+': the '+name+' film has '+b.n+' frames, on the host '+a.n)
+     for(const [k,frame] of a.poses.entries())for(const [i,[s,x,v,off]] of frame.entries()){
+      const [s2,x2,v2,off2]=b.poses[k][i]
+      // A kart that has left the road is not drawn: where it is parked says nothing.
+      if(off&&off2)continue
+      // The kart the film is about, and a rival it beat or lost to by a nose, are in the picture to the end.
+      if(!k&&(i===lead||name==='line'&&a.close&&i===a.rival)){
+       assert(!off2,what+': kart '+i+' is gone from the last frame of the '+name+' film')
+       assert(!v||v2>v*.8,what+': kart '+i+' stands still in the last frame of the '+name+' film')
+      }
+      if(off!==off2)continue
+      const along=Math.abs(s2-s),across=Math.abs(x2-x)
+      films.worst=Math.max(films.worst,along)
+      assert(along<1.2&&across<.5,what+': kart '+i+' '+[8,24][k-1]+' ticks before the end of the '+name+' film is '+along.toFixed(2)+' m along and '+across.toFixed(2)+' m across from the host\'s')
+     }
+    }
+   }
 
    // ---- The garage, then a race ----
    await settle(30)
@@ -217,6 +257,8 @@ if(role){
    assert.notEqual(there.state,'playing','the race ends')
    assert.equal(here.state,there.state)
    assert.deepEqual(here.order,there.order);assert.deepEqual(here.cars.map(p=>p.finish),there.cars.map(p=>p.finish));assert.equal(here.hero,there.hero)
+   assert(there.film.line&&there.film.tape,'the host has both films')
+   sameFilm(there,here,'race')
 
    // ---- Again, and then Cap Chase with the cap changing hands ----
    host.send(['run','startRound()'])
@@ -235,6 +277,13 @@ if(role){
    for(let i=0;i<60*3;i++)await frame()
    ;[there,here]=await both()
    assert(Math.abs(here.cars[3].kept-there.cars[3].kept)<.5,'time with the cap: '+here.cars[3].kept+' '+there.cars[3].kept)
+   // The chase runs out: its shot ends with the last moment the karts moved in.
+   host.send(['run','time=chaseLength-4'])
+   for(let i=0;i<60*8&&truth.at(-1).state==='playing';i++)await frame(false)
+   ;[there,here]=await both()
+   assert.notEqual(there.state,'playing','the chase ends');assert.equal(here.state,there.state)
+   assert(there.film.line&&!there.film.tape,'the host has the shot of a chase')
+   sameFilm(there,here,'chase')
 
    // ---- Cap Chase on a course that is no arena: Tab offers every course there ----
    const again=`for(const entry of phones)if(entry)entry.ready=true;startRound()`
@@ -251,10 +300,14 @@ if(role){
    host.send(['run',again])
    await settle(40)
    assert.equal(seen.state,'playing');assert.equal(seen.heat,0)
-   host.send(['run','for(const p of cars){p.item=0;p.s=finishLine-40-p.i*7;p.lap=laps;p.highest=p.s}'])
+   // A computer driver comes home a nose ahead of the first phone: the shot stops where that one
+   // crossed, and it is parked in that very tick.
+   host.send(['run','for(const p of cars){p.item=0;p.s=finishLine-40-p.i*7;p.lap=laps;p.highest=p.s;p.v=58;p.boost=0};cars[3].s=finishLine-38.5;cars[3].highest=cars[3].s'])
    for(let i=0;i<60*40&&truth.at(-1).state==='playing';i++)await frame(false)
    ;[there,here]=await both()
    assert.notEqual(there.state,'playing');assert.deepEqual(here.totals,there.totals)
+   assert(there.film.line?.close&&there.film.line.rival===3&&there.order[0]===3,'the heat was no close loss: '+JSON.stringify([there.order,there.film.line?.close,there.film.line?.rival]))
+   sameFilm(there,here,'heat')
    host.send(['run','startRound()'])
    ;[there,here]=await both()
    assert.equal(there.heat,1);assert.equal(here.heat,1);assert.equal(here.course,there.course);assert.equal(here.state,'playing')
@@ -298,7 +351,8 @@ if(role){
    assert.equal(JSON.stringify(after.cars.map(p=>p.human)),JSON.stringify(JSON.parse(before).cars.map(p=>p.human)))
    assert(worst.along<6&&worst.side<1.2&&worst.clock<.12,JSON.stringify(worst))
    console.log(mode,'link',lag+'–'+(lag+jitter)+' ms,',Math.round(loss*100)+' % of pictures lost · the view draws',Math.round(where.delay),'ms behind the newest picture · off by at most',
-    worst.along.toFixed(2),'m along and',worst.side.toFixed(2),'m across,',(sum.along/sum.n).toFixed(2),'m on average · clock',(worst.clock*1000).toFixed(0),'ms')
+    worst.along.toFixed(2),'m along and',worst.side.toFixed(2),'m across,',(sum.along/sum.n).toFixed(2),'m on average · clock',(worst.clock*1000).toFixed(0),'ms ·',
+    films.n,'films of a finish,',films.close,'close, within',films.worst.toFixed(2),'m of the host\'s')
   }finally{host.kill();view.kill()}
  }
  console.log('pocket ok')

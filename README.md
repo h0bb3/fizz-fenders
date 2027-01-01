@@ -72,7 +72,7 @@ No big screen? The game also runs on the phones themselves, and each player sees
 3. Everybody picks a driver and a kart and taps **Ready**. The first phone chooses mode, course and speed and taps **Race!**
 4. Each phone shows the race from behind its own kart, with its place, lap and drink. The controls lie on top: the stick and the tilt steer as above, **Drink** and **Drift** are under the left thumb.
 
-The first phone runs the race and sends it to the others, directly when the phones are on the same network. Keep it in the foreground: put away, it pauses the race for everybody. Music plays on the first phone only. Time Trial is for one phone.
+The first phone runs the race and sends it to the others, directly when the phones are on the same network. Keep it in the foreground: put away, it pauses the race for everybody. Every phone shows the finish on film, and **Finish cam** on the results replays the winner's run-in. Music plays on the first phone; a friend who sits somewhere else turns it on for their own phone with **Music** under ☰. Time Trial is for one phone.
 
 ## Seven drinks
 

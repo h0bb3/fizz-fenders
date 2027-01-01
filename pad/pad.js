@@ -2,7 +2,7 @@ import {connect} from './connection.js'
 import {neutral} from './transport.js'
 import {skin} from './config.js'
 import {grip} from './grip.js'
-import {play, follow, volume, nextVolume} from './sound.js'
+import {play, follow, volume, nextVolume, steps} from './sound.js'
 
 const $ = id => document.getElementById(id)
 const input = neutral()
@@ -61,6 +61,8 @@ function openView(role) {
       // The room opens from the tap on the start card, and after this seat.
       if (entered) api.open()
     } else {
+      $('music').hidden = false
+      tune()
       // What the host said before this view could hear is gone: ask for all
       // of it again, once the question can be sent.
       const ask = () => { if (!send.action?.('view',phase || 'title')) setTimeout(ask,250) }
@@ -262,7 +264,23 @@ function sheet(open) {
 tap('gear', () => sheet($('sheet').hidden))
 tap('done', () => sheet(false))
 $('volume').lastElementChild.textContent = volume()
-tap('volume', () => { $('volume').lastElementChild.textContent = nextVolume() })
+tap('volume', () => { $('volume').lastElementChild.textContent = nextVolume(); tune() })
+// The band, on a phone that draws a friend's race: off until its owner wants
+// it, since friends in one room have the host's phone playing it. The level
+// is the one of this pad's own sounds. Sound starts from a tap only, so any
+// later tap asks again.
+let music = false
+try { music = localStorage.getItem('padMusic') === '1' } catch {}
+function tune() {
+  $('music').lastElementChild.textContent = music ? 'On' : 'Off'
+  $('music').setAttribute('aria-pressed',music)
+  if (!hosting) game()?.music(music,steps.find(step => step.name === volume())?.gain ?? 0)
+}
+tap('music', () => {
+  music = !music
+  try { localStorage.setItem('padMusic',music ? '1' : '0') } catch {}
+  tune()
+})
 
 // ---- Sideways, the start card and the thumbs ----
 // Sideways: plenty of phones are locked to portrait by their owner, and an
@@ -366,6 +384,7 @@ function command(action) {
 }
 // A game that had not loaded at the start card takes its sound from any later tap.
 if (hosting) document.addEventListener('pointerup',() => game()?.sound(),true)
+else document.addEventListener('pointerup',() => { if (music) tune() },true)
 
 // ---- The way in, on the phone that runs the race ----
 // The game says which room it has (`invite` in the title event): a code,
@@ -467,7 +486,8 @@ function startCorner(action) {
   if (action) cornerTimer = setTimeout(()=>{ button.disabled = false },550)
 }
 function gauges(g) {
-  follow(g)
+  // A phone that plays the band itself tunes its tells to that band.
+  follow(music && !hosting && game() ? {...g,raised:game().raised()} : g)
   // No big screen: this phone draws the race itself, under the pad.
   if (g.pocket && !view) openView('view')
   const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
@@ -539,7 +559,8 @@ function gauges(g) {
   $('ready').setAttribute('aria-pressed',!!g.ready)
   $('start').hidden = !title || !g.leader
   $('start').disabled = g.tips || !g.canStart
-  $('rear').hidden = done || (!live && !(finished && g.film))
+  // The Finish cam is the film this phone has: its own, where it drew the race.
+  $('rear').hidden = done || (!live && !(finished && g.film && (!view || game()?.film())))
   $('rear').textContent = finished ? 'Finish cam' : 'Rear'
   startCorner(live && g.leader ? (g.card ? 'skip' : 'pause') : null)
   $('pause').hidden = !live || !g.leader

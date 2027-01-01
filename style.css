@@ -374,6 +374,9 @@ button#enableSound{position:fixed;z-index:91;top:1.6%;left:2%;margin:0;padding:.
 .pocket [data-field="seamHint"]:not(:empty){font-size:2vw;bottom:17%}
 .pocket [data-field="mirror"]{font-size:1.8vw}
 .pocket .watching [data-field="liveSeat"]{font-size:1.8vw;bottom:17%}
+/* The films of the finish, clear of the pad's buttons: those lie along the foot and in the top right corner. */
+.pocket #finishCall footer{bottom:27%}
+.pocket #review header{padding-right:27%}
 /* Somebody who came with a phone and has no keys: the game can run on the phones alone. */
 #pocketPlay{display:none}
 @media (hover:none) and (pointer:coarse){

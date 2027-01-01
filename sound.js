@@ -137,10 +137,13 @@ function play(name){
  if(name==='rag'&&countdown){shot('needle');at=now+.35}
  tune=source(name,still,tunes[name],{at});tune.started=at;count(name)
 }
+// A phone that draws a friend's race (pocket.js) plays the band for its own driver: the last lap,
+// the dive, the Still Soda and the result are that seat's. Its own moments are its pad's to play.
+const mine=p=>!pocketView||p.i===ownSeat
 function finalStretch(){
  if(trial)return false
  if(chase)return time>chaseLength-10
- return cars.some(p=>p.human&&musicState(p).lastLap)
+ return cars.some(p=>p.human&&mine(p)&&musicState(p).lastLap)
 }
 function direct(){
  if(reel.act==='shut')return ''
@@ -150,7 +153,7 @@ function direct(){
   return trial?'rag':finalStretch()?'last':'race'
  }
  if(state==='won'||state==='over'){
-  const sting=state==='won'?'win':'lose'
+  const sting=state==='won'&&(!pocketView||hero===ownSeat)?'win':'lose'
   if(raced){
    stopClock()
    // The shot of the line belongs to the bell and the crowd. The music of the results comes with the podium.
@@ -180,7 +183,7 @@ const slowed=now=>slow?slow.from+(.3-slow.from)*clamp((now-slow.at)/slow.length)
 const turning=now=>leaving?.until>now?[tune,leaving]:[tune]
 function holdStill(hush){
  const banded=tune&&loops[tune.name]&&state==='playing'&&!countdown
- const threat=cars.find(p=>p.human&&p.threat?.id===6)?.threat
+ const threat=cars.find(p=>p.human&&mine(p)&&p.threat?.id===6)?.threat
  const now=ctx.currentTime
  if(hush){
   if(freeze!=='silent'){freeze='silent';glide(still.gain,0,.008);glide(effects.gain,0,.008);count('silence')}
@@ -209,7 +212,7 @@ function holdStill(hush){
 
 // ---- what every seat hears of its own kart
 function mixSeat(p,active){
- const me=seat[p.i],here=active&&p.i<seats&&!p.finish
+ const me=seat[p.i],here=active&&p.i<seats&&!p.finish&&!pocketView
  // Somebody who left takes their motor along.
  if(p.i>=seats)for(const name in me.loop){fade(me.loop[name]);delete me.loop[name]}
  for(const name of beds)if(here&&!me.loop[name]&&buffers[name])me.loop[name]=source(name,me.bus,-90)
@@ -309,7 +312,7 @@ function toll(){
 const gatesBy=s=>10*Math.floor(s/lengthM)+clamp(Math.floor((mod(s,lengthM)-lengthM+204)/20)+1,0,10)
 function gates(p,active){
  const me=seat[p.i],n=gatesBy(p.s)
- if(active&&p.i<seats&&!p.finish&&n>me.gates&&!p.rewind)shot('gate'+(10-mod(n-1,10)),p)
+ if(active&&p.i<seats&&mine(p)&&!p.finish&&n>me.gates&&!p.rewind)shot('gate'+(10-mod(n-1,10)),p)
  me.gates=active?max(me.gates,n):n
 }
 // A place gained or lost counts once it has held for most of a second. Only when you race alone.
@@ -375,7 +378,7 @@ function soundFrame(dt,mix){
   for(let i=0;i<4;i++)gates(cars[i],active)
   toll()
  }else stopClock()
- const racing=cars.slice(0,seats).filter(p=>!p.finish)
+ const racing=cars.slice(0,seats).filter(p=>!p.finish&&mine(p))
  const under=active&&racing.length?racing.filter(p=>musicState(p).underwater).length/racing.length:0
  // One of four under water takes a quarter of the way down. The tune drops into the sea with the last of them.
  glide(wash.frequency,20000*(480/20000)**(mix.paused||state==='help'&&_helpFrom==='paused'?.42:under),.07)
@@ -406,6 +409,8 @@ soundFrame.restore=()=>{
 }
 // The band plays the last lap a tone up. The phones follow the key.
 soundFrame.raised=()=>!!tune&&inLast()
+// The level for this visit alone, from a phone's pad. The game's own volume stays as it was saved.
+soundFrame.turn=gain=>{volume=clamp(.8*Math.sqrt(clamp(+gain||0)/.8))}
 addEventListener('online',()=>{if(again)again=1})
 // For the checks: what is playing and how often each sound was heard, by name and seat (-1 is the room).
 soundFrame.check=()=>({format,volume,failed,names:[...new Set(all)],newYear,buffers,loading,tune:tune?.name||'',started:tune?.started,freeze,heard,seat,ctx,out,trim,wash,duck,still,effects,rate:tune?.s.playbackRate.value})

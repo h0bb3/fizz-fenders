@@ -6,7 +6,8 @@ import {blockAnalytics,fakeSensor,pose,enter,stick} from './network.js'
 
 // The game on phones alone: no big screen. One phone opens the room and runs
 // the race under its own pad, another joins with the code and draws the same
-// race through its own driver's lens. Direct and forced relay, one Chromium.
+// race through its own driver's lens, with the finish on film and, when its
+// owner wants it, the band. Direct and forced relay, one Chromium.
 // SHOTS=folder keeps pictures of both phones. ONLY=rtc or relay runs one.
 // LIVE=1 plays it on the published game, through its own signalling, with the counter blocked.
 const port=Number(process.env.SOFA_PORT||8646)
@@ -144,6 +145,24 @@ async function play(transport){
     link.hear=bytes=>{heard.pictures++;hear(bytes)}
     link.event=data=>{data.pp?heard.text++:heard.events++;event(data)}
   })
+  // ---- The band is the host's, until a friend turns it on in ☰ ----
+  assert.equal(await inner(guest,'_audio===null'),true,'a phone that only draws is silent until asked')
+  assert.equal(await inner(host,'_audio.state'),'running')
+  await host.locator('#gear').tap()
+  assert(await host.locator('#music').isHidden(),'the phone that runs the race has no switch: it plays the band')
+  await host.waitForTimeout(400)
+  await host.locator('#done').tap()
+  await guest.locator('#gear').tap()
+  assert.equal(await guest.locator('#music').textContent(),'MusicOff')
+  await guest.waitForTimeout(400)
+  await shot(guest,'settings-guest')
+  await guest.locator('#music').tap()
+  assert.equal(await guest.locator('#music').textContent(),'MusicOn')
+  await guest.locator('#done').tap()
+  await until(guest,'_audio?.state==="running"&&!_muted&&soundFrame.check().tune==="menu"',60000)
+  // Its own setting, not the game's: this address as a big screen keeps what it had.
+  assert.equal(await inner(guest,'saved.get("muted",false)'),false)
+  const sounds='(()=>{const h=soundFrame.check().heard;return {tick:h["tick:-1"]||0,go:h["go:-1"]||0,race:h.race||0,motor:soundFrame.check().seat.filter(me=>Object.keys(me.loop).length).length}})()'
   await guest.locator('#cast .pick').nth(3).tap()
   await until(host,'crew[1]===3')
   await shot(guest,'lobby-guest')
@@ -178,6 +197,10 @@ async function play(transport){
   await until(guest,'cars[1].turn>.3')
   await push(0,1)
   await shot(host,'race-host');await shot(guest,'race-guest')
+  // The band counted the race in and plays it. The motors and a player's own moments stay with
+  // the host's phone and with the pad.
+  await until(guest,'soundFrame.check().tune==="race"',60000)
+  assert.deepEqual(await inner(guest,sounds),{tick:3,go:1,race:1,motor:0})
   const glance='JSON.stringify({t:time,s:cars.map(p=>p.s),item:cars.map(p=>p.item),lap:cars.map(p=>p.lap)})'
   const [there,here]=(await Promise.all([inner(host,glance),inner(guest,glance)])).map(JSON.parse)
   assert(Math.abs(there.t-here.t)<1.5,'clock: '+there.t+' '+here.t)
@@ -236,7 +259,13 @@ async function play(transport){
 
   // ---- The line: the same table on both ----
   await stick(host,0,1);await stick(guest,0,1)
+  // Every phone has the shot of the line: the host from its race, a friend's from the pictures it drew.
+  const watch=`window.filmed={shot:0,call:0,at:0};setInterval(()=>{if(lineFilm.duration){filmed.shot++;filmed.at||=performance.now();filmed.focus=lineFilm.focus;filmed.close=!!lineFilm.close
+   if(!document.querySelector('#finishCall').hidden)filmed.call++}},20)`
+  await inner(host,watch);await inner(guest,watch)
   await inner(host,'for(const p of cars){p.item=0;p.s=finishLine-50-(p.human?45:0)-p.i*5;p.lap=laps;p.highest=p.s}')
+  await until(guest,'lineFilm.duration>0&&lineFilm.elapsed>.5',90000)
+  await shot(guest,'film-guest')
   await Promise.all([phase(host,'results',90000),phase(guest,'results',90000)])
   await until(guest,'state!=="playing"&&document.querySelector("#over-detail").textContent.length>20')
   const table='document.querySelector("#over-title").textContent+"|"+document.querySelector("#over-detail").textContent+"|"+document.querySelector("#over-best").textContent'
@@ -247,6 +276,37 @@ async function play(transport){
   await host.mouse.up();await guest.mouse.up()
   await host.waitForTimeout(2600)
   await shot(host,'results-host');await shot(guest,'results-guest')
+  const [filmThere,filmHere]=[await inner(host,'filmed'),await inner(guest,'filmed')]
+  assert(filmThere.shot>20&&filmThere.call>20,'the host showed the line: '+JSON.stringify(filmThere))
+  assert(filmHere.shot>20&&filmHere.call>20,'the friend\'s phone showed the line: '+JSON.stringify(filmHere))
+  assert.equal(filmHere.focus,filmThere.focus);assert.equal(filmHere.close,filmThere.close)
+  const strip='JSON.stringify({n:tape.frames.length,stamp:tape.stamp,winner:tape.winner,end:+tape.end.toFixed(3),line:lineFilm.frames.length,stop:+lineFilm.stop.toFixed(3)})'
+  const [tapeThere,tapeHere]=[JSON.parse(await inner(host,strip)),JSON.parse(await inner(guest,strip))]
+  assert.equal(tapeHere.stamp,tapeThere.stamp);assert.equal(tapeHere.winner,tapeThere.winner)
+  assert(Math.abs(tapeHere.end-tapeThere.end)<.01&&Math.abs(tapeHere.stop-tapeThere.stop)<.01,JSON.stringify([tapeThere,tapeHere]))
+  assert(tapeHere.n>60&&tapeHere.line>40,'the films on the friend\'s phone: '+JSON.stringify([tapeThere,tapeHere]))
+  // The podium's tune is for this phone's own driver.
+  await until(guest,'soundFrame.check().heard[state==="won"&&hero===ownSeat?"win":"lose"]>=1',30000)
+  // Finish cam: the winner's run-in, on the phone that holds the button.
+  for(const p of [host,guest]){
+    assert.equal(await p.locator('#rear').textContent(),'Finish cam')
+    const box=await p.locator('#rear').boundingBox()
+    await p.mouse.move(box.x+box.width/2,box.y+box.height/2)
+    await p.mouse.down()
+    await until(p,'!document.querySelector("#review").hidden&&filmTime>.3')
+    if(p===guest)await shot(guest,'cam-guest')
+    await p.mouse.up()
+    await until(p,'document.querySelector("#review").hidden')
+  }
+  assert.equal(await inner(host,'document.querySelector("#review").hidden'),true)
+  // And off again: the band is silent, the pad keeps its own sounds.
+  await guest.locator('#gear').tap()
+  await guest.waitForTimeout(400)
+  await guest.locator('#music').tap()
+  assert.equal(await guest.locator('#music').textContent(),'MusicOff')
+  await guest.locator('#done').tap()
+  await until(guest,'_muted===true')
+  assert.equal(await guest.evaluate(()=>localStorage.getItem('padMusic')),'0')
 
   // ---- Again, then the garage, then another mode ----
   await host.locator('#next').tap()
