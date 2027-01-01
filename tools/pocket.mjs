@@ -1,0 +1,184 @@
+// The game on phones alone (pocket.js), without a browser: the host's game and one phone's view of it, each in
+// a node process of its own (tools/bare.mjs), with a link between them that is late, uneven and lossy.
+// It checks what a picture cannot show: that the view holds what the host holds, a little later.
+//   node tools/pocket.mjs                 direct (pictures on the unreliable stream) and relay (pictures as text)
+//   LAG=80 JITTER=40 LOSS=.1 node tools/pocket.mjs     a worse link; the defaults are 35 ms, 20 ms and 3 %
+// Prints how far the view's karts are from where the host had them at the moment the view shows.
+import {fork} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import assert from 'node:assert/strict'
+
+const role=process.env.POCKET_ROLE
+if(role){
+ const {game}=await import('./bare.mjs')
+ const g=game('.','#seed=5&drinks=1&iris=0&cards=0&weave=0&pocket='+role),run=g.run
+ for(let i=0;i<400&&!run('typeof cars==="object"&&cars.length');i++)await new Promise(done=>setImmediate(done))
+ const state=`({state,time,seats,own:ownSeat,mode:modeId,course:zone,laps,crew:[...crew],hero,holder:holder?holder.i:-1,
+  cars:cars.map(p=>({s:p.s,x:p.x,v:p.v,lap:p.lap,item:p.item,finish:p.finish||0,human:!!p.human,drift:p.drift,notice:p.noticeTime>0?p.notice:'',
+   threat:p.threat?[p.threat.from.i,p.threat.id]:null,kept:p.kept,takes:p.takes,stuck:p.stuck>0})),
+  order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer)})`
+ if(role==='host'){
+  // Two phones: this one, and one that is told the race. What it is told goes to the parent.
+  globalThis.told=[]
+  run(`globalThis.mode='rtc'
+   const fake=(local)=>({slot:local?'local':1,local,connected:true,age:0,rtt:20,input:{steer:0,axes:false,level:0},seq:0,get transport(){return local?'local':mode},
+    kick(){},picture(bytes){if(local||mode!=='rtc')return false;told.push(['p',Buffer.from(bytes).toString('base64')]);return true},
+    send(event){if(!local&&(event.pk||event.pc||event.pp))told.push(['e',JSON.stringify(event)]);return true}})
+   // The phone that runs the race, as the pad page seats it, and a second one.
+   seatLocalPad({event(){}}).input({gas:true,axes:true,level:1});acceptPhone(fake(false))
+   for(const entry of phones)if(entry)entry.ready=true`)
+  process.on('message',([what,arg])=>{
+   if(what==='run')run(arg)
+   if(what==='frame'){
+    // One frame of the host: its clock, its steps and what it sends.
+    globalThis.tick=arg
+    run(`if(state==='playing'&&!reelBusy()){setPad(0,1,{steer:.25*Math.sin(tick/900),gas:1,brake:0});setPad(1,1|(Math.sin(tick/1300)>.6?16:0),{steer:.4*Math.sin(tick/700),gas:1,brake:0})
+     for(let n=0;n<2&&state==='playing';n++)update(1/120)}
+     pocketPublish()`)
+    process.send(['told',globalThis.told.splice(0),run(state)])
+   }
+  })
+ }else process.on('message',([what,arg])=>{
+  if(what==='p')run('pocketHear')(Uint8Array.from(Buffer.from(arg,'base64')).buffer)
+  if(what==='e')run('pocketEvent')(JSON.parse(arg))
+  if(what==='frame'){
+   globalThis.tick=arg
+   run('pocketFrame(1/60)')
+   process.send(['seen',run(state),run('({T:pocketNow(performance.now()),delay:pocketIn.delay,queue:pocketIn.queue.length})')])
+  }
+ })
+ process.send(['ready'])
+}else{
+ const lag=+(process.env.LAG??35),jitter=+(process.env.JITTER??20),loss=+(process.env.LOSS??.03)
+ let seed=7
+ const random=()=>(seed=seed*1664525+1013904223>>>0)/4294967296
+ for(const mode of ['rtc','relay']){
+  const child=name=>{
+   const c=fork(fileURLToPath(import.meta.url),{env:{...process.env,POCKET_ROLE:name}})
+   c.inbox=[];c.waiters=[]
+   c.on('message',m=>c.waiters.length?c.waiters.shift()(m):c.inbox.push(m))
+   c.on('exit',code=>{if(code){console.error(name,'stopped');process.exit(1)}})
+   c.next=()=>c.inbox.length?Promise.resolve(c.inbox.shift()):new Promise(done=>c.waiters.push(done))
+   return c
+  }
+  const host=child('host'),view=child('view')
+  try{
+   await host.next();await view.next()
+   // The view's clock is another phone's: it starts somewhere else.
+   const skew=123456.5
+   let tick=1000,wire=[],truth=[],seen,where
+   const worst={along:0,side:0,clock:0},sum={along:0,n:0}
+   const frame=async(check=true)=>{
+    tick+=1000/60
+    host.send(['frame',tick])
+    const [,told,there]=await host.next()
+    truth.push({t:tick,...there})
+    if(truth.length>90)truth.shift()
+    for(const [kind,data] of told){
+     // The unreliable stream loses and reorders. The reliable one is only late, and keeps its order.
+     if(kind==='p'&&random()<loss)continue
+     const at=tick+lag+random()*jitter
+     wire.push({at:kind==='e'?Math.max(at,wire.findLast(w=>w.kind==='e')?.at??0):at,kind,data})
+    }
+    wire.sort((a,b)=>a.at-b.at)
+    while(wire.length&&wire[0].at<=tick){const w=wire.shift();view.send([w.kind,w.data])}
+    view.send(['frame',tick+skew])
+    ;[,seen,where]=await view.next()
+    if(!check||seen.state!=='playing'||there.state!=='playing'||!(there.time>2))return
+    // Where the host had each kart at the moment the view shows.
+    // The view reckons in the host's clock, whatever its own says.
+    const T=where.T,b=truth.findIndex(f=>f.t>=T)
+    if(b<1)return
+    const a=truth[b-1],z=truth[b],f=(T-a.t)/(z.t-a.t)
+    for(const [i,p] of seen.cars.entries()){
+     const along=Math.abs(p.s-(a.cars[i].s+(z.cars[i].s-a.cars[i].s)*f)),side=Math.abs(p.x-(a.cars[i].x+(z.cars[i].x-a.cars[i].x)*f))
+     worst.along=Math.max(worst.along,along);worst.side=Math.max(worst.side,side)
+     sum.along+=along;sum.n++
+    }
+    worst.clock=Math.max(worst.clock,Math.abs(seen.time-(a.time+(z.time-a.time)*f)))
+   }
+   // Long enough for a word to cross the link and for the view to come to it.
+   const slack=Math.ceil((lag+jitter+260)*.06)
+   const settle=async n=>{for(let i=0;i<n+slack;i++)await frame(false)}
+   const both=async()=>{await settle(40);return [truth.at(-1),seen]}
+   host.send(['run',`mode='${mode}'`])
+
+   // ---- The garage, then a race ----
+   await settle(30)
+   assert.equal(seen.state,'title')
+   host.send(['run','startRound()'])
+   await settle(20)
+   assert.equal(seen.state,'playing','the view follows into the race')
+   assert.equal(seen.own,1);assert.equal(seen.seats,2)
+   for(const key of ['mode','course','laps','crew'])assert.deepEqual(seen[key],truth.at(-1)[key],key)
+   for(let i=0;i<60*14;i++)await frame()
+   let [there,here]=[truth.at(-1),seen]
+   assert(there.cars[0].s>200&&there.cars[1].s>200,'both phones drive')
+   for(const [i,p] of here.cars.entries()){
+    assert.equal(p.lap,there.cars[i].lap);assert.equal(p.human,there.cars[i].human)
+   }
+   // Drinks, a throw on its way and a word on the screen: each where the host has it.
+   host.send(['run',`cars[1].item=1;cars[0].item=4;cars[0].threat={from:cars[1],id:1,left:3,total:3};cars[1].notice='<b>HELLO</b>';cars[1].noticeTime=3`])
+   ;[there,here]=await both()
+   assert.deepEqual(here.cars.map(p=>p.item),there.cars.map(p=>p.item))
+   assert.deepEqual(there.cars[0].threat,[1,1],'the host still has the throw')
+   assert.deepEqual(here.cars[0].threat,[1,1]);assert.equal(here.cars[1].notice,'<b>HELLO</b>')
+   host.send(['run','cars[0].threat=null'])
+   ;[there,here]=await both()
+   assert.equal(here.cars[0].threat,null)
+
+   // ---- A pause holds the view still, and the race goes on from where it was ----
+   host.send(['run',`show('paused')`])
+   await settle(30)
+   assert.equal(seen.state,'paused')
+   const held=seen.cars.map(p=>p.s)
+   await settle(30)
+   assert.deepEqual(seen.cars.map(p=>p.s),held)
+   host.send(['run',`show('playing')`])
+   await settle(20)
+   assert.equal(seen.state,'playing')
+   for(let i=0;i<60*3;i++)await frame()
+
+   // ---- The line: the same order and the same times, to the last digit ----
+   host.send(['run','for(const p of cars){p.item=0;p.s=finishLine-40-p.i*7;p.lap=laps;p.highest=p.s}'])
+   for(let i=0;i<60*40&&truth.at(-1).state==='playing';i++)await frame(false)
+   ;[there,here]=await both()
+   assert.notEqual(there.state,'playing','the race ends')
+   assert.equal(here.state,there.state)
+   assert.deepEqual(here.order,there.order);assert.deepEqual(here.cars.map(p=>p.finish),there.cars.map(p=>p.finish));assert.equal(here.hero,there.hero)
+
+   // ---- Again, and then Cap Chase with the cap changing hands ----
+   host.send(['run','startRound()'])
+   await settle(30)
+   assert.equal(seen.state,'playing');assert(seen.time<1&&seen.cars.every(p=>!p.finish&&p.s<5),'a new round')
+   host.send(['run',`show('title');reset();selectMode(2)`])
+   await settle(30)
+   assert.equal(seen.state,'title')
+   host.send(['run','for(const entry of phones)if(entry)entry.ready=true;startRound()'])
+   await settle(30)
+   assert.equal(seen.state,'playing');assert.equal(seen.mode,2);assert.equal(seen.course,truth.at(-1).course)
+   for(let i=0;i<60*4;i++)await frame()
+   host.send(['run','takeCap(cars[3])'])
+   ;[there,here]=await both()
+   assert.equal(there.holder,3);assert.equal(here.holder,3)
+   for(let i=0;i<60*3;i++)await frame()
+   ;[there,here]=await both()
+   assert(Math.abs(here.cars[3].kept-there.cars[3].kept)<.5,'time with the cap: '+here.cars[3].kept+' '+there.cars[3].kept)
+
+   // ---- What the view refuses: a host is another player's phone ----
+   const before=JSON.stringify(seen)
+   for(const bad of [{pk:{t:0,u:[[1,'__proto__.x',1],[1,'obj',null],[1,'constructor',1],[0,'notice',{$o:1}],[0,'item','<img>'],[9,'item',1],[0,'kart.pilot',null]]}},
+    {pk:{t:0,s:{state:'playing',round:3,me:7,cfg:{seats:2}}}},{pk:{t:0,s:{state:'title',me:0,cfg:{seats:99,crew:[0,0,0,0,0,0],kart:[0,0,0,0],mode:0,cls:0,course:0,heat:0}}}},
+    {pc:[1,0,1,'{"t":0,"u":[[0,"vehicle",null]]}']},{pp:'AAAA'},{pk:null},{pk:'x'}])view.send(['e',JSON.stringify(bad)])
+   view.send(['p',Buffer.from([70,0,1,0,0,0,0,0,0,0,0,0,200,255,255,255,255]).toString('base64')])
+   view.send(['frame',tick+skew])
+   const [,after]=await view.next()
+   assert.equal(after.state,'playing');assert.equal(after.own,1);assert.equal(typeof after.cars[0].item,'number')
+   assert.equal(JSON.stringify(after.cars.map(p=>p.human)),JSON.stringify(JSON.parse(before).cars.map(p=>p.human)))
+   assert(worst.along<6&&worst.side<1.2&&worst.clock<.12,JSON.stringify(worst))
+   console.log(mode,'link',lag+'–'+(lag+jitter)+' ms,',Math.round(loss*100)+' % of pictures lost · the view draws',Math.round(where.delay),'ms behind the newest picture · off by at most',
+    worst.along.toFixed(2),'m along and',worst.side.toFixed(2),'m across,',(sum.along/sum.n).toFixed(2),'m on average · clock',(worst.clock*1000).toFixed(0),'ms')
+  }finally{host.kill();view.kill()}
+ }
+ console.log('pocket ok')
+}

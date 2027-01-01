@@ -78,7 +78,7 @@ function greeting(k,p,act,title,dt){
 const veilOn=driverLook==='ink'&&launchParam('veil')!=='0'
 function clearSight(k,p,dt){
  let hidden=0
- if(veilOn&&dt&&state==='playing'&&p.human&&p.i<views&&!lookingBack(p)){
+ if(veilOn&&dt&&state==='playing'&&p.human&&(ownSeat<0?p.i<views:p.i===ownSeat)&&!lookingBack(p)){
   // The lens is the last frame's. Head and hat fill an ellipse on the screen.
   const lens=cams[p.i],at=y=>k.toon.group.localToWorld(V(0,y,0)).project(lens)
   const low=at(1.05),high=at(2.3+k.toon.tall),y=(low.y+high.y)/2,h=abs(high.y-low.y)/2,w=h*1.05/lens.aspect

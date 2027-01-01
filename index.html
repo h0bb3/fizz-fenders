@@ -7,6 +7,8 @@
 <meta name="description" content="Shake your soda and surf the wake at Splashcap Bay">
 <link rel="canonical" href="https://h0bb3.github.io/fizz-fenders/">
 <script src="visits.js"></script>
+<!-- As the view under a phone's pad this page is no visit of its own. The races are still counted. -->
+<script>if(/^#pocket=/.test(location.hash))window.goatcounter={no_onload:true}</script>
 <script data-goatcounter="https://h0bb3.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
@@ -43,6 +45,7 @@
  <div id="cupInfo" hidden></div>
  <button id="prix"></button><button id="chase"></button><button id="trial"></button><button id="party"></button>
  <div id="garage"></div>
+ <a id="pocketPlay" href="pad/#host">No big screen? <b>Play on this phone</b></a>
  <button id="openPhones" disabled>Phones · Coming soon</button>
  <div id="join" hidden><a id="qr" target="_blank" rel="noopener" aria-label="Open phone controller"></a><div><span id="scanTitle">SCAN TO JOIN</span><strong id="code"></strong><div id="joinURL"></div><div id="peers"><button aria-label="Remove waiting P1">1</button><button aria-label="Remove waiting P2">2</button><button aria-label="Remove waiting P3">3</button><button aria-label="Remove waiting P4">4</button></div><div id="phoneWait" role="status"></div><div id="phoneHint" hidden>Tap a waiting number to remove</div><button id="leaveRoom">Close room</button></div></div>
  <div id="guide">
@@ -137,6 +140,7 @@
 <script src="lineup.js"></script>
 <script src="snap.js"></script>
 <script src="reel.js"></script>
+<script src="pocket.js"></script>
 <script src="sound.js"></script>
 <script src="main.js"></script>
 </body>

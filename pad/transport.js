@@ -30,8 +30,8 @@ function bounded(value, depth = 0) {
 
 // Ordered signalling, two negotiated SCTP streams, one irreversible switch per connection.
 export class Peer {
-  constructor({host, signal, onMode, onEvent, onInput, timeout = 3500}) {
-    Object.assign(this, {host, signal, onMode, onEvent, onInput})
+  constructor({host, signal, onMode, onEvent, onInput, onPicture, timeout = 3500}) {
+    Object.assign(this, {host, signal, onMode, onEvent, onInput, onPicture})
     this.queue = Promise.resolve()
     this.ice = []
     this.timer = setTimeout(() => this.fallback(), timeout)
@@ -74,6 +74,14 @@ export class Peer {
     }
     const admitInput = budget(120), admitEvent = budget(30)
     state.onmessage = ({data}) => {
+      // The other way on the same unreliable stream, the host sends a phone
+      // that draws its own view pictures of the race. Only a phone takes one,
+      // and only from its own host: it is drawn, never passed on.
+      if (!this.host) {
+        if (!this.closed && this.mode === 'rtc' && data instanceof ArrayBuffer && data.byteLength <= 1200)
+          this.onPicture?.(data)
+        return
+      }
       if (!admitInput()) return
       if (!this.host || this.closed || this.mode !== 'rtc' || !(data instanceof ArrayBuffer) || data.byteLength !== 8) return
       const d = new DataView(data)
@@ -150,6 +158,14 @@ export class Peer {
     d.setInt16(4, frame[1])
     d.setUint16(6, frame[2])
     try { this.state.send(d.buffer); return true } catch { return false }
+  }
+  // A picture of the race for a phone that draws its own view (pocket.js).
+  // Only the host sends one, only directly, and a late one is dropped: the
+  // next is 17 ms away. Over the relay the pictures travel as events.
+  picture(bytes) {
+    if (this.closed || !this.host || this.mode !== 'rtc' || !(bytes instanceof ArrayBuffer) || bytes.byteLength > 1200) return false
+    if (this.state.readyState !== 'open' || this.state.bufferedAmount > 4096) return false
+    try { this.state.send(bytes); return true } catch { return false }
   }
   close() {
     this.closed = true

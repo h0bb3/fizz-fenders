@@ -7,10 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <title>Fizz Fenders</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="pad.css?9">
+<link rel="stylesheet" href="pad.css?10">
 </head>
 <body>
 <div id="stage">
+<iframe id="view" title="The race" tabindex="-1" aria-hidden="true" hidden></iframe>
 <header>
   <strong id="number" aria-label="Player">–</strong>
   <div class="info"><b id="title"></b><span id="quality" role="status">Connecting…</span></div>
@@ -37,6 +38,7 @@
   <button id="track" data-action="track"><small>Track</small><span></span></button>
   <button id="mode" data-action="mode"><small>Mode</small><span></span></button>
   <button id="klass" data-action="class"><small>Speed</small><span></span></button>
+  <button id="invite" hidden><canvas id="inviteQR" width="1" height="1" hidden></canvas><b id="inviteCode"></b><small id="inviteNote"></small></button>
 </main>
 <main id="drive">
   <section class="steer">
@@ -72,6 +74,7 @@
   <button id="done">Done</button>
 </aside>
 <div id="toast" role="status" hidden></div>
+<div id="away" role="status" hidden>Waiting for the host…</div>
 </div>
 <aside id="gate" hidden>
   <strong>FIZZ FENDERS</strong>
@@ -89,7 +92,8 @@
   <strong>FIZZ FENDERS</strong>
   <b></b>
   <form><input id="room" aria-label="Room code" placeholder="ABC234" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="6" pattern="[a-hjkmnp-zA-HJKMNP-Z2-9]{6}"><button>Join</button></form>
+  <button id="hostHere">Start a game on this phone</button>
 </aside>
-<script type="module" src="pad.js?13"></script>
+<script type="module" src="pad.js?14"></script>
 </body>
 </html>

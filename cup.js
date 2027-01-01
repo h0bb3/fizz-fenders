@@ -89,17 +89,27 @@ function awardCup(){
  const table=order.slice().sort((a,b)=>totals[b.i]-totals[a.i])
  const winner=final?table[0]:order[0]
  hero=winner.i;winner.x=0;winner.s=finishLine
+ endRound(winner.human,{title:final?'CUP · '+winnerTitle(winner):'FIZZ CUP',detail:''})
+ const board=cupBoard(order)
+ $('over-detail').innerHTML=board.detail
+ $('over-best').textContent=board.best
+}
+// The heat and the standings after it, from what the karts and `totals` hold. A phone that only
+// draws builds the same table from what its host has sent (pocket.js).
+function cupBoard(order=sortedCars()){
+ const final=heat===cupIds.length-1
+ const table=order.slice().sort((a,b)=>totals[b.i]-totals[a.i])
+ const winner=final?table[0]:order[0]
  const rows=table.map((p,i)=>{
   const label=p.human?'<small>P'+(p.i+1)+'</small>':''
   const pos=order.indexOf(p)
   return '<div class="result'+(p.human?' human':'')+'"><b>'+(i+1)+'</b>'+portraits[p.id]+'<span>'+escapeHTML(roster[p.id].name)+'</span>'+label+
    '<em>'+ordinal(pos+1).toLowerCase()+' &nbsp; +'+prizes[pos]+'</em><span>'+totals[p.i]+(totals[p.i]===1?' pt':' pts')+'</span></div>'
  }).join('')
- endRound(winner.human,{title:final?'CUP · '+winnerTitle(winner):'FIZZ CUP',detail:''})
  const digits=finishDigits(order),first=order[0]
  const heatCall='HEAT '+(heat+1)+' · '+escapeHTML(circuits[zone].name.toUpperCase())
  const result=seats===1?'YOU · '+ordinal(order.indexOf(player)+1)+' · '+(player.finish?formatScore(player.finish,digits):'DNF'):''
  const heatWinner=escapeHTML(roster[first.id].name.toUpperCase())+' · '+formatScore(first.finish,digits)
- $('over-detail').innerHTML='<div class="roundLabel">'+heatCall+'<b>HEAT WINNER &nbsp; '+heatWinner+'</b>'+result+'</div><div class="cupRanks">CUP STANDINGS</div><div class="order">'+rows+'</div>'
- $('over-best').textContent=final?'Cup champion · '+totals[winner.i]+' points':'Up next · '+circuits[cupIds[heat+1]].name
+ return {detail:'<div class="roundLabel">'+heatCall+'<b>HEAT WINNER &nbsp; '+heatWinner+'</b>'+result+'</div><div class="cupRanks">CUP STANDINGS</div><div class="order">'+rows+'</div>',
+  best:final?'Cup champion · '+totals[winner.i]+' points':'Up next · '+circuits[cupIds[heat+1]].name}
 }

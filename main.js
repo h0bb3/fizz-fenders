@@ -68,6 +68,8 @@ function frame(timestamp) {
   const dt = Math.min(Math.max(0,(now-(_last??now))/1000), .1);_last=now;       // a hidden window must not leap ahead
 
   readGamepads()
+  // A phone that only draws has no keys of its own: its host decides everything.
+  if (pocketView) { _pressed.clear(); _stepPressed.clear(); _clicks.clear() }
   const waiting = runReel(dt);
   if (!waiting && (state === 'over' || state === 'won')) {
     // The page keeps Tab and Enter from the browser, so the choice between
@@ -101,7 +103,8 @@ function frame(timestamp) {
   } else if(wasPressed('restart')) { startRound() } else if (wasPressed('pause')) {
     show('paused');
   }
-  if (irisOpening()) _stepPressed.clear();
+  if (pocketView) pocketFrame(dt);    // a phone that only draws: the host has the simulation
+  else if (irisOpening()) _stepPressed.clear();
   else if (state === 'playing' && !waiting) {
     _accumulator += dt;
     for (let steps = 0; _accumulator + 1e-9 >= STEP && steps < 12 && state === 'playing'; steps++) {
@@ -115,17 +118,23 @@ function frame(timestamp) {
   }
   _pressed.clear();
   _clicks.clear();
+  if (pocketHost) pocketPublish();
+  // Under a phone's lobby nobody sees the garage. Draw it now and then, which keeps it warm,
+  // and leave the phone's processor to the pad on top.
+  if (pocketRole && state === 'title' && !waiting && !irisOpening() && ++_unseen % 8) { pumpSound(dt); return }
 
   if (typeof draw === 'function') draw(dt, _accumulator / STEP);
   pumpSound(dt)
   shake = Math.max(0, shake - dt);
   const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
-  camera.position.x += shakeX;
-  camera.position.y += shakeY;
+  const lens = ownSeat > 0 ? cams[ownSeat] : camera;   // a phone draws its own seat's lens alone
+  lens.position.x += shakeX;
+  lens.position.y += shakeY;
   if (!reviewFinish(dt) && !celebrate(dt) && !lineUp(dt)) renderRace();
-  camera.position.x -= shakeX;
-  camera.position.y -= shakeY;
+  lens.position.x -= shakeX;
+  lens.position.y -= shakeY;
 }
+let _unseen = 0
 
 // Only the labelled controls start a round. A click anywhere else can
 // enable sound without also accepting a rematch.

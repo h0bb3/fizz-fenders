@@ -1,0 +1,245 @@
+import {chromium} from 'playwright-core'
+import {once} from 'node:events'
+import assert from 'node:assert/strict'
+import {createServer} from '../server/server.js'
+import {blockAnalytics,fakeSensor,pose,enter,stick} from './network.js'
+
+// The game on phones alone: no big screen. One phone opens the room and runs
+// the race under its own pad, another joins with the code and draws the same
+// race through its own driver's lens. Direct and forced relay, one Chromium.
+// SHOTS=folder keeps pictures of both phones. ONLY=rtc or relay runs one.
+const port=Number(process.env.SOFA_PORT||8646)
+const root='http://127.0.0.1:'+port+'/'
+const shots=process.env.SHOTS, only=process.env.ONLY
+const server=createServer()
+let browser
+const open={}
+try {
+  server.listen(port,'127.0.0.1')
+  await once(server,'listening')
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
+    args:['--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding',
+      '--enable-gpu','--use-gl=angle','--use-angle='+(process.env.ANGLE||'gl'),'--ignore-gpu-blocklist',
+      '--host-resolver-rules=MAP gc.zgo.at ~NOTFOUND,MAP goatcounter.com ~NOTFOUND,MAP *.goatcounter.com ~NOTFOUND']})
+  for(const transport of ['rtc','relay'])if(!only||only===transport){
+    try{await play(transport)}
+    catch(error){
+      // What each phone and the game under it held when it went wrong.
+      for(const [name,p] of Object.entries(open)){
+        const seen=await p.evaluate(()=>{
+          let game
+          try{game=document.querySelector('#view').contentWindow.eval(`({state,time:+time.toFixed(2),countdown,seats,own:ownSeat,card:reelBusy(),s:cars.map(p=>Math.round(p.s)),auto:cars.map(p=>+!!p.autopilot),
+            phones:phones.map(e=>e&&{ready:e.ready,age:Math.round(e.pad.age),mode:e.pad.transport,lost:e.lost}),view:{off:pocketIn.off,delay:Math.round(pocketIn.delay),queue:pocketIn.queue.length,ready:pocketIn.ready}})`)}catch(e){game=String(e)}
+          return {phase:document.body.dataset.phase,quality:document.querySelector('#quality').textContent,ready:document.querySelector('#ready').textContent,
+            start:document.querySelector('#start').disabled,ended:!document.querySelector('#end').hidden,game}
+        }).catch(e=>String(e).split('\n')[0])
+        console.error(transport,name,JSON.stringify(seen))
+      }
+      throw error
+    }
+  }
+  console.log('pocket ok')
+} finally {
+  await browser?.close()
+  server.shutdown()
+}
+
+async function play(transport){
+  const errors=[]
+  async function phone(){
+    const p=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:2})
+    p.setDefaultTimeout(30000)
+    p.on('pageerror',e=>{errors.push(e);console.error(e)})
+    await blockAnalytics(p)
+    await fakeSensor(p)
+    // Runs in the pad page and in the game under it.
+    await p.addInitScript(relay=>{
+      if(relay)window.RTCPeerConnection=undefined
+      Element.prototype.requestFullscreen=async()=>{}
+    },transport==='relay')
+    return p
+  }
+  // The game under a phone's pad.
+  const inner=(p,code)=>p.evaluate(code=>document.querySelector('#view').contentWindow.eval(code),code)
+  const until=(p,code,timeout=30000)=>p.waitForFunction(code=>{
+    try{return document.querySelector('#view').contentWindow.eval(code)}catch{return false}
+  },code,{timeout})
+  const phase=(p,name,timeout=30000)=>p.waitForFunction(name=>document.body.dataset.phase===name,name,{timeout})
+  const shot=async(p,name)=>{if(shots)await p.screenshot({path:shots+'/'+transport+'-'+name+'.png'})}
+  // A phone that was away for a moment is not ready any more: say it again.
+  async function allReady(pages,host){
+    for(let n=0;n<60&&await host.locator('#start').isDisabled();n++){
+      for(const p of pages)if(await p.locator('#ready').textContent()==='Ready')await p.locator('#ready').tap()
+      await host.waitForTimeout(250)
+    }
+    assert(!await host.locator('#start').isDisabled(),'everybody ready')
+  }
+
+  // ---- One phone alone: it opens a room, and can race before anybody comes ----
+  const host=await phone()
+  open.host=host
+  await host.goto(root+'pad/#host')
+  await enter(host)
+  await host.evaluate(({beta,gamma})=>hold(beta,gamma),pose(0))
+  await host.waitForFunction(()=>document.querySelector('#inviteCode').textContent.length===6&&
+    document.querySelector('#inviteQR').width>40&&!document.querySelector('#invite').hidden)
+  const code=await host.locator('#inviteCode').textContent()
+  assert.match(code,/^[A-HJKMNP-Z2-9]{6}$/)
+  assert.equal(await inner(host,'pocketRole'),'host')
+  assert.equal(await host.locator('#quality').textContent(),'This phone')
+  assert.equal(await host.locator('#number').textContent(),'P1')
+  // The view under the pad is no visit of its own, and nothing is sent.
+  assert.equal(await inner(host,'window.goatcounter.no_onload===true&&!window.goatcounter.count'),true)
+  assert.equal(await inner(host,'document.documentElement.classList.contains("pocket")&&getComputedStyle(document.querySelector("#title")).display'),'none')
+  await shot(host,'lobby-host')
+  await allReady([host],host)
+  await host.locator('#start').tap()
+  await phase(host,'playing')
+  await until(host,'state==="playing"&&seats===1&&ownSeat===0&&views===1&&cars[0].human')
+  await until(host,'time>.4',60000)
+  await stick(host,0,1)
+  await until(host,'cars[0].v>5')
+  await host.mouse.up()
+  await host.locator('#pause').tap()
+  await phase(host,'paused')
+  await host.locator('#goHome').tap()
+  await phase(host,'title')
+  await until(host,'state==="title"')
+  assert.equal(await host.locator('#inviteCode').textContent(),code,'the room outlives a race')
+
+  // ---- A second phone comes in with the code ----
+  const guest=await phone()
+  open.guest=guest
+  await guest.goto(root+'pad/#'+code)
+  await enter(guest)
+  await guest.evaluate(({beta,gamma})=>hold(beta,gamma),pose(0))
+  // Nobody is ready before their own view of the race has loaded.
+  await guest.waitForFunction(()=>document.body.classList.contains('pocket'))
+  await guest.waitForFunction(()=>document.querySelector('#ready').textContent==='Ready'&&!document.querySelector('#ready').disabled,null,{timeout:90000})
+  assert.equal(await inner(guest,'pocketRole'),'view')
+  assert.equal(await guest.locator('#number').textContent(),'P2')
+  assert(await guest.locator('#invite').isHidden(),'only the host shows the way in')
+  await guest.waitForFunction(mode=>document.querySelector('#quality').textContent.startsWith(mode),transport==='rtc'?'Direct':'Relay')
+  assert.equal(await inner(host,'phones[1].pad.transport'),transport)
+  // Count what reaches the view, and how.
+  await guest.evaluate(()=>{
+    const link=document.querySelector('#view').contentWindow.pocketLink,hear=link.hear,event=link.event
+    window.heard={pictures:0,text:0,events:0}
+    link.hear=bytes=>{heard.pictures++;hear(bytes)}
+    link.event=data=>{data.pp?heard.text++:heard.events++;event(data)}
+  })
+  await guest.locator('#cast .pick').nth(3).tap()
+  await until(host,'crew[1]===3')
+  await shot(guest,'lobby-guest')
+  await allReady([guest,host],host)
+  await shot(host,'lobby-ready')
+  await host.locator('#start').tap()
+  await Promise.all([phase(host,'playing'),phase(guest,'playing')])
+  await until(guest,'state==="playing"&&pocketIn.ready')
+  const setup='JSON.stringify([seats,[...crew],carChoice.slice(0,seats),modeId,classId,selected,laps,views])'
+  assert.equal(await inner(guest,setup),await inner(host,setup),'the same round on both phones')
+  assert.equal(await inner(host,'ownSeat'),0)
+  assert.equal(await inner(guest,'ownSeat'),1)
+  await shot(guest,'card-guest')
+  // Each phone has its own driver's HUD, alone and over the whole screen.
+  await until(host,'time>.3',60000)
+  await until(guest,'time>.2&&!huds[1]("hud").hidden',60000)
+  assert.equal(await inner(guest,'huds[1]("hud").style.left+huds[0]("hud").hidden'),'0pxtrue')
+  assert.equal(await inner(host,'huds[0]("hud").style.left+huds[1]("hud").hidden'),'0pxtrue')
+  // Its own camera: behind its own kart.
+  const behind=seat=>`(()=>{const a=cams[${seat}].position,b=cars[${seat}].obj.position;return Math.hypot(a.x-b.x,a.z-b.z)<25})()`
+  await until(guest,behind(1))
+  await until(host,behind(0))
+
+  // ---- Driving: the guest's thumbs move its kart on the host, and the host's picture moves it on the guest ----
+  await stick(host,0,1)
+  const push=await stick(guest,0,1)
+  await until(host,'cars[1].s>30&&cars[0].s>30',60000)
+  await until(guest,'cars[1].s>30&&cars[0].s>30',60000)
+  await push(.9,1)
+  await until(host,'cars[1].turn>.3')
+  // The wheel in the hands follows the thumb on the phone itself.
+  await until(guest,'cars[1].turn>.3')
+  await push(0,1)
+  await shot(host,'race-host');await shot(guest,'race-guest')
+  const glance='JSON.stringify({t:time,s:cars.map(p=>p.s),item:cars.map(p=>p.item),lap:cars.map(p=>p.lap)})'
+  const [there,here]=(await Promise.all([inner(host,glance),inner(guest,glance)])).map(JSON.parse)
+  assert(Math.abs(there.t-here.t)<1.5,'clock: '+there.t+' '+here.t)
+  for(const [i,s] of there.s.entries())assert(Math.abs(s-here.s[i])<90,'kart '+i+': '+s+' '+here.s[i])
+  const heard=await guest.evaluate(()=>heard)
+  // Direct, the pictures come on the unreliable stream. Through the relay they are events of text.
+  if(transport==='rtc')assert(heard.pictures>20&&!heard.text,JSON.stringify(heard))
+  else assert(heard.text>8&&!heard.pictures,JSON.stringify(heard))
+  assert(heard.events>3,JSON.stringify(heard))
+  console.log(transport,'view:',JSON.stringify(await inner(guest,'({delay:Math.round(pocketIn.delay),jitter:Math.round(pocketIn.jit),gap:Math.round(pocketIn.gap),trim:renderTrim})')),JSON.stringify(heard))
+  // A drink in the hand shows on the button, with the picture the host's event names.
+  await inner(host,'cars[1].item=1;cars[0].item=2')
+  await guest.waitForFunction(()=>document.querySelector('#drink').classList.contains('art'))
+  await until(guest,'cars[1].item===1&&cars[0].item===2')
+
+  // ---- A pause is everybody's, and so is a host whose phone is put away ----
+  await host.locator('#pause').tap()
+  await Promise.all([phase(host,'paused'),phase(guest,'paused')])
+  await until(guest,'state==="paused"')
+  await shot(guest,'paused-guest')
+  const frozen=await inner(guest,'cars[0].s')
+  await guest.waitForTimeout(500)
+  assert.equal(await inner(guest,'cars[0].s'),frozen)
+  await host.locator('#next').tap()
+  await Promise.all([phase(host,'playing'),phase(guest,'playing')])
+  await until(guest,'state==="playing"')
+  await inner(host,`Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))`)
+  await until(host,'state==="paused"')
+  await phase(guest,'paused')
+  await inner(host,`delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))`)
+  await host.locator('#next').tap()
+  await Promise.all([phase(host,'playing'),phase(guest,'playing')])
+
+  // ---- The line: the same table on both ----
+  await stick(host,0,1);await stick(guest,0,1)
+  await inner(host,'for(const p of cars){p.item=0;p.s=finishLine-50-(p.human?45:0)-p.i*5;p.lap=laps;p.highest=p.s}')
+  await Promise.all([phase(host,'results',90000),phase(guest,'results',90000)])
+  await until(guest,'state!=="playing"&&document.querySelector("#over-detail").textContent.length>20')
+  const table='document.querySelector("#over-title").textContent+"|"+document.querySelector("#over-detail").textContent+"|"+document.querySelector("#over-best").textContent'
+  await guest.waitForTimeout(800)
+  assert.equal(await inner(guest,table),await inner(host,table),'one result')
+  assert.match(await guest.locator('#result').textContent(),/^(\d(ST|ND|RD|TH)|DNF) · /)
+  assert(await guest.locator('#next').isHidden()&&await guest.locator('#waiting').isVisible(),'the first phone decides what is next')
+  await host.mouse.up();await guest.mouse.up()
+  await host.waitForTimeout(2600)
+  await shot(host,'results-host');await shot(guest,'results-guest')
+
+  // ---- Again, then the garage, then another mode ----
+  await host.locator('#next').tap()
+  await Promise.all([phase(host,'playing'),phase(guest,'playing')])
+  await until(guest,'state==="playing"&&time<3&&cars[1].s<20&&!cars[1].finish')
+  await until(host,'time>.2',60000)
+  await host.locator('#pause').tap()
+  await phase(guest,'paused')
+  await host.locator('#goHome').tap()
+  await Promise.all([phase(host,'title'),phase(guest,'title')])
+  await until(guest,'state==="title"')
+  // Cap Chase, on its own course, with the cap where the host has it.
+  await host.locator('#mode').tap()
+  await until(host,'modeId===1')
+  await host.waitForTimeout(150)
+  await host.locator('#mode').tap()
+  await until(host,'modeId===2&&chase')
+  await allReady([guest,host],host)
+  await host.locator('#start').tap()
+  await Promise.all([phase(host,'playing'),phase(guest,'playing')])
+  await until(guest,'state==="playing"&&chase&&!!circuits[zone].arena')
+  assert.equal(await inner(guest,setup),await inner(host,setup))
+  await until(host,'time>.2',60000)
+  await inner(host,'holder=cars[1];lock=0')
+  await until(guest,'holder===cars[1]')
+  await shot(guest,'chase-guest')
+
+  // ---- The host goes: the others are told, and do not race on blind ----
+  await host.close()
+  await guest.waitForFunction(()=>!document.querySelector('#away').hidden||!document.querySelector('#end').hidden,null,{timeout:20000})
+  await shot(guest,'away-guest')
+  await guest.close()
+  assert.deepEqual(errors,[])
+  console.log(transport,'ok')
+}

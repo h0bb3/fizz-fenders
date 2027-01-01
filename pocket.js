@@ -1,0 +1,533 @@
+// The game on phones alone: no shared screen. Every phone shows the pad page (pad/) over this page
+// in a frame. On the phone that opened the room, #pocket=host, this is the whole game and that
+// phone is its own P1 (`seatLocalPad` in phones.js). On every other phone, #pocket=view, this page
+// only draws: the host sends the race and this page shows it through that phone's own driver's lens.
+//
+// Two streams leave the host for each phone:
+// - pictures, up to one per frame: for each kart the numbers a pose is made of (`poseKeys`), on the
+//   unreliable stream, so a late one is dropped. The phone draws a little behind the newest and
+//   blends two of them, or runs a short way on from the last when the next is late.
+// - the rest, in order and reliably, every 50 ms: whatever else a kart or the round holds that
+//   changed (`pocketLeaves`), what was thrown up as particles, and the screen the game is on.
+//   A number that only counts down or up with the clock is sent once, with its rate.
+// A view never sends anything back: its phone's own pad carries the input, as to a big screen.
+// What comes from the host is another player's word. A view takes numbers for numbers and text only
+// where there was text (which is only ever written as text), and builds its result tables itself.
+const pocketCap=900           // bytes of JSON in one event, under the transport's 1024
+const pocketSkip=new Set([...poseKeys,'i','id','model','fat','obj','aura','wave','guardBubble','kart','vehicle','fx',
+ 'history','historyHead','historySize','lastRack','contact','camX','fov','anim','next','seq','trail','strips','highest',
+ 'itemWait','nextDrink','turnLocal'])
+// These jump from one value to the next. Everything else in a picture is blended.
+const pocketSteps=new Set(['drift','braking','rewind',...poseSteps])
+const pocketStepAt=poseKeys.map(key=>pocketSteps.has(key))
+const pocketKey=Object.fromEntries(poseKeys.map((key,i)=>[key,i]))
+// What the round itself holds, by name: how to read it and how to put it back.
+let pocketVars
+function pocketWorld(){
+ if(pocketVars)return pocketVars
+ pocketVars={
+  time:[()=>time,v=>{time=score=v}],countdown:[()=>countdown,v=>{countdown=v}],
+  finishTimer:[()=>finishTimer,v=>{finishTimer=v}],hero:[()=>hero,v=>{if(cars[v])hero=v}],
+  holder:[()=>holder,v=>{holder=v}],lock:[()=>lock,v=>{lock=v}],freezeReady:[()=>freezeReady,v=>{freezeReady=v}],
+  capResult:[()=>capResult,v=>{capResult=v}],totals:[()=>totals,v=>{if(v?.length===totals.length)for(const [i,n] of v.entries())totals[i]=+n||0}]
+ }
+ for(const [k,d] of drinks.entries())pocketVars['d'+k]=[()=>d.reset,v=>{d.reset=v}]
+ return pocketVars
+}
+const pocketKinds={time:'number',countdown:'number',finishTimer:'number',hero:'number',holder:'car',lock:'number',
+ freezeReady:'number',capResult:'cars',totals:'numbers'}
+
+// ---------------------------------------------------------------- the host
+const pocketOut={pictureAt:0,batchAt:0,turn:0,tick:0,events:[],seen:new Map(),shake:0}
+// A leaf is [car or -1, path, value]. A kart in a leaf is {$c:seat} and a plain object {$o:1},
+// with its own leaves under it.
+function pocketLeaf(v){
+ if(v===null||typeof v==='boolean'||typeof v==='string')return v
+ if(typeof v==='number')return Number.isFinite(v)?v:undefined
+ if(typeof v!=='object')return undefined
+ if(cars.includes(v))return {$c:v.i}
+ if(Array.isArray(v)){
+  const list=v.map(pocketLeaf)
+  return list.length<=16&&list.every(a=>a!==undefined&&(a===null||typeof a!=='object'||'$c' in a))?list:undefined
+ }
+ return undefined
+}
+function pocketLeaves(){
+ const out=[]
+ const walk=(car,prefix,o,depth)=>{
+  for(const key of Object.keys(o)){
+   if(!depth&&pocketSkip.has(key))continue
+   const v=o[key],leaf=pocketLeaf(v)
+   if(leaf!==undefined)out.push([car,prefix+key,leaf])
+   else if(v&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype&&depth<2){
+    out.push([car,prefix+key,{$o:1}])
+    walk(car,prefix+key+'.',v,depth+1)
+   }
+  }
+ }
+ for(const p of cars)walk(p.i,'',p,0)
+ for(const [name,[read]] of Object.entries(pocketWorld())){
+  const leaf=pocketLeaf(read())
+  if(leaf!==undefined)out.push([-1,name,leaf])
+ }
+ return out
+}
+const pocketGuess=(rec,now)=>{
+ const v=rec.v+rec.r*(now-rec.t)/1000
+ return rec.r<0&&rec.v>0?max(0,v):v
+}
+function pocketPicture(now,moving){
+ const data=new DataView(new ArrayBuffer(12+cars.length*(9+poseKeys.length*4)))
+ data.setUint8(0,70);data.setUint8(1,phoneRound);data.setUint8(2,+moving)
+ data.setFloat64(4,now)
+ let at=12
+ const starts=[]
+ for(const p of cars){
+  starts.push(at)
+  data.setUint8(at,p.i)
+  let lo=0,hi=0,to=at+9
+  for(let k=0;k<poseKeys.length;k++){
+   const v=+p[poseKeys[k]]
+   if(!v||!Number.isFinite(v))continue
+   if(k<32)lo|=1<<k;else hi|=1<<(k-32)
+   data.setFloat32(to,v);to+=4
+  }
+  data.setUint32(at+1,lo>>>0);data.setUint32(at+5,hi>>>0)
+  at=to
+ }
+ return {bytes:data.buffer.slice(0,at),starts,end:at}
+}
+// Over the relay a picture is an event of text, so it has to be smaller: the field in two halves.
+function pocketHalves({bytes,starts,end}){
+ const whole=new Uint8Array(bytes),cut=starts[cars.length>>1]
+ const part=(from,to)=>{
+  const out=new Uint8Array(12+to-from)
+  out.set(whole.subarray(0,12));out.set(whole.subarray(from,to),12)
+  return btoa(String.fromCharCode(...out))
+ }
+ return end<=660?[part(12,end)]:[part(12,cut),part(cut,end)]
+}
+// One message, in as many events as it needs. False when the stream is full: say it again later.
+function pocketSend(pad,message){
+ const text=JSON.stringify(message)
+ if(text.length<=pocketCap-8&&new TextEncoder().encode(text).length<=pocketCap-8)return pad.send({pk:message})
+ const parts=[]
+ for(let at=0;at<text.length;){
+  let size=640
+  while(new TextEncoder().encode(JSON.stringify(text.slice(at,at+size))).length>pocketCap-60)size-=80
+  parts.push(text.slice(at,at+size));at+=size
+ }
+ const id=pad.pocketPart=(pad.pocketPart||0)%1000+1
+ return parts.every((part,i)=>pad.send({pc:[id,i,parts.length,part]}))
+}
+function pocketScreen(){
+ const done=state==='won'||state==='over'
+ return {state,from:_helpFrom,round:phoneRound,card:reelBusy(),
+  cfg:{seats,crew:[...crew],kart:carChoice.slice(),mode:modeId,cls:classId,course:selected,heat},
+  over:done?{title:$('over-title').textContent.slice(0,60)}:undefined}
+}
+function pocketTell(entry,seat,leaves,screen,now){
+ const pad=entry.pad,mine=entry.pocket??={sent:new Map(),screen:'',cfg:''}
+ const cfg=screen.round+JSON.stringify(screen.cfg),anew=cfg!==mine.cfg
+ const key=JSON.stringify(screen)
+ let said=false
+ const scene=()=>{
+  if(said||key===mine.screen&&!anew)return true
+  if(!pocketSend(pad,{t:now,s:{...screen,me:seat}}))return false
+  mine.screen=key;mine.cfg=cfg;said=true
+  return true
+ }
+ // A new round resets the view, so it comes first and everything after it is told again.
+ // A result comes last: the table is built from what the karts hold by then.
+ if(anew){
+  if(!scene())return
+  mine.sent.clear()
+ }
+ let batch=[],size=0
+ const flush=()=>{
+  const sent=!batch.length||pocketSend(pad,{t:now,u:batch.map(([leaf,r])=>r?[...leaf,r]:leaf)})
+  if(sent)for(const [[car,path,v],r,text] of batch){
+   const id=car+'.'+path
+   mine.sent.set(id,{v,r,t:now,text})
+   // A thing that is gone, or new, takes what hung under it along.
+   if(v===null||v?.$o)for(const other of mine.sent.keys())if(other.startsWith(id+'.'))mine.sent.delete(other)
+  }
+  batch=[];size=0
+  return sent
+ }
+ for(const leaf of leaves){
+  const [car,path,v]=leaf,id=car+'.'+path,rec=mine.sent.get(id),number=typeof v==='number'
+  const text=number?'':JSON.stringify(v)
+  const was=pocketOut.seen.get(id)
+  // A number that moves may be a little off for a while. One that has come to rest is told exactly:
+  // a finishing time is read to the thousandth.
+  const still=number&&was?.v===v
+  if(rec&&(number?typeof rec.v==='number'&&(still?rec.v===v&&!rec.r||!v&&pocketGuess(rec,now)===0:abs(v-pocketGuess(rec,now))<.03):rec.text===text))continue
+  const pace=number&&was&&typeof was.v==='number'&&now>was.t?(v-was.v)/(now-was.t)*1000:0
+  const r=abs(pace-1)<.2?1:abs(pace+1)<.2?-1:0
+  const cost=id.length+text.length+(number?20:0)+10
+  if(size+cost>pocketCap-120&&!flush())return
+  batch.push([number?[car,path,still?v:+v.toFixed(4)]:leaf,r,text]);size+=cost
+ }
+ if(!flush())return
+ const events=pocketOut.events.filter(e=>e[0]===0||e[1]===seat).slice(-24).map(e=>e[0]?[1,e[2],e[3]]:e)
+ if(events.length)pocketSend(pad,{t:now,e:events})
+ scene()
+}
+// Once per frame on the host, after the simulation has moved.
+function pocketPublish(){
+ const now=performance.now()
+ ownSeat=phones.findIndex(entry=>entry?.pad.local)
+ if(ownSeat>=0){
+  pocketOut.shake=max(0,pocketOut.shake-(now-(pocketOut.at??now))/1000)
+  shake=pocketOut.shake
+ }
+ pocketOut.at=now
+ pocketTrim(now)
+ const pads=phones.map((entry,seat)=>entry&&!entry.pad.local&&present(entry)?[entry,seat]:null).filter(Boolean)
+ const racing=state==='playing'||state==='paused'||state==='won'||state==='over'||state==='help'&&_helpFrom!=='title'
+ if(!pads.length){pocketOut.events.length=0;return}
+ const moving=state==='playing'&&!countdown&&!reelBusy()
+ if(state==='playing'||now-pocketOut.pictureAt>=200){
+  pocketOut.pictureAt=now
+  const picture=pocketPicture(now,moving),turn=++pocketOut.turn
+  let halves
+  for(const [entry] of pads){
+   if(entry.pad.picture(picture.bytes)||entry.pad.transport!=='relay'||turn%2)continue
+   // Through the relay a picture is an event of text, and events are counted (90 a second for
+   // everything a phone is told): thirty a second, half the field at a time.
+   halves??=pocketHalves(picture)
+   entry.pad.send({pp:halves[(turn>>1)%halves.length]})
+  }
+ }
+ if(now-pocketOut.batchAt<50)return
+ pocketOut.batchAt=now
+ const leaves=racing?pocketLeaves():[],screen=pocketScreen(),even=++pocketOut.tick%2===0
+ // Ten times a second through the relay, twenty directly.
+ for(const [entry,seat] of pads)if(even||entry.pad.transport!=='relay')pocketTell(entry,seat,leaves,screen,now)
+ pocketOut.seen.clear()
+ for(const [car,path,v] of leaves)pocketOut.seen.set(car+'.'+path,{v,t:now})
+ pocketOut.events.length=0
+}
+// What shakes a lens belongs to that driver alone, on the host's own phone as on the others.
+const pocketJolts={wall:x=>.055+.052*x,bump:()=>.062,land:()=>.105,hit:()=>.084,pop:()=>.07,tab:()=>.07,strip:()=>.07,jump:()=>.07,link:()=>.07}
+function pocketCue(name,p,x){
+ if(!p||!pocketJolts[name])return
+ if(pocketHost){
+  if(p.i===ownSeat)pocketOut.shake=max(pocketOut.shake,pocketJolts[name](+x||0))
+  if(p.human&&pocketOut.events.length<64)pocketOut.events.push([1,p.i,name,+(+x||0).toFixed(2)])
+ }
+}
+if(pocketHost){
+ const spray=burst
+ burst=function(p,c,n,x=p.x){
+  if(!settlingGrid&&typeof c==='number'&&pocketOut.events.length<64)pocketOut.events.push([0,p.i,c,n,+x.toFixed(2)])
+  spray(p,c,n,x)
+ }
+ // A phone that is put away stops drawing, and with it the race. Let nobody drive on blind.
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing'&&!reelBusy())show('paused')})
+}
+
+// ---------------------------------------------------------------- a view
+const pocketIn={off:null,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
+ rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[]}
+function pocketHear(bytes){
+ // The buffer comes from the pad page, another window: it is no ArrayBuffer of this one.
+ let data
+ try{data=new DataView(bytes)}catch{return}
+ if(data.byteLength<12||data.byteLength>1400||data.getUint8(0)!==70)return
+ const now=performance.now(),round=data.getUint8(1),moving=data.getUint8(2)&1,t=data.getFloat64(4),net=pocketIn
+ if(!Number.isFinite(t))return
+ // The host's clock, as near as the fastest picture so far says. It may drift, slowly.
+ const lead=now-t
+ if(net.off===null||lead<net.off||abs(lead-net.off)>2000)net.off=lead
+ else net.off+=min(.2,(lead-net.off)*.01)
+ net.heard=max(net.heard,t)
+ net.jit=max(lead-net.off,net.jit*.985)
+ net.at=now
+ let at=12
+ while(at+9<=data.byteLength){
+  const car=data.getUint8(at),lo=data.getUint32(at+1),hi=data.getUint32(at+5)
+  at+=9
+  if(car>=fieldSize)return
+  const ring=net.rings[car]??=[],old=ring.length>=24?ring.shift().v:null
+  const v=old||new Float32Array(poseKeys.length)
+  v.fill(0)
+  for(let k=0;k<poseKeys.length;k++){
+   if(!((k<32?lo>>>k:hi>>>(k-32))&1))continue
+   if(at+4>data.byteLength)return
+   const n=data.getFloat32(at);at+=4
+   v[k]=Number.isFinite(n)?n:0
+  }
+  // How far apart a kart's pictures come decides how far behind the newest this phone draws.
+  if(ring.length&&t>ring.at(-1).t)net.gap=mix(net.gap,min(250,t-ring.at(-1).t),.04)
+  // Pictures can overtake one another. Keep each kart's in the host's order.
+  let i=ring.length
+  while(i&&ring[i-1].t>t)i--
+  ring.splice(i,0,{t,round,moving,v})
+ }
+}
+// Events from the host, as the pad page hands them on.
+function pocketEvent(data){
+ const net=pocketIn
+ if(typeof data?.pp==='string'&&data.pp.length<=1400){
+  try{pocketHear(Uint8Array.from(atob(data.pp),c=>c.charCodeAt(0)).buffer)}catch{}
+ }else if(Array.isArray(data?.pc)){
+  const [id,i,n,text]=data.pc
+  if(typeof text!=='string'||!(n>0&&n<=64))return
+  if(net.parts?.id!==id)net.parts={id,list:[]}
+  net.parts.list[i]=text
+  if(i!==n-1||net.parts.list.length!==n||net.parts.list.includes(undefined))return
+  let message
+  try{message=JSON.parse(net.parts.list.join(''))}catch{}
+  net.parts=null
+  if(message&&typeof message==='object')net.queue.push({message,at:performance.now()})
+ }else if(data?.pk&&typeof data.pk==='object')net.queue.push({message:data.pk,at:performance.now()})
+ if(net.queue.length>600)net.queue.splice(0,net.queue.length-600)
+}
+// What the pad on this phone holds right now: the view looks back and turns its wheel at once.
+function pocketLocal(input){
+ pocketIn.local.steer=clamp(+input?.steer||0,-1,1)
+ pocketIn.local.back=!!input?.back
+}
+const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
+// The table of a result, from what the karts hold. Their last numbers come after the screen
+// does, so it is laid again with every word from the host while it shows.
+function pocketBoard(){
+ const over=pocketIn.over
+ if(!over||state!=='won'&&state!=='over')return
+ $('over-title').textContent=String(over.title??'').slice(0,60)
+ const board=cup?cupBoard():null
+ $('over-best').textContent=board?board.best:''
+ const detail=board?board.detail:standings()
+ if(detail!==pocketIn.board)$('over-detail').innerHTML=pocketIn.board=detail
+}
+// What a round is made of, as the host names it. Every part is an index into a list this page has too.
+function pocketFits(c,me){
+ return !!c&&pocketWhole(c.seats-1,4)&&pocketWhole(me,c.seats)&&pocketWhole(c.mode,3)&&pocketWhole(c.cls,fizzClasses.length)&&
+  pocketWhole(c.course,circuits.length)&&pocketWhole(c.heat,cupIds.length)&&Array.isArray(c.crew)&&c.crew.length===fieldSize&&
+  c.crew.every(id=>pocketWhole(id,roster.length))&&new Set(c.crew).size===fieldSize&&Array.isArray(c.kart)&&c.kart.length===4&&
+  c.kart.every(id=>pocketWhole(id,vehicles.length))&&!!circuits[c.course].arena===(c.mode===2)
+}
+function pocketSetup(c){
+ const net=pocketIn
+ seats=c.seats;keyboardSeats=0
+ for(let i=0;i<fieldSize;i++)crew[i]=c.crew[i]
+ for(let i=0;i<4;i++){
+  carChoice[i]=c.kart[i]
+  // Every seat is a phone here, for the words in the HUD.
+  phones[i]=i<seats?{stub:true,ready:true,pad:{connected:true,age:0,input:{steer:0}}}:null
+ }
+ driverID=crew[0];modelID=carChoice[0]
+ modeId=c.mode;cup=c.mode===1;chase=c.mode===2;trial=false
+ classId=c.cls;selected=c.course;heat=c.heat
+ // reset() moves a cup on by itself between heats. Here the host has said where it is.
+ const was=state
+ if(was!=='title')state='playing'
+ reset()
+ state=was
+ net.running.clear();net.turn=0
+ for(const p of cars)p.trail=0
+ warmField()
+}
+function pocketScene(s){
+ const net=pocketIn,c=s.cfg
+ if(!['title','playing','paused','won','over','help'].includes(s.state)||!pocketFits(c,s.me))return
+ net.me=ownSeat=s.me
+ // The garage is the pad's, on top of this page. What is chosen there is built here meanwhile,
+ // once it has stood for a moment, so that the course and the karts are there when the race starts:
+ // building them stops this phone's pad for as long as it takes.
+ if(s.state==='title'||s.state==='help'&&s.from==='title'){
+  if(state!=='title')show('title')
+  net.cfg='';net.over=null;net.ready=true
+  const key=JSON.stringify(c)
+  if(key!==net.garage){net.garage=key;net.garageAt=performance.now();net.pending=c}
+  return
+ }
+ net.pending=null;net.garage=''
+ const cfg=(s.round|0)+JSON.stringify(c),anew=cfg!==net.cfg
+ if(anew){
+  net.cfg=cfg;net.round=s.round|0
+  pocketSetup(c)
+ }
+ // Tips opened from a pause are the host's to read: the race stands still here.
+ const next=s.state==='help'?'paused':s.state
+ if(next!==state||anew&&next==='playing'){
+  const begun=next==='playing'&&anew
+  show(next)
+  if(begun){reel.card=!!s.card;raiseCurtain()}
+ }
+ if(!s.card&&reelBusy())skipReel()
+ net.over=s.over&&typeof s.over==='object'?s.over:null
+ net.board=''
+ pocketBoard()
+ net.ready=true
+}
+// A value may only take the place of one of its own kind. Text stays where text was.
+function pocketDecode(v,was,nested){
+ if(v===null)return was===null||was===undefined||typeof was==='object'?[null]:undefined
+ if(typeof v==='number')return Number.isFinite(v)&&(typeof was==='number'||typeof was==='boolean'||was===undefined||nested&&was===null)?[v]:undefined
+ if(typeof v==='boolean')return typeof was==='boolean'||typeof was==='number'||was===undefined?[v]:undefined
+ if(typeof v==='string')return typeof was==='string'&&!nested?[v.slice(0,48)]:undefined
+ if(typeof v!=='object'||Array.isArray(v))return undefined
+ const plain=was===null||was===undefined||typeof was==='object'&&!Array.isArray(was)
+ if(pocketWhole(v.$c,fieldSize))return plain?[cars[v.$c]]:undefined
+ if(v.$o)return plain?[was&&!cars.includes(was)&&Object.getPrototypeOf(was)===Object.prototype?was:{}]:undefined
+ return undefined
+}
+function pocketPut(car,path,v,r,t){
+ const net=pocketIn,id=car+'.'+path
+ if(typeof path!=='string'||path.length>40)return
+ if(car===-1){
+  const slot=pocketWorld()[path],kind=pocketKinds[path]??'number'
+  if(!slot)return
+  let value
+  if(kind==='number'){if(typeof v!=='number'||!Number.isFinite(v))return;value=v}
+  else if(kind==='car'){if(v!==null&&!pocketWhole(v?.$c,fieldSize))return;value=v===null?null:cars[v.$c]}
+  else if(kind==='cars'){
+   if(v!==null&&!(Array.isArray(v)&&v.length===fieldSize&&v.every(a=>pocketWhole(a?.$c,fieldSize))))return
+   value=v===null?null:v.map(a=>cars[a.$c])
+  }else{if(!Array.isArray(v)||!v.every(a=>typeof a==='number'))return;value=v}
+  slot[1](value)
+  net.running.delete(id)
+  if(r&&kind==='number')net.running.set(id,{put:slot[1],v,r:Math.sign(r),t})
+  return
+ }
+ const p=cars[car],keys=path.split('.')
+ if(!p||keys.length>3||pocketSkip.has(keys[0])||keys.some(key=>!key||key==='__proto__'||key==='constructor'||key==='prototype'))return
+ let o=p
+ for(let i=0;i<keys.length-1;i++){
+  const inner=o[keys[i]]
+  if(!inner||typeof inner!=='object'||cars.includes(inner)||Object.getPrototypeOf(inner)!==Object.prototype)return
+  o=inner
+ }
+ const key=keys.at(-1),got=pocketDecode(v,Object.hasOwn(o,key)?o[key]:undefined,keys.length>1)
+ if(!got)return
+ const value=got[0]
+ if(value===null||value!==o[key]&&typeof value==='object')for(const other of net.running.keys())if(other.startsWith(id+'.'))net.running.delete(other)
+ o[key]=value
+ net.running.delete(id)
+ if(r&&typeof value==='number')net.running.set(id,{put:n=>{o[key]=n},v:value,r:Math.sign(r),t})
+}
+function pocketApply(message){
+ // A word this page cannot take must not stop its frames.
+ try{pocketTake(message)}catch(error){console.warn(error)}
+}
+function pocketTake({t,s,u,e}){
+ if(s&&typeof s==='object')pocketScene(s)
+ if(Array.isArray(u)){
+  for(const leaf of u)if(Array.isArray(leaf))pocketPut(leaf[0],leaf[1],leaf[2],+leaf[3]||0,+t||0)
+  pocketBoard()
+ }
+ if(Array.isArray(e)&&state==='playing')for(const event of e.slice(0,32)){
+  if(!Array.isArray(event))continue
+  if(event[0]===0){
+   const p=cars[event[1]],n=event[3],x=event[4]
+   if(p&&typeof event[2]==='number'&&n>0&&n<=40&&Number.isFinite(x))burst(p,event[2],n|0,clamp(x,-12,12))
+  }else if(pocketJolts[event[1]])pocketIn.shake=max(pocketIn.shake,min(.2,pocketJolts[event[1]](clamp(+event[2]||0))))
+ }
+}
+// The host's clock at the moment this view draws.
+function pocketNow(now){
+ const net=pocketIn
+ if(net.off===null)return Infinity
+ const want=clamp(net.gap+net.jit+6,24,220)
+ net.delay+=(want-net.delay)*.04
+ return now-net.off-net.delay
+}
+function pocketPose(p,T){
+ const ring=pocketIn.rings[p.i]
+ if(!ring?.length)return
+ let b=ring.length-1
+ while(b>0&&ring[b-1].t>=T)b--
+ const next=ring[b],prev=ring[b-1]
+ const same=frame=>frame&&frame.round===(pocketIn.round&255)
+ let a=next,z=next,f=0,run=0
+ if(T<next.t&&same(prev)&&same(next)){a=prev;f=(T-prev.t)/max(1e-3,next.t-prev.t)}
+ else if(!same(next))return
+ else if(T>next.t&&next.moving&&state==='playing')run=min(.12,(T-next.t)/1000)
+ for(let k=0;k<poseKeys.length;k++){
+  const u=a.v[k],v=z.v[k]
+  p[poseKeys[k]]=pocketStepAt[k]?(f<.5?u:v):u+(v-u)*f
+ }
+ if(run&&!p.stuck&&!p.rewind){
+  const go=p.v*run*(p.drag?.84:1)
+  p.s+=go;p.meters+=go;p.x=clamp(p.x+p.vx*run,-railLimit(p),railLimit(p))
+ }
+}
+// Once per frame in a view, in place of the simulation.
+function pocketFrame(dt){
+ const net=pocketIn,now=performance.now(),T=pocketNow(now)
+ while(net.queue.length&&(!(net.queue[0].message.t>T)||now-net.queue[0].at>400))pocketApply(net.queue.shift().message)
+ pocketTrim(now)
+ if(net.pending&&state==='title'&&now-net.garageAt>350){
+  const c=net.pending
+  net.pending=null
+  pocketSetup(c)
+  // The faces on the card before the race, while nobody waits for them.
+  for(let i=0;i<seats;i++)closeUp(crew[i])
+ }
+ if(!net.ready||state==='title')return
+ for(const p of cars)pocketPose(p,T)
+ if(T<Infinity)for(const {put,v,r,t} of net.running.values()){
+  const n=v+r*(T-t)/1000
+  put(r<0&&v>0?max(0,n):n)
+ }
+ const live=state==='playing'&&!countdown
+ // The wheel in the hands turns with the thumb, before the host has heard of it.
+ const own=cars[net.me]
+ if(own&&live&&own.human&&!own.autopilot&&!own.spin&&!own.stuck&&!own.rewind&&!own.finish){
+  net.turn=ease(net.turn,net.local.steer,dt*own.vehicle.response)
+  own.turn=net.turn
+ }else if(own)net.turn=own.turn
+ phone[net.me]=net.local.back?256:0
+ // The fizz behind a boost is laid here, where it is drawn.
+ if(live){
+  for(const p of cars){
+   const last=net.last[p.i]??p.s
+   net.last[p.i]=p.s
+   if(!(p.boost||chase&&p===holder&&p.v>8)||p.finish){p.trail=0;continue}
+   p.trail-=dt
+   for(let n=0;p.trail<=0&&n<4;n++){
+    wakes.push({gold:p===holder,s:mix(p.s,last,clamp(-p.trail/max(dt,1e-3))),x:p.x,life:1.72,seq:0,p})
+    p.trail+=.038
+   }
+  }
+  for(let i=wakes.length-1;i>=0;i--){
+   const w=wakes[i]
+   if(w.gold&&w.p!==holder){w.gold=false;w.life=min(.24,w.life)}
+   if((w.life-=dt)<=0)wakes.splice(i,1)
+  }
+ }else if(state!=='paused'&&state!=='help')wakes.length=0
+ shake=net.shake=max(0,net.shake-dt)
+}
+
+// ---------------------------------------------------------------- both: a picture a phone can draw
+// A phone has a quarter of a laptop's graphics. Draw fewer pixels until the frames come on time,
+// and more again when there is time to spare. `renderTrim` in engine.js scales the 3D layer only.
+const pocketPace={t:0,frames:0,slow:0,since:0}
+function pocketTrim(now){
+ const pace=pocketPace
+ if(pace.t){
+  const dt=now-pace.t
+  pace.frames++
+  if(dt>24)pace.slow++
+ }
+ pace.t=now
+ if(!pace.since)pace.since=now
+ if(now-pace.since<2000||document.hidden)return
+ const late=pace.slow/max(1,pace.frames),was=renderTrim
+ if(state==='playing'){
+  if(late>.2)renderTrim=max(.5,renderTrim*.85)
+  else if(late<.02&&pace.frames>110)renderTrim=min(1,renderTrim*1.08)
+ }
+ pace.frames=pace.slow=0;pace.since=now
+ if(renderTrim!==was){renderScale();renderer.setSize(innerWidth,innerHeight)}
+}
+if(pocketRole){
+ document.documentElement.classList.add('pocket')
+ // The pad page on top takes every touch and has the sound's first tap.
+ window.pocketLink={role:pocketRole,ready:()=>!!renderer&&cars.length>0&&typeof _last==='number',
+  hear:pocketHear,event:pocketEvent,local:pocketLocal,sound:()=>_unlockSound(),
+  failed:()=>!renderer||graphicsLost,seat:link=>seatLocalPad(link),retry:()=>{if(!room&&!opening)$('openPhones').click()}}
+}

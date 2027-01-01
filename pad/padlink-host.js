@@ -63,6 +63,9 @@ export function host({signalUrl = defaultUrl, maxPads = 4, party = false, previe
           pad.removed = !peer.closed && write(socket,{type:'kick',id,full})
           return pad.removed
         },
+        // A picture of the race for a phone that draws its own view.
+        // False when it could not go directly: the caller may send it as an event.
+        picture(bytes) { return peer.picture(bytes) },
         send(event) {
           const now = performance.now()
           budget = Math.min(90,budget + (now-refill)*.09)

@@ -2,6 +2,12 @@
 // this race and can differ when local players joined the garage first.
 const phones = Array(4).fill(null)
 let room, opening = false
+// The game on phones alone (pocket.js). #pocket=host: this page runs the race inside the pad page
+// of the phone that opened the room, which is its own P1 through `localPad`. #pocket=view: this page
+// only draws what a host sends, inside the pad page of any other phone.
+const pocketRole = ['host','view'].includes(launchParam('pocket')) ? launchParam('pocket') : ''
+const pocketHost = pocketRole==='host', pocketView = pocketRole==='view'
+let localPad = null
 const fresh = pad => !!pad?.connected && pad.age <= 350
 const garageOpenForPads = () => state==='title'||state==='help'&&_helpFrom==='title'
 const phaseName = () => garageOpenForPads()?'title':state==='over'||state==='won' ? 'results' : state
@@ -172,16 +178,18 @@ const phoneSounds={pickup:'pickup',pop:'boost',strip:'strip',tab:'strip',lap:'la
 let phoneRound=0
 function phoneCue(name,p,x){
  if(name==='start')phoneRound=(phoneRound+1)%100
+ if(pocketHost)pocketCue(name,p,x)
  if(!room||!p?.human||p.autopilot)return
  const entry=phones[p.i]
- if(!entry||!fresh(entry.pad))return
+ // The host's own phone hears the game itself.
+ if(!entry||entry.pad.local||!fresh(entry.pad))return
  const fx=name==='hit'?x!==6&&'hit':name==='wall'?x>.4&&'wall':name==='tell'?x===2?'full':'spark':phoneSounds[name]
  if(fx)entry.pad.send({fx,seq:entry.pad.seq})
 }
 function publishPhones(){
- if(!room)return
+ if(!room&&!localPad)return
  const now=performance.now()
- if(garageOpenForPads())reconcilePhones(now)
+ if(room&&garageOpenForPads())reconcilePhones(now)
  const players=phones.filter(present),leader=leaderSeat()
  if(phaseName()==='title'){
   const waiting=phones.flatMap((entry,i)=>entry&&present(entry)&&!entry.ready?['P'+(i+1)]:[])
@@ -203,6 +211,10 @@ function publishPhones(){
   const [id,model,item,pressure,,rank,range,,,,,cue]=gauges[i]
   const race={phase,player:i+1,leader:i===leader,axes:1,driver:roster[id].name,
    place:rank?rank+(['ST','ND','RD'][rank-1]||'TH'):'Trial',captain:leader+1}
+  // No shared screen: the phone draws its own view of the race under its pad.
+  if(pocketHost)race.pocket=1
+  // The phone that runs the race also shows the others the way in.
+  if(pad.local&&phase==='title')race.invite=pocketInvite()
   if(phase==='title')Object.assign(race,{
    // The phone chooses by picture: its pictures share these indices.
    id,model,cast:roster.map(driver=>driver.name),karts:vehicles.map(kart=>kart.name),tags:vehicles.map(kart=>kart.tag),
@@ -235,8 +247,9 @@ function publishPhones(){
   })
   // A seat the finish clock ran out on has no place: DNF, as on the big screen.
   if(phase==='results'&&!chase&&!trial&&!p.finish)race.place='DNF'
+  // Only the phone that ran the race has its film.
   if(phase==='results')Object.assign(race,{
-   film:!!tape.stamp,next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'
+   film:!!tape.stamp&&(!pocketHost||!!pad.local),next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'
   })
   const hit=p.spin>0||p.bump>0||p.wall>0||p.hitCount>entry.hits
   entry.hits=p.hitCount
@@ -252,7 +265,9 @@ function publishPhones(){
  }
 }
 function phoneScreen(next,previous){
- if(!room){
+ // A view has the host's seats, and no room of its own.
+ if(pocketView)return
+ if(!room&&!localPad){
   if(garageOpenForPads()&&phones.some(Boolean)){
    phones.fill(null)
    refreshSeats()
@@ -261,10 +276,10 @@ function phoneScreen(next,previous){
  }
  if(next==='title'){
   if(previous!=='help')for(const entry of phones)if(entry)entry.ready=false
-  room.lock(false)
+  room?.lock(false)
  }else if(next==='playing'){
   for(const entry of phones)if(entry)entry.until=null
-  room.lock()
+  room?.lock()
   // startRound raises the card just after show('playing'). Publish its
   // actual button once, without flashing Pause before Skip.
   queueMicrotask(publishPhones)
@@ -272,8 +287,51 @@ function phoneScreen(next,previous){
  }
  publishPhones()
 }
+// The phone that runs the race is its own P1. The pad page it sits in hands its input straight
+// across and takes the game's events the same way: no room, no network, nothing to lose.
+function seatLocalPad(link){
+ if(!pocketHost||localPad||typeof link?.event!=='function')return null
+ const pad=localPad={slot:'local',local:true,connected:true,transport:'local',rtt:0,removed:false,
+  input:{steer:0,axes:false,level:0},lastInput:null,seq:0,
+  // The pad is this very page: a slow frame is no lost phone.
+  get age(){return this.lastInput===null?Infinity:0},
+  kick(){return false},picture(){return false},
+  send(event){try{link.event(event);return true}catch{return false}}}
+ acceptPhone(pad)
+ keepPublishing()
+ return {
+  // One snapshot of the pad, as the transport would unpack it.
+  input(frame){
+   if(!frame||typeof frame!=='object')return
+   pad.seq++
+   pad.lastInput=performance.now()
+   for(const key of ['gas','brake','drift','item','back','axes'])pad.input[key]=!!frame[key]
+   pad.input.steer=clamp(+frame.steer||0,-1,1)
+   pad.input.level=clamp(+frame.level||0)
+   const i=phones.findIndex(entry=>entry?.pad===pad)
+   if(i>=0)readPhone(i)
+  },
+  action(action,phase){
+   if(typeof action!=='string'||action.length>12||typeof phase!=='string')return false
+   phoneAction({pad,action,phase})
+   return true
+  }
+ }
+}
+// What the others need to come in: the code, and the address their phones open.
+function pocketInvite(){
+ if(room?.code&&!$('join').hidden)return {code:room.code,url:room.joinUrl}
+ // The garage's own button knows why there is no room. Say it in a phone's words.
+ const text=$('openPhones').textContent
+ if(room||opening||!/Retry|Join with|online/.test(text))return {note:'Opening a room…'}
+ return /online/.test(text)?{note:'Friends join when you play on the website'}:{note:'No room · Tap to try again',retry:true}
+}
+// The phones are told how the game stands fifteen times a second, with or without a room.
+let publishTimer
+const keepPublishing=()=>{publishTimer??=setInterval(publishPhones,67)}
 async function connectPads(){
  const open=$('openPhones')
+ if(pocketView)return
  const persisted='fizz-fenders:invite:'+location.pathname
  const {onPages,signalUrl}=await import('./pad/config.js')
  // The LAN host advertises the same-origin phone service in the document.
@@ -378,6 +436,8 @@ async function connectPads(){
     try{sessionStorage.removeItem(persisted)}catch{}
     if(garageOpenForPads()){
      phones.fill(null)
+     // The host's own phone needs no room to stay.
+     if(localPad)acceptPhone(localPad)
      refreshSeats()
     }
     waiting()
@@ -401,12 +461,14 @@ async function connectPads(){
   if(room)room.close()
   else start()
  }
- setInterval(publishPhones,67)
+ keepPublishing()
  document.addEventListener('visibilitychange',()=>{
   keepScreenOn()
   if(automatic&&!document.hidden)start()
  })
  let restore=false
  try{restore=!!sessionStorage.getItem(persisted)}catch{}
- if(automatic||restore)start()
+ // With phones alone the room is the game: open a real one at once, not a preview.
+ if(pocketHost)automatic=false
+ if(automatic||restore||pocketHost)start()
 }

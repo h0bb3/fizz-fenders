@@ -1,5 +1,9 @@
 const fleet=[],pool=[],portraits=[]
 let wakesMesh,fxMesh,views=1
+// A phone that shows one driver alone: the seat it follows, or -1 for the shared screen, where
+// view n belongs to seat n. Cameras, HUDs and everything else stay indexed by seat.
+let ownSeat=-1,laidFor=-1
+const viewSeat=n=>ownSeat<0?n:ownSeat
 const huds=[],cams=[camera,camera.clone(),camera.clone(),camera.clone()]
 // Render the exact driver meshes for the position indicators. One readback
 // at garage load keeps all the little portraits off the game render loop.
@@ -55,9 +59,9 @@ function prepareHUDs(){
 function layout(){
  const w=views===1?innerWidth:Math.floor(innerWidth/2),h=views<3?innerHeight:Math.floor(innerHeight/2)
  for(let i=0;i<4;i++){
-  const m=huds[i]('hud')
+  const m=huds[i]('hud'),n=ownSeat<0?i:0
   huds[i]('rivals').corner=null
-  Object.assign(m.style,{width:w+'px',height:h+'px',left:w*(i%2)+'px',top:h*Math.floor(i/2)+'px'})
+  Object.assign(m.style,{width:w+'px',height:h+'px',left:w*(n%2)+'px',top:h*Math.floor(n/2)+'px'})
   m.classList.toggle('split',views>1);m.classList.toggle('quad',views>2)
   cams[i].aspect=w/h
  }
@@ -552,7 +556,7 @@ function followRacer(cam,p,i){
  cam.updateProjectionMatrix()
 }
 function hud(p,$){
- const playing=state==='playing'&&p.i<views
+ const playing=state==='playing'&&(ownSeat<0?p.i<views:p.i===ownSeat)
  $('hud').hidden=!playing
  if(!playing)return
  const rank=rankOf(p)
@@ -615,8 +619,8 @@ function renderRace(){
  const w=views===1?innerWidth:Math.floor(innerWidth/2),h=views<3?innerHeight:Math.floor(innerHeight/2)
  const racing=state==='playing'||state==='paused'||state==='help'&&_helpFrom==='paused'
  if(views>1)renderer.setScissorTest(true)
- for(let i=0;i<views;i++){
-  const cam=cams[i],p=watching[i]||cars[i],x=i%2*w,y=innerHeight-h*(1+Math.floor(i/2))
+ for(let n=0;n<views;n++){
+  const i=viewSeat(n),cam=cams[i],p=watching[i]||cars[i],x=n%2*w,y=innerHeight-h*(1+Math.floor(n/2))
   const viewDir=watching[i]||lookingBack(p)?-1:1
   cam.updateMatrixWorld()
   lensPoint(eyeSelf,p,cam)
@@ -694,14 +698,15 @@ function draw(dt){
   d.g.position.y=1.27+.21*sin(clock*3+d.x);d.g.rotation.set(.16,.33*sin(clock*2+d.x),.23*cos(clock*2+d.x))
  }
  particles(dt);drawRibbons()
- const n=title?1:seats
- if(views!==n){views=n;layout()}
+ const n=title||ownSeat>=0?1:seats
+ if(views!==n||laidFor!==ownSeat){views=n;laidFor=ownSeat;layout()}
  for(let i=0;i<huds.length;i++){
   watching[i]=title?null:nextRacer(cars[i])
   hud(cars[i],huds[i])
  }
  liveBoard()
- for(let i=0;i<views;i++){
+ for(let n=0;n<views;n++){
+  const i=title?n:viewSeat(n)
   if(watching[i])followRacer(cams[i],watching[i],i)
   else moveCamera(cams[i],title?cars[hero]:cars[i],dt,title)
  }

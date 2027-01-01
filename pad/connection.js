@@ -1,7 +1,7 @@
 import {Peer, pack, write} from './transport.js'
 import {signalUrl} from './config.js'
 
-export function connect({code, input, status, event, reset}) {
+export function connect({code, input, status, event, reset, picture}) {
   const key = 'kart-link:' + signalUrl + ':' + code
   let token, ws, peer, timer, watchdog, retry, stopped = false, detached = false, tries = 0
   const sent = new Array(256) // [sequence, time] of the latest frames that left
@@ -60,6 +60,7 @@ export function connect({code, input, status, event, reset}) {
     status({slot,text:'Pairing…'})
     peer = new Peer({
       host:false, signal:(type,data) => write(ws,{type,data}),
+      onPicture:picture,
       onMode(transport) {
         if (detached && transport !== 'rtc') {
           stopped = true

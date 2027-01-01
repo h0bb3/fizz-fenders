@@ -23,6 +23,57 @@ function toast(text) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => $('toast').hidden = true, 1800)
 }
+// ---- The race on this phone ----
+// Without a big screen the game itself is a frame under the pad (pocket.js
+// in the game). On the phone that opened the room (#host) the frame runs
+// the race and this pad is its own P1, with no network between them. On any
+// other phone the frame only draws what the host sends: its pictures come
+// on the unreliable stream and the rest as events, and both are handed on
+// untouched. The frame gets no touch: the pad lies over all of it.
+const hosting = location.hash === '#host'
+let view, viewReady = false, heard = 0
+const early = []
+const game = () => viewReady ? view.contentWindow.pocketLink : undefined
+function openView(role) {
+  if (view) return
+  view = $('view')
+  document.body.classList.add('pocket')
+  view.hidden = false
+  view.src = '../index.html#pocket='+role
+  const wait = setInterval(() => {
+    let api
+    try { api = view.contentWindow.pocketLink } catch {}
+    if (api?.failed()) {
+      clearInterval(wait)
+      status({text:'This phone cannot draw the race',ended:true})
+    }
+    if (!api?.ready()) return
+    clearInterval(wait)
+    viewReady = true
+    if (role === 'host') {
+      // The game takes this pad as its first phone and answers as a host would.
+      const link = api.seat({event})
+      const push = () => { link.input(input); api.local(input) }
+      send = Object.assign(push,{action:(action,phase) => link.action(action,phase),age:() => 0})
+      setInterval(push,1000/60)
+      status({slot:0,mode:'local'})
+    } else {
+      for (const data of early.splice(0)) api.event(data)
+      // The view on this phone hears of the thumbs at once, before the host
+      // does: steady steering rides the stream and sends nothing of its own.
+      setInterval(() => api.local(input),1000/60)
+    }
+    if (phase === 'title') $('ready').disabled = false
+  },100)
+}
+function hear(bytes) {
+  heard = performance.now()
+  game()?.hear(bytes)
+}
+// The host has gone quiet: its phone was put away, or the way to it is gone.
+setInterval(() => {
+  $('away').hidden = !view || hosting || !phase || !heard || performance.now()-heard < 2500 || !$('end').hidden
+},500)
 function status({text,slot,mode,rtt,ended}) {
   if (text && !mode && text !== 'Reconnecting…') {
     reset()
@@ -34,7 +85,7 @@ function status({text,slot,mode,rtt,ended}) {
     $('number').textContent = 'P'+(slot+1)
     document.documentElement.style.setProperty('--accent',skin.colors[slot % skin.colors.length])
   }
-  $('quality').textContent = text || (mode === 'rtc' ? 'Direct' : 'Relay') +
+  $('quality').textContent = text || (mode === 'local' ? 'This phone' : mode === 'rtc' ? 'Direct' : 'Relay') +
     (Number.isFinite(rtt) ? ' · ' + Math.round(rtt) + ' ms' : '')
   $('quality').classList.toggle('good',!!mode && (rtt ?? 0)<100)
   if (ended) {
@@ -44,6 +95,14 @@ function status({text,slot,mode,rtt,ended}) {
   }
 }
 function event(data) {
+  // The race itself, for the view under the pad. Until that has loaded, what
+  // must not be lost waits; a picture is only good while it is new.
+  if (data.pk || data.pc || data.pp) {
+    if (data.pp) heard = performance.now()
+    if (viewReady) view.contentWindow.pocketLink.event(data)
+    else if (!data.pp && early.length < 400) early.push(data)
+    return
+  }
   if (data.race) gauges(data.race)
   if (data.rumble && navigator.vibrate) navigator.vibrate(Math.min(500,Math.max(0,Number(data.rumble))))
   // A channel that stood still delivers its sounds in a heap afterwards. Those are dropped.
@@ -260,6 +319,8 @@ window.addEventListener('resize', () => { reframed(); turn() })
 // It asks the driver nothing: tilt and stick both steer.
 $('go').onclick = () => {
   $('gate').hidden = true
+  // The game under the pad sounds from this same tap.
+  if (hosting) game()?.sound()
   wheelpad.start()
   const request = root.requestFullscreen || root.webkitRequestFullscreen
   if (request && !(document.fullscreenElement || document.webkitFullscreenElement))
@@ -293,8 +354,41 @@ document.addEventListener('pointerdown',wake)
 window.addEventListener('pageshow',wake)
 window.addEventListener('hashchange', () => location.reload())
 function command(action) {
-  if (!send.action?.(action,phase)) toast('Waiting for the big screen')
+  if (!send.action?.(action,phase)) toast(view ? 'Waiting for the host' : 'Waiting for the big screen')
 }
+// A game that had not loaded at the start card takes its sound from any later tap.
+if (hosting) document.addEventListener('pointerup',() => game()?.sound(),true)
+
+// ---- The way in, on the phone that runs the race ----
+// The game says which room it has (`invite` in the title event): a code,
+// and the address a friend's phone opens, as a QR code.
+let invited = ''
+async function invite(i) {
+  const box = $('invite')
+  box.hidden = !i
+  if (!i) return
+  const key = JSON.stringify(i)
+  if (key === invited) return
+  invited = key
+  const open = typeof i.code === 'string' && typeof i.url === 'string'
+  $('inviteCode').textContent = open ? i.code : ''
+  $('inviteNote').textContent = open ? 'Friends scan this, or enter the code' : String(i.note || '').slice(0,40)
+  $('inviteQR').hidden = !open
+  box.classList.toggle('retry',!open && !!i.retry)
+  if (!open) return
+  const {default:qrCode} = await import('./vendor/qrcode.js')
+  if (key !== invited) return
+  const matrix = qrCode(0,'M')
+  matrix.addData(i.url)
+  matrix.make()
+  const n = matrix.getModuleCount(), canvas = $('inviteQR'), pen = canvas.getContext('2d')
+  canvas.width = canvas.height = (n+4)*4
+  pen.fillStyle = '#fff'
+  pen.fillRect(0,0,canvas.width,canvas.height)
+  pen.fillStyle = '#000'
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (matrix.isDark(y,x)) pen.fillRect((x+2)*4,(y+2)*4,4,4)
+}
+tap('invite',() => { if ($('invite').classList.contains('retry')) game()?.retry() })
 for (const el of document.querySelectorAll('[data-action]'))
   tap(el.id,()=>{ if (!el.disabled) command(el.dataset.action) })
 
@@ -366,6 +460,8 @@ function startCorner(action) {
 }
 function gauges(g) {
   follow(g)
+  // No big screen: this phone draws the race itself, under the pad.
+  if (g.pocket && !view) openView('view')
   const title = g.phase === 'title', live = g.phase === 'playing', finished = g.phase === 'results'
   // This driver has crossed the line and the race goes on for the others.
   const done = live && !!g.done
@@ -402,13 +498,17 @@ function gauges(g) {
     round = g.round
     wheelpad.newRace()
   }
+  // The styles follow the screen the game is on, where the race lies under the pad.
+  document.body.dataset.phase = g.phase
+  // The card before a race is read through the pad.
+  document.body.classList.toggle('carded',live && !!g.card)
   root.style.setProperty('--accent',skin.colors[(g.player-1)%skin.colors.length])
   $('number').textContent = 'P'+g.player
   $('title').textContent = g.driver
   $('number').setAttribute('aria-label','You are P'+g.player+' · '+g.driver)
   $('speed').hidden = !title || !g.speed
   // The clock that the first finisher started, for whoever still drives.
-  $('place').textContent = g.tips ? 'Tips on TV' : title ? g.readyCount+'/'+g.players+' ready' :
+  $('place').textContent = g.tips ? (view ? 'Tips' : 'Tips on TV') : title ? g.readyCount+'/'+g.players+' ready' :
     live && !done && g.left > 0 ? g.place+' · '+g.left+' s' : g.place
   $('lobby').hidden = !title
   if (done !== waved) {
@@ -423,7 +523,10 @@ function gauges(g) {
   $('nav').hidden = $('menu').hidden = true
   $('pit').hidden = title || (live && !done)
   $('ready').hidden = !title
-  $('ready').textContent = g.ready ? 'Ready ✓' : 'Ready'
+  // Nobody is ready before their own view of the race has loaded.
+  $('ready').disabled = !!view && !viewReady
+  $('ready').textContent = view && !viewReady ? 'Loading…' : g.ready ? 'Ready ✓' : 'Ready'
+  invite(title && hosting ? g.invite : null)
   $('ready').setAttribute('aria-pressed',!!g.ready)
   $('start').hidden = !title || !g.leader
   $('start').disabled = g.tips || !g.canStart
@@ -443,7 +546,7 @@ function gauges(g) {
     $('mode').disabled = g.tips || !g.leader
     $('driver').disabled = $('kart').disabled = g.tips || g.ready
   } else if (!live || done) {
-    $('result').textContent = done ? 'Finished · '+g.place : finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : 'On the big screen'
+    $('result').textContent = done ? 'Finished · '+g.place : finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : view ? '' : 'On the big screen'
     $('goHome').hidden = $('next').hidden = done || !g.leader || g.phase === 'help'
     $('waiting').hidden = !done && (g.leader || g.phase === 'help')
     $('waiting').textContent = !done ? 'Waiting for P'+g.captain : g.left > 0 ? 'The others have '+g.left+' s' : 'Waiting for the others'
@@ -499,9 +602,18 @@ $('end').querySelector('form').onsubmit = e => {
   location.replace('#'+next)
   if (next === code) location.reload()
 }
+// No room yet: this phone can open one and run the race itself.
+$('hostHere').onclick = () => {
+  location.replace('#host')
+  location.reload()
+}
 const code = location.hash.slice(1).toUpperCase()
-if (/^[A-HJKMNP-Z2-9]{6}$/.test(code)) {
+if (hosting) {
   $('gate').hidden = false
-  send = connect({code,input,status,event,reset})
+  $('quality').textContent = 'Starting…'
+  openView('host')
+} else if (/^[A-HJKMNP-Z2-9]{6}$/.test(code)) {
+  $('gate').hidden = false
+  send = connect({code,input,status,event,reset,picture:hear})
 }
 else status({text:'Enter the room code',ended:true})

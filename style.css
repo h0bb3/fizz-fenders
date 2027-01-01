@@ -357,3 +357,33 @@ button#enableSound{position:fixed;z-index:91;top:1.6%;left:2%;margin:0;padding:.
 .watching [data-field="pop"]{top:5%;font-size:min(2.7vw,5vh)}
 .watching [data-field="liveSeat"]{position:absolute;bottom:5%;left:50%;transform:translateX(-50%) skew(-6deg);color:var(--lime);font-size:1.28vw;text-transform:uppercase}
 .quad [data-field="cutoff"]:not([hidden]),.quad.watching [data-field="liveSeat"]{font-size:min(1.24vw,2.25vh)}
+/* No big screen: this page is the view under a phone's pad (pocket.js). The pad has the buttons and
+   takes every touch, so nothing here is to be pressed. The thumbs have the lower corners and the pad's
+   own buttons the top right one; its Drink button shows the drink, so the pocket here is left out. */
+.pocket #title,.pocket #help,.pocket #enableSound,.pocket #rematch,.pocket #paused>div,.pocket #grain{display:none!important}
+.pocket [data-field="pocket"],.pocket [data-field="range"]{display:none!important}
+.pocket [data-field="leftHUD"]{left:2.5%;top:3%}
+.pocket [data-field="lap"]{font-size:1.9vw}
+.pocket [data-field="score"]{font-size:1.5vw}
+.pocket [data-field="cutoff"]:not([hidden]){font-size:2vw}
+.pocket [data-field="speed"]{right:auto;left:15.5%;top:4.5%;bottom:auto;font-size:3.4vw}
+.pocket [data-field="map"]{left:50%;right:auto;top:2%;bottom:auto;width:11%}
+.pocket [data-field="incoming"]{left:38%;font-size:1.9vw}
+.pocket [data-field="ticker"],.pocket [data-field="heatName"]{left:38%;font-size:1.8vw}
+.pocket [data-field="charge"]{font-size:2vw;bottom:3%}
+.pocket [data-field="seamHint"]:not(:empty){font-size:2vw;bottom:17%}
+.pocket [data-field="mirror"]{font-size:1.8vw}
+.pocket .watching [data-field="liveSeat"]{font-size:1.8vw;bottom:17%}
+/* Somebody who came with a phone and has no keys: the game can run on the phones alone. */
+#pocketPlay{display:none}
+@media (hover:none) and (pointer:coarse){
+ #pocketPlay{display:block;position:fixed;z-index:5;left:50%;top:max(1.5vh,env(safe-area-inset-top));transform:translateX(-50%) rotate(-1.5deg);pointer-events:auto;
+  white-space:nowrap;text-decoration:none;text-align:center;color:var(--cream);background:var(--pink);border:.14em solid var(--ink);border-radius:.6em;
+  box-shadow:0 .2em var(--ink);padding:.35em .9em .45em;font:min(4.4vw,6vh)/1.15 Barlow,sans-serif}
+ #pocketPlay b{display:block;font:normal 1.5em/1 Lilita;color:var(--sun);text-shadow:.03em .07em 0 var(--ink)}
+}
+/* Sideways it is one line above the title, clear of the driver. */
+@media (hover:none) and (pointer:coarse) and (orientation:landscape){
+ #pocketPlay{display:flex;align-items:center;min-height:44px;font-size:min(2.3vw,4.6vh);padding:0 .9em .1em;top:max(.5vh,env(safe-area-inset-top));transform:translateX(-50%)}
+ #pocketPlay b{display:inline;font-size:1.35em;margin-left:.3em}
+}

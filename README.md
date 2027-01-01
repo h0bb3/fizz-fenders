@@ -1,6 +1,6 @@
 # Fizz Fenders
 
-[**Play in your browser**](https://h0bb3.github.io/fizz-fenders/) · 1–4 players on one screen · Keyboard, gamepads or [phones](#four-phones-one-screen)
+[**Play in your browser**](https://h0bb3.github.io/fizz-fenders/) · 1–4 players on one screen · Keyboard, gamepads or [phones](#four-phones-one-screen) · or on [phones alone](#phones-alone)
 
 Shake your can in a drift, pop the tab for speed and surf the fizz of the friend who just passed you. The computer fills the six-kart grid.
 
@@ -60,6 +60,17 @@ Press **1–4** in the garage to reserve keyboard seats before adding phones or 
 5. Keep the pages in the foreground. If a phone drops out, the computer takes over after two seconds. Reopen the same page in the same browser to reclaim the seat. Hold **Finish cam** after a race or heat to replay the finish.
 
 Keep the code private. The website pairs phones via Cloudflare and [Kart Link](link/README.md). Input travels directly between browsers when possible, with a WebSocket relay as backup. Keyboard and gamepad play work independently.
+
+## Phones alone
+
+No big screen? The game also runs on the phones themselves, and each player sees their own driver.
+
+1. On one phone, open the game and choose **Play on this phone**. Hold the phone sideways and tap **Start**.
+2. That phone shows a QR code and a six-character code. The others scan it or enter the code on their own phones.
+3. Everybody picks a driver and a kart and taps **Ready**. The first phone chooses mode, course and speed and taps **Race!**
+4. Each phone shows the race from behind its own kart, with its place, lap and drink. The controls lie on top: the stick and the tilt steer as above, **Drink** and **Drift** are under the left thumb.
+
+The first phone runs the race and sends it to the others, directly when the phones are on the same network. Keep it in the foreground: put away, it pauses the race for everybody. Music plays on the first phone only. Time Trial is for one phone.
 
 ## Seven drinks
 

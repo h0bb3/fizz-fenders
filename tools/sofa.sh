@@ -8,4 +8,6 @@ if [ "${LIVE:-}" != 1 ]; then
   nice -n 19 node tools/host.mjs
   nice -n 19 node link/test/grip.js
   nice -n 19 node link/test/fx.js
+  nice -n 19 node tools/pocket.mjs
+  nice -n 19 node link/test/pocket.js
 fi
