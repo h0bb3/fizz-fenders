@@ -26,7 +26,7 @@ const scenario=new Function('strategy','seed','heavy','trace','maps','steering',
  String.raw`
 const delay=Number(process.env.CHASE_DELAY||0),partners=[]
 const escapeHTML=String,$=()=>({}),portraits=[],pool=[],seats=delay?4:1, trial=lift!==undefined, remoteFire=[],driverIndex=0, carChoice=[heavy,1,2,0]
-const pocketView=false,state='title',heat=0,noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
+const pocketView=false,seatName=i=>'P'+(i+1),state='title',heat=0,noop=()=>{},cup=false,cupReset=noop,collectLine=noop,clearLineFilm=noop,cue=noop,standingCues=noop,burst=noop,noise=noop,sound=noop,trialReset=noop,resetView=noop,partyMenu=noop,endRound=noop,formatScore=noop
 classId=Number(process.env.CLASS??1)
 chase=!!(process.env.CHASE||delay);modeId=chase?2:0
 if(trial){laps=1;finishLine=lengthM}
