@@ -6,13 +6,10 @@
 <title>Fizz Fenders</title>
 <meta name="description" content="Shake your soda and surf the wake at Splashcap Bay">
 <link rel="canonical" href="https://h0bb3.github.io/fizz-fenders/">
-<script src="visits.js"></script>
-<!-- The one counter tag. Under a phone's pad (pocket.js) this page is no visit of its own: the phone
-     that runs a race counts its races and nothing else, and a phone that only draws somebody else's
-     race asks the counter for nothing at all, which is why the tag is written from here. -->
 <script>{
  // What went wrong while this page loaded, for a phone's pad that waits for it (pad/pad.js): a
  // script of the game that did not arrive, an error nobody caught, and how far the start has come.
+ // Before every other script, so that none of them is missed.
  const log=window.bootLog={stage:'scripts',missing:[],errors:[],failed:''}
  addEventListener('error',event=>{
   const from=event.target
@@ -21,6 +18,12 @@
    try{if(new URL(from.src).host===location.host)log.missing.push(from.src.split('/').pop())}catch{}
   }else if(event.message&&log.errors.length<3)log.errors.push(event.message+' · '+String(event.filename||'').split('/').pop()+':'+event.lineno)
  },true)
+}</script>
+<script src="visits.js"></script>
+<!-- The one counter tag. Under a phone's pad (pocket.js) this page is no visit of its own: the phone
+     that runs a race counts its races and nothing else, and a phone that only draws somebody else's
+     race asks the counter for nothing at all, which is why the tag is written from here. -->
+<script>{
  const role=new URLSearchParams(location.hash.slice(1)).get('pocket')
  if(role==='host'||role==='view')window.goatcounter={no_onload:true}
  if(role!=='view'){

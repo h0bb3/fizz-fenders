@@ -802,7 +802,8 @@ if(pocketRole){
  // The pad page on top takes every touch and has the sound's first tap.
  window.pocketLink={role:pocketRole,ready:()=>!!renderer&&cars.length>0&&typeof _last==='number',
   hear:pocketHear,event:pocketEvent,local:pocketLocal,sound:()=>_unlockSound(),
-  failed:()=>!renderer||graphicsLost,seat:link=>seatLocalPad(link),open:()=>wantRoom(),
+  // Also graphics that went before anybody listened for it.
+  failed:()=>!renderer||graphicsLost||!!renderer.getContext?.()?.isContextLost?.(),seat:link=>seatLocalPad(link),open:()=>wantRoom(),
   // Whether this phone has the winner's film, for its Finish cam button.
   film:()=>!!tape.stamp,
   // A friend's phone plays the band when its owner turns it on, at the level of the pad's own

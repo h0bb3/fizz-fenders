@@ -57,6 +57,8 @@ function prepareHUDs(){
  }
 }
 function layout(){
+ // A window that changes its size before the garage is built has nothing to lay out yet.
+ if(!huds.length)return
  const w=views===1?innerWidth:Math.floor(innerWidth/2),h=views<3?innerHeight:Math.floor(innerHeight/2)
  for(let i=0;i<4;i++){
   const m=huds[i]('hud'),n=ownSeat<0?i:0

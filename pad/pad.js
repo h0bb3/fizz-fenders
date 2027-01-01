@@ -52,35 +52,40 @@ function watchView(role) {
   // The game loads on the thread this pad answers its host from.
   send.spare?.(25000)
   const began = performance.now()
-  let told = 0, closed = 0
+  let told = 0, closed = 0, said = false
   clearInterval(watching)
   const wait = watching = setInterval(() => {
     const waited = performance.now()-began
-    let api, log, whole = false
+    // Nothing is known to be wrong: said every half minute, and waited for.
+    const slow = trace => { if (waited > patience*(told+1)) { told++; stuck(role,'slow',trace) } }
+    let api, log, whole = false, blank = true
     try {
       const page = view.contentWindow
-      // The page that was asked to go is still there for a moment.
-      if (page.leaving) return
+      // The page that was asked to go stays until the next one answers, which it may never do.
+      if (page.leaving) return slow('again')
       api = page.pocketLink
       log = page.bootLog
       whole = page.document.readyState === 'complete'
+      blank = page.location.href === 'about:blank'
       closed = 0
     } catch {
       // A page of the browser's own, for an address that did not answer, is closed to this one.
+      // It stays until the next page answers, so it is said once and the watch goes on.
       if (!closed) closed = waited
-      if (waited-closed > 4000) stuck(role,'missing','the page')
+      if (waited-closed > 4000 && !said) { said = true; stuck(role,'missing','the page',true) }
       return
     }
     // How far the start came, the first error nobody caught, and what the start itself died of.
     const trace = [log?.stage,log?.errors[0],log?.failed].filter(Boolean).join(' · ')
     if (api?.failed()) return stuck(role,'draw',trace)
     if (log?.missing.length) return stuck(role,'missing',log.missing.join(' '))
-    // Its start threw, or its scripts are through and the one that answers this pad is not there.
-    if (log?.failed || log && whole && !api) return stuck(role,'broken',trace)
-    if (!api?.ready()) {
-      if (waited > patience*(told+1)) { told++; stuck(role,'slow',trace) }
-      return
-    }
+    // A page that is whole and is not the game: the site's own page for an address it does not
+    // have, or a copy of the game from before it kept a log.
+    if (whole && !blank && !log) return stuck(role,'missing','the page')
+    // Its start threw; or its scripts are through, and the one that answers this pad is not
+    // there or the last of them never began the start.
+    if (log?.failed || log && whole && (!api || log.stage === 'scripts')) return stuck(role,'broken',trace)
+    if (!api?.ready()) return slow(trace)
     clearInterval(wait)
     $('stuck').hidden = true
     viewReady = true
@@ -165,11 +170,13 @@ const stuckWords = {
   broken:['The race did not start on this phone','Try again, or open the link in another browser.'],
   slow:['Still loading the race…','A slow connection or an older phone can take a minute.']
 }
-function stuck(role,kind,detail = '') {
+function stuck(role,kind,detail = '',keep = false) {
   // A file that did not arrive: once more, without a word.
   if (kind === 'missing' && !loads) return reload(role)
-  // Only a slow start is still waited for.
-  if (kind !== 'slow') clearInterval(watching)
+  // A slow start is still waited for, and so is a page that may yet take a closed one's place.
+  if (kind !== 'slow' && !keep) clearInterval(watching)
+  // The card for a name, and its keyboard, would lie over the button.
+  naming(false)
   $('stuckTitle').textContent = stuckWords[kind][0]
   $('stuckHint').textContent = stuckWords[kind][1]
   // What the game's own log says, small, for whoever is asked what the phone said.
@@ -271,8 +278,9 @@ function reset() {
 }
 window.addEventListener('blur', () => { reset(); send() })
 // Not in a field somebody writes in: a name is selected to be typed over.
+// Nor in what a phone says of a race that did not load, which is there to be copied.
 for (const type of ['contextmenu','selectstart','gesturestart','touchmove','dblclick'])
-  document.addEventListener(type, e => { if (!e.target?.matches?.('input,textarea')) e.preventDefault() }, {passive:false})
+  document.addEventListener(type, e => { if (!e.target?.matches?.('input,textarea,#stuckCode')) e.preventDefault() }, {passive:false})
 function menu(enabled) {
   if ($('drive').hidden === enabled) return
   reset()

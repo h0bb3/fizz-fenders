@@ -186,10 +186,11 @@ function watchGraphics(){
 // Waiting for both without a limit kept a phone's pad at «Loading…» for good (`bootLog` in index.html).
 async function boot(){
 bootLog.stage='fonts'
+// Before the wait and before anything is built: graphics that go meanwhile are seen to go.
+watchGraphics()
 await Promise.race([Promise.allSettled([document.fonts.load("40px Lilita"),document.fonts.load("40px Barlow")]),new Promise(done=>setTimeout(done,8000))])
 bootLog.stage='build'
-// Before anything is built: graphics that go while the garage is made are seen to go.
-watchGraphics();build();
+build();
 if (typeof resized === 'function') resized();
 reset();
 // The first shield, wave and air gate use different material programs.

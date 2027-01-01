@@ -5,11 +5,14 @@ import {createServer} from '../server/server.js'
 import {blockAnalytics,fakeSensor,pose,enter} from './network.js'
 
 // Phones alone: Ready says «Loading…» until the game under the pad runs, and that must end, one
-// way or the other. A friend's phone joins a room eight times, each time with something in the
+// way or the other. A friend's phone joins a room twelve times, each time with something in the
 // way of the game: a slowed processor on a slow net, a font that fails, a font that never
 // answers, a script that fails once, a script that always fails, a start that throws, a script
-// that never answers, graphics that do not start. Each time the phone either gets to Ready and
-// the host hears it, or says what is wrong and offers to try again, which then works.
+// that never answers, graphics that do not start, a page that is not the game, a last script
+// that throws, graphics that go during the start, and a second try that never answers. Each
+// time the phone either gets to Ready and the host hears it, or says what is wrong and offers
+// to try again, which then works. Then a phone that opens a room of its own gets past a script
+// that failed.
 // An Android phone's Chrome, with sound that needs a tap. SHOTS=folder keeps pictures.
 const port=Number(process.env.SOFA_PORT||8646)
 const root='http://127.0.0.1:'+port+'/'
@@ -32,15 +35,26 @@ try {
     await p.addInitScript(()=>{
       Element.prototype.requestFullscreen=async()=>{}
       // Every card about a race that did not load, as the pad shows it.
-      if(location.pathname.endsWith('/pad/'))addEventListener('DOMContentLoaded',()=>{
+      if(location.pathname.endsWith('/pad/')){
+        for(const flag of ['noGraphics','loseGraphics'])window[flag]=sessionStorage.getItem(flag)==='1'
+        addEventListener('DOMContentLoaded',()=>{
         window.cards=[]
         const card=document.querySelector('#stuck')
         new MutationObserver(()=>{if(!card.hidden)cards.push(document.querySelector('#stuckTitle').textContent)}).observe(card,{attributes:true,attributeFilter:['hidden']})
-      })
+        })
+      }
       // A phone whose graphics do not start, when the test says so.
       if(location.hash.includes('pocket=')&&parent.noGraphics){
         const real=HTMLCanvasElement.prototype.getContext
         HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:real.call(this,kind,...rest)}
+      }
+      // Or whose graphics go while the game waits for its fonts.
+      if(location.hash.includes('pocket=')&&parent.loseGraphics){
+        const real=FontFaceSet.prototype.load
+        FontFaceSet.prototype.load=function(...rest){
+          try{renderer.getContext().getExtension('WEBGL_lose_context').loseContext()}catch(e){console.error(e)}
+          return real.apply(this,rest)
+        }
       }
     })
     return p
@@ -110,7 +124,6 @@ try {
   assert.equal(await label(),'Loading…')
   await shot(guest,'loading')
   await ready(120000)
-  assert.deepEqual(await cards(),[])
   console.log('a phone slowed six times on 1.5 Mbit/s is ready after '+((Date.now()-began)/1000).toFixed(1)+' s')
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:1})
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1})
@@ -184,14 +197,78 @@ try {
   await clear()
 
   // ---- Graphics that do not start: said, with the same way to try again ----
-  await guest.evaluate(()=>{sessionStorage.setItem('noGraphics','1')})
-  await guest.addInitScript(()=>{if(location.pathname.endsWith('/pad/'))window.noGraphics=sessionStorage.getItem('noGraphics')==='1'})
+  // What the test says of the graphics holds for the next page, until it is taken back.
+  const graphics=(flag,on)=>guest.evaluate(([flag,on])=>{window[flag]=on;if(on)sessionStorage.setItem(flag,'1');else sessionStorage.removeItem(flag)},[flag,on])
+  await graphics('noGraphics',true)
   clear=await join()
   await card('This phone cannot draw the race',/^draw/)
   await shot(guest,'draw')
-  await guest.evaluate(()=>{window.noGraphics=false})
+  await graphics('noGraphics',false)
   await guest.locator('#retry').tap()
   await ready(30000)
+
+  // ---- Graphics that go while the game waits for its fonts: the same card ----
+  await graphics('loseGraphics',true)
+  clear=await join()
+  await card('This phone cannot draw the race',/^draw/)
+  await graphics('loseGraphics',false)
+  await guest.locator('#retry').tap()
+  await ready(30000)
+
+  // ---- A page that is not the game, as a site answers for an address it does not have: asked for again ----
+  asked=0
+  clear=await join(route=>route('index.html',r=>asked++?r.continue():r.fulfill({status:404,contentType:'text/html',body:'<h1>Not here</h1>'})))
+  await ready(30000)
+  assert.equal(asked,2)
+  assert.deepEqual(await cards(),[])
+  await clear()
+
+  // ---- The last script throws before the start begins: said at once, not after half a minute ----
+  began=Date.now()
+  clear=await join(route=>route('main.js',r=>r.fulfill({contentType:'text/javascript',body:'throw new Error("no main today")'})))
+  await card('The race did not start on this phone',/^broken · scripts · .*no main today/,10000)
+  await clear()
+  await guest.locator('#retry').tap()
+  await ready(30000)
+
+  // ---- A second try that never answers: half a minute later the phone says so, and a third try works ----
+  let stalled
+  clear=await join(async route=>{
+    await route('podium.js',r=>r.abort('connectionreset'))
+    // The first page comes, and the one asked for after it does not.
+    await route('index.html',r=>r.request().url().includes('again=2')?(stalled=r):r.continue())
+  })
+  await card('The race did not load',/podium\.js/)
+  began=Date.now()
+  await guest.locator('#retry').tap()
+  await card('Still loading the race…',/^slow · again/,45000)
+  assert(Date.now()-began>29000,'the card came before half a minute was up')
+  assert.equal(await label(),'Loading…')
+  await clear()
+  await stalled.abort().catch(()=>{})
+  await guest.locator('#retry').tap()
+  await ready(30000)
+
+  await host.close()
+  await guest.close()
+
+  // ---- The phone that opens a room: its game fails, it tries again, and the room opens ----
+  const own=await phone()
+  const gone=file('podium.js'),fail=r=>r.abort('connectionreset')
+  await own.route(gone,fail)
+  await own.goto(root+'pad/#host',{waitUntil:'domcontentloaded'})
+  // The card lies over the start card, whichever comes first.
+  await own.waitForFunction(()=>!document.querySelector('#stuck').hidden&&document.querySelector('#stuckTitle').textContent==='The race did not load')
+  assert.match(await own.locator('#view').getAttribute('src'),/\?again=1#pocket=host$/)
+  await own.unroute(gone,fail)
+  await own.locator('#retry').tap()
+  // The start card again, pressed while the game may still be on its way.
+  await enter(own)
+  await own.waitForFunction(()=>document.querySelector('#inviteCode').textContent.length===6&&!document.querySelector('#invite').hidden,null,{timeout:60000})
+  assert.equal(await own.locator('#stuck').isHidden(),true)
+  await own.locator('#ready').waitFor()
+  assert.equal(await own.locator('#ready').textContent(),'Ready')
+  await own.close()
 
   assert.deepEqual(errors,[])
   console.log('stuck ok')

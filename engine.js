@@ -36,6 +36,9 @@ try {
   document.body.classList.add('noWebGL')
   document.getElementById('graphicsHelp').hidden=false
 }
+// Graphics that go while the rest of the game is still being fetched: known from the first moment
+// (`watchGraphics()` in main.js takes over once the game starts).
+renderer?.domElement.addEventListener('webglcontextlost',()=>{graphicsLost=true})
 // A TV can report a 4K framebuffer. Keep the 3D layer within a little
 // over 1080p and leave all of the text at the display's native resolution.
 // A phone that draws its own view trims this further when frames come late (pocket.js).
