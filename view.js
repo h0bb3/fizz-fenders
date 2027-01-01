@@ -132,7 +132,7 @@ function build(){
    cyl(hose,light(ice),0,.22,0,.179,1.21)
    for(let j=0;j<4;j++)cyl(hose,light(vanilla),0,.11+j*.19,0,.185,.093)
    cyl(hose,light(ice),0,.81,.44,.187,1.13).rotation.x=PI/2
-   ring(hose,chrome,0,.81,1,.185,.046)
+   ring(hose,brightwork,0,.81,1,.185,.046)
    orb(hose,light(0x15c9ff),0,.81,1.56,.16,.16,1.12)
   }
   const guardBubble=mesh(obj,unitBall,new T.ShaderMaterial({
