@@ -317,9 +317,10 @@ function pocketFits(c,me){
  return !!c&&pocketWhole(c.seats-1,4)&&pocketWhole(me,c.seats)&&pocketWhole(c.mode,3)&&pocketWhole(c.cls,fizzClasses.length)&&
   pocketWhole(c.course,circuits.length)&&pocketWhole(c.heat,cupIds.length)&&Array.isArray(c.crew)&&c.crew.length===fieldSize&&
   c.crew.every(id=>pocketWhole(id,roster.length))&&new Set(c.crew).size===fieldSize&&Array.isArray(c.kart)&&c.kart.length===4&&
-  c.kart.every(id=>pocketWhole(id,vehicles.length))&&!!circuits[c.course].arena===(c.mode===2)
+  // Cap Chase may be held on any course. A race stays off the arenas.
+  c.kart.every(id=>pocketWhole(id,vehicles.length))&&(c.mode===2||!circuits[c.course].arena)
 }
-function pocketSetup(c){
+function pocketSetup(c,racing){
  const net=pocketIn
  window.pocketLink?.busy?.(12000)
  seats=c.seats;keyboardSeats=0
@@ -332,9 +333,11 @@ function pocketSetup(c){
  driverID=crew[0];modelID=carChoice[0]
  modeId=c.mode;cup=c.mode===1;chase=c.mode===2;trial=false
  classId=c.cls;selected=c.course;heat=c.heat
- // reset() moves a cup on by itself between heats. Here the host has said where it is.
+ // reset() starts a cup over in the garage and moves it on by itself after a result. Here the
+ // host has said which heat it is, also to a phone that comes to it from its own garage, in
+ // the middle of a cup: a page that was loaded again showed the first course through the second heat.
  const was=state
- if(was!=='title')state='playing'
+ state=racing?'playing':'title'
  reset()
  state=was
  net.running.clear();net.turn=0
@@ -359,7 +362,7 @@ function pocketScene(s){
  const cfg=(s.round|0)+JSON.stringify(c),anew=cfg!==net.cfg
  if(anew){
   net.cfg=cfg;net.round=s.round|0
-  pocketSetup(c)
+  pocketSetup(c,true)
  }
  // Tips opened from a pause are the host's to read: the race stands still here.
  const next=s.state==='help'?'paused':s.state
@@ -480,7 +483,7 @@ function pocketFrame(dt){
  if(net.pending&&state==='title'&&now-net.garageAt>350){
   const c=net.pending
   net.pending=null
-  pocketSetup(c)
+  pocketSetup(c,false)
   // The faces on the card before the race, while nobody waits for them: one at a time, since
   // each takes a while and this phone's pad stands still meanwhile.
   net.faces=crew.slice(0,seats);net.faceAt=performance.now()

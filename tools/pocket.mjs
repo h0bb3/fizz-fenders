@@ -13,7 +13,7 @@ if(role){
  const {game}=await import('./bare.mjs')
  const g=game('.','#seed=5&drinks=1&iris=0&cards=0&weave=0&pocket='+role),run=g.run
  for(let i=0;i<400&&!run('typeof cars==="object"&&cars.length');i++)await new Promise(done=>setImmediate(done))
- const state=`({state,time,seats,own:ownSeat,mode:modeId,course:zone,laps,crew:[...crew],hero,holder:holder?holder.i:-1,
+ const state=`({state,time,seats,own:ownSeat,mode:modeId,course:zone,heat,lastCup:cupIds.at(-1),laps,crew:[...crew],hero,holder:holder?holder.i:-1,
   cars:cars.map(p=>({s:p.s,x:p.x,v:p.v,lap:p.lap,item:p.item,finish:p.finish||0,human:!!p.human,drift:p.drift,notice:p.noticeTime>0?p.notice:'',
    threat:p.threat?[p.threat.from.i,p.threat.id]:null,kept:p.kept,takes:p.takes,stuck:p.stuck>0})),
   order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer),
@@ -40,6 +40,7 @@ if(role){
    }
   })
  }else process.on('message',([what,arg])=>{
+  if(what==='run')run(arg)
   if(what==='p')run('pocketHear')(Uint8Array.from(Buffer.from(arg,'base64')).buffer)
   if(what==='e')run('pocketEvent')(JSON.parse(arg))
   if(what==='frame'){
@@ -183,6 +184,35 @@ if(role){
    for(let i=0;i<60*3;i++)await frame()
    ;[there,here]=await both()
    assert(Math.abs(here.cars[3].kept-there.cars[3].kept)<.5,'time with the cap: '+here.cars[3].kept+' '+there.cars[3].kept)
+
+   // ---- Cap Chase on a course that is no arena: Tab offers every course there ----
+   const again=`for(const entry of phones)if(entry)entry.ready=true;startRound()`
+   host.send(['run',`show('title');selected=cupIds.at(-1);reset()`])
+   await settle(40)
+   host.send(['run',again])
+   ;[there,here]=await both()
+   assert.equal(there.mode,2);assert.equal(there.course,there.lastCup,'the host chases on a race course')
+   assert.equal(here.state,'playing');assert.equal(here.course,there.course);assert.equal(here.mode,2)
+
+   // ---- A cup: the second heat, also on a phone whose page was loaded again in the middle of it ----
+   host.send(['run',`show('title');reset();selectMode(1)`])
+   await settle(40)
+   host.send(['run',again])
+   await settle(40)
+   assert.equal(seen.state,'playing');assert.equal(seen.heat,0)
+   host.send(['run','for(const p of cars){p.item=0;p.s=finishLine-40-p.i*7;p.lap=laps;p.highest=p.s}'])
+   for(let i=0;i<60*40&&truth.at(-1).state==='playing';i++)await frame(false)
+   ;[there,here]=await both()
+   assert.notEqual(there.state,'playing');assert.deepEqual(here.totals,there.totals)
+   host.send(['run','startRound()'])
+   ;[there,here]=await both()
+   assert.equal(there.heat,1);assert.equal(here.heat,1);assert.equal(here.course,there.course);assert.equal(here.state,'playing')
+   // The page again: its game is in its own garage and knows nothing, and its pad asks for all of it.
+   view.send(['run',`show('title');heat=0;totals.fill(0);switchCircuit(cupIds[0]);Object.assign(pocketIn,{cfg:'',round:-1,ready:false,over:null})`])
+   host.send(['run',`phoneAction({pad:phones[1].pad,action:'view',phase:'title'})`])
+   ;[there,here]=await both()
+   assert.equal(here.state,'playing');assert.equal(here.heat,1);assert.equal(here.course,there.course,'the second heat after a reload')
+   assert.deepEqual(here.totals,there.totals);assert.notEqual(Math.max(...here.totals),0)
 
    // ---- What the view refuses: a host is another player's phone ----
    const before=JSON.stringify(seen)
