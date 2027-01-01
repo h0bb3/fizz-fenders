@@ -18,9 +18,10 @@ browser ArrowLeft:.13 Enter:.13 ArrowUp:4.08 \
  '=player.s=104;player.x=-limit;player.v=45;player.vx=-6;player.wall=player.drift=player.pressure=player.boost=player.surf=player.spin=0;hitWall(player);window.struck=player.v;player.vx=-6;hitWall(player);true' \
  'assert=player.v===struck&&struck<43&&player.vx>8' ArrowUp:.083 'assert=player.x>-limit+.7&&player.v>struck-2.5&&player.wall' \
  ArrowUp+ArrowRight+Space:.167 'assert=player.x>-limit+1.6&&!player.scrape&&!player.wall&&player.pressure>.04&&player.drift===1'
-# Two brief taps charge gold. The release instruction must be there at gold.
+# Two brief taps charge gold. The release instruction must be there at gold. Nobody is near, since a bump
+# costs charge, and the line runs outside the pink bubbles.
 firstGold(){
- browser Enter:.1 ArrowUp:4 'assert=$("charge").textContent.includes("HOLD SPACE · TAP")' \
+ browser Enter:.1 '=for(const p of cars.slice(1))p.s-=300;player.x=-2;true' ArrowUp:4 'assert=$("charge").textContent.includes("HOLD SPACE · TAP")' \
   ArrowUp+ArrowRight+Space:.47 ArrowUp+Space:.52 'assert=$("charge").textContent.includes("GOLD")' \
   ArrowUp+ArrowRight+Space:.24 ArrowUp+Space:.41 "$@" \
   'assert=player.pressure===1&&player.kart.body.scale.x>1.05&&$("charge").textContent.includes("RELEASE")' \

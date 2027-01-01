@@ -3,10 +3,18 @@
 // How a race feels in numbers is tools/field.mjs.
 import {game} from './bare.mjs'
 import {setTimeout as wait} from 'node:timers/promises'
-const g=game(process.env.ROOT||'.','#drinks=1&iris=0&cards=0&weave=0')
+import {spawnSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+const seed=process.argv[2]==='seeded'
+const g=game(process.env.ROOT||'.',(seed?'#seed=5&':'#')+'drinks=1&iris=0&cards=0&weave=0')
 for(let i=0;i<200&&!g.run('cars.length');i++)await wait(20)
 let failed=0
 const check=(name,code)=>{const ok=!!g.run('(()=>{'+code+'})()');console.log(ok?'ok  ':'FAIL',name);if(!ok)failed++}
+if(seed){
+ check('with a seed, a race that is started over is the same race',`const field=()=>cars.map(p=>[p.id,p.part,p.mood,p.slipIn]).join('|')
+  for(const id of [0,1]){state='title';selectMode(id);reset();const first=field();for(state of ['playing','paused']){reset();if(field()!==first)return false}}return true`)
+ process.exit(failed?1:0)
+}
 g.run(`var parts=()=>cars.map(p=>p.part).sort().join(''),rivals=()=>[1,2].map(n=>rivalOf(n)?.id)
 var go=(id,n=1)=>{state='title';seats=n;selectMode(id);state='playing';reset()}
 var drive=until=>{countdown=0;for(let i=0;i<120*200&&state==='playing'&&!until?.();i++)update(1/120)}`)
@@ -34,11 +42,18 @@ check('a leader who is clear gets only the cap, and one far behind something tha
  cars[5].s=320-farBehind-2;return clear&&near&&!all(cars[5]).some(id=>id===1||id===3||id===4)`)
 check('a computer driver finds a lane that no player is in',`go(0,2);selected=0;const p=rivalOf(1);for(const c of cars)c.s=900
  p.s=600;cars[0].s=600;cars[1].s=601;cars[0].x=0;cars[1].x=2.9;p.x=5.8
- const x=temperLine({...p,temper:{...p.temper,paint:0,elbow:0}},track(600),0);return abs(x)>=2.89&&abs(x-2.9)>=2.89`)
+ const calm=()=>temperLine(Object.assign(p,{temper:{...p.temper,paint:0,elbow:0}}),track(600),0)
+ if(abs(calm()-5.8)>.1)return false                                      // not across the two of them
+ cars[0].x=-3;cars[1].x=3;cars[1].s=600;p.x=0;if(abs(calm())>.2)return false   // in the middle stays there
+ cars[1].s=900;cars[0].x=1;p.x=-1;return calm()<=-1.89&&calm()>-2.5`)
+check('a Root that lands in the tick the home run begins gives no help back',`go(0);const p=rivalOf(1);p.s=finishLine-262;p.highest=finishLine-249.8;return holdPlace(p,0,.01)===p.form`)
 check('missed bubbles do not pay on the way back from a rewind',`classId=1;go(0);const p=rivalOf(1),a=seams[0];p.s=a.s;p.x=a.x;p.highest=a.s+20;p.next=3;paintPop(p);const no=p.next===3
  p.highest=a.s-1;paintPop(p);return no&&p.next<3`)
 check('every field comes home, on each course and class',`for(let c=0;c<fizzClasses.length;c++)for(const id of cupIds){classId=c;selected=id;go(0)
   var held=input;input=(p,k)=>k==='up';cars[0].autopilot=true;drive();input=held
   if(cars.some(p=>!p.finish||!Number.isFinite(p.finish)))return console.log('class',c,'course',id,cars.map(p=>p.finish)),false}
  classId=1;return true`)
+// The same with a seed in the address. A process holds one game, so this is another.
+const seeded=spawnSync(process.execPath,[fileURLToPath(import.meta.url),'seeded'],{stdio:'inherit'})
+if(seeded.status)failed++
 process.exit(failed?1:0)

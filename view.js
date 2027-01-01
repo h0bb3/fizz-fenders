@@ -425,11 +425,13 @@ function seatMarkers(p,cam,racing){
   label.style.top=y.toFixed(2)+'%'
  }
 }
-// Where a name or a number is on this view now, and half its width, all in per cent of the view.
+// The box round a name or a number on this view now, in per cent of the view: middle, half width, top and
+// bottom. Reckoned from the sizes in style.css, which go by the width of the window, and not read back.
 function tagSpot(box,i){
  const label=box.children[i]
  if(box.hidden||!label||label.hidden)return null
- return {x:parseFloat(label.style.left),y:parseFloat(label.style.top),half:(label.textContent.length*.31+.45)*1.13*(views>1?2:1)}
+ const ux=views>1?2:1,uy=innerWidth/innerHeight*(views>2?2:1),y=parseFloat(label.style.top)
+ return {x:parseFloat(label.style.left),y,half:(label.textContent.length*.31+.45)*1.13*ux,top:y-1.6*uy,low:y+.45*uy}
 }
 // A seal on the actual kart in this camera, matching the can in this
 // seat's pocket. Never reuse the previous camera's visibility or projection.
@@ -446,15 +448,15 @@ function markTargets(p,cam){
   if(abs(a.x)>.95||abs(a.y)>.94||abs(a.z)>1){pin.hidden=true;continue}
   let x=(1+a.x)*50,y=(1-a.y)*50
   // Beside the name of that kart, to the right or else to the left, and never over the name of another.
-  const tags=huds[p.i]('rivals'),own=tagSpot(tags,o.i),step=own?own.half+(views>1?2.3:1.9):0
-  if(own){x=own.x+step;y=own.y}
-  const over=()=>cars.some(c=>{const t=c!==o&&tagSpot(tags,c.i);return t&&abs(t.x-x)<t.half+(views>1?2.3:1.9)&&abs(t.y-y)<6})
-  if(over()){if(own)x=own.x-step;else y-=7}
-  if(over()){pin.hidden=true;continue}
+  const tags=huds[p.i]('rivals'),own=tagSpot(tags,o.i),wide=(views>1?2.07:1.3),tall=(views>1?2.6:3.2)*innerWidth/innerHeight*(views>2?2:1)
+  const taken=()=>y<12||x>97||x<3||x<24&&y<39||x>73&&y<29||behindPocket(box,x,y)||used.some(([u,v])=>abs(u-x)<4&&abs(v-y)<7)
+   ||cars.some(c=>{const t=c!==o&&tagSpot(tags,c.i);return t&&abs(t.x-x)<t.half+wide&&t.low>y-tall&&t.top<y+.6})
+  if(own){x=own.x+own.half+wide+.6;y=own.y}
   // With five simultaneous targets, keep the closest marks attached
   // to the cars. Don't stack a tower of dots over a distant pack.
-  if(y<12||x>97||x<24&&y<39||x>73&&y<29||behindPocket(box,x,y)||used.some(([u,v])=>abs(u-x)<4&&abs(v-y)<7)){
-   pin.hidden=true;continue
+  if(taken()){
+   if(own)x=own.x-own.half-wide-.6;else y-=7
+   if(taken()){pin.hidden=true;continue}
   }
   used.push([x,y])
   if(pin.drink!==box.drink){

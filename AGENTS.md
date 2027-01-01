@@ -128,7 +128,7 @@ In Race and Cup the first local crossing starts a single finish clock. Solo give
 
 ### Handling
 
-Full Fizz and Geyser default to `#seams=2`. Pink bubbles reward drifting at an apex. Exit steering carries briefly, and straights and climbs give up to 2.4 m/s extra speed, tapering to 40% of that lift in a full slide. A pop released from a drift that touched the paint gets the full lift. `#seams=1` keeps bubbles and carry without the lift. `#seams=0` restores stock handling. Easy Pop always uses stock rules. Select on page load. Wake speed and guard timing are common to all settings. So is CPU logic, apart from `rivalLift`.
+Full Fizz and Geyser default to `#seams=2`. Pink bubbles reward drifting at an apex. Exit steering carries briefly, and straights and climbs give up to 2.4 m/s extra speed, tapering to 40% of that lift in a full slide. A pop released from a drift that touched the paint gets the full lift. `#seams=1` keeps bubbles and carry without the lift. `#seams=0` restores stock handling. Easy Pop always uses stock rules. Select on page load. Wake speed and guard timing are common to all settings. The computer drivers do not charge drifts. What differs for them is `rivalLift`, and that a driver with a part in the race steers for the pink bubbles and pops a little sooner after one (`paint` in `rivals.js`).
 
 (The table below is from before the rivals. See Rivals for what a race is like now.) `rivalLift` in `classes.js` is what the lift gives a computer driver: m/s added to its cruising speed, before the class pace, in a race under `#seams=2`. A seat that the CPU takes over gets it too. Full Fizz has 2, the other classes 0. Before it, only the player gained from the bubbles, and Tobias asked for a little more challenge there. Cap Chase, Time Trial, `#seams=0` and `#seams=1` are untouched. The number moves little because a CPU ahead of the leading player eases off: 1.2 and 1.8 gave 48% novice wins, 2.4 gave 40%. Solo wins on Full Fizz, five courses and three karts, no DNFs in any of them:
 
@@ -162,11 +162,11 @@ On 1 January 2027 Tobias wrote that the computer drivers clump and seem equally 
 - **A temper belongs to the driver**, by roster index in `tempers`: line, pace, rhythm of the pops, use of the pink bubbles, mistakes, how long a can is kept. Give a new driver one there. Until then it drives as Nubbs does. Pip starts like a cork and misses bends, Bram sits in your fizz and comes late, Zing cuts every apex, Lulu leads, shuts the door and drinks at once, Nubbs makes no mistakes and keeps the can, Mo & Jo weave.
 - **A part belongs to the race**, in `p.part`: 1 the rival, 2 the second one, 3 to 5 the rest, 0 nobody (players, Cap Chase, Time Trial). `castField()` draws them at each start with `raceRandom()`. A phone that only draws does not draw lots: it gets `part` from its host. A cup keeps its rivals through all its heats, and a race that is started over in the middle has the same ones. With more than one player there is one rival. The title card, the name above the kart, the larger dot on the map and the result table show who they are.
 
-`holdPlace()` is the rubber band, one for each part. A rival has a place it likes early in the race (`plan`, in metres ahead of the player) and comes together with the player from about half way. It catches up mostly by popping more and longer, as a player does, and never pops past 70 m/s before the class pace. In the fastest five seconds of a race the rival was about as fast as the player, 69.5 against 69.2 m/s along the centre line on Full Fizz. How bold it is varies from race to race (`p.mood`). From the moment the driver or the foremost player has 250 m left (`honest`) there is no band at all, for anybody: each drives home in the form of its last seconds, wherever the player is, and `p.home` keeps it so through a rewind. Do not let the band work there. It would decide the race. A first version went by the rival's own distance alone, and a reader showed a race that a rival behind the player won by the help it still got. The other three go at their own pace (`field`) and are only kept within about five seconds, or the last one would not finish inside the ten seconds of a solo race.
+`holdPlace()` is the rubber band, one for each part. A rival has a place it likes early in the race (`plan`, in metres ahead of the player) and comes together with the player from about half way. It catches up mostly by popping more and longer, as a player does, and never pops past 70 m/s before the class pace. In the fastest five seconds of a race the rival was about as fast as the player, 69.5 against 69.1 m/s along the centre line on Full Fizz. How bold it is varies from race to race (`p.mood`). From the moment the driver or the foremost player has 250 m left (`honest`) there is no band at all, for anybody: each drives home in the form of its last seconds, wherever the player is, and `p.home` keeps it so through a rewind. Do not let the band work there. It would decide the race. A first version went by the rival's own distance alone, and a reader showed a race that a rival behind the player won by the help it still got. The other three go at their own pace (`field`) and are only kept within about five seconds, or the last one would not finish inside the ten seconds of a solo race.
 
-The numbers per class stand in `fizzClasses`. `close` and `rival` decide how often a weak player wins, `chase` how near a rival stays to a strong one. `temperLine()` takes a lane that no player beside it is in: two rivals at the player's own place bumped the player about 20 times a race before that.
+The numbers per class stand in `fizzClasses`. `close` and `rival` decide how often a weak player wins, `chase` how near a rival stays to a strong one. `sideLane()` takes the nearest lane that no player beside it is in, never across one of them, and the one with most room when all are taken: two rivals at the player's own place bumped the player about 20 times a race before that.
 
-Cans depend on the distance too, not in Cap Chase: a leader more than 40 m clear gets only the Flip Top, and a kart more than 95 m behind the leader, the last one too, gets Jets or a Bendy Straw in place of a can that needs somebody near (`clearLead`, `farBehind` in `items.js`).
+Cans depend on the distance too, not in Cap Chase: a leader more than 40 m clear gets only the Flip Top, and a kart more than 95 m behind the leader, the last one too, gets Jets or a Bendy Straw in place of a can that needs somebody near (`clearLead`, `farBehind` in `items.js`). The first rack of a race is the same for all.
 
 Cap Chase, Time Trial and a player's kart the computer drives keep the older drivers by seat, `seatTempers`, with the older band in `cpu()`. Cap Chase played out exactly as before, to the last digit, in the pace tool.
 
@@ -176,15 +176,15 @@ Before and after, 480 races a class and version with the same seeds, five course
 
 | | Easy Pop before | Easy Pop after | Full Fizz before | Full Fizz after | Geyser before | Geyser after |
 |---|---|---|---|---|---|---|
-| Wins, novice / tour / club / line | 96.7 / 100.0 / 100.0 / 100.0 % | 86.7 / 97.5 / 96.7 / 100.0 % | 45.8 / 99.2 / 100.0 / 100.0 % | 46.7 / 64.2 / 89.2 / 96.7 % | 2.5 / 77.5 / 94.2 / 100.0 % | 10.8 / 51.7 / 81.7 / 95.0 % |
-| First to last computer driver | 1.8 s | 4.3 s | 1.0 s | 3.7 s | 1.0 s | 2.3 s |
-| Time with four of them within 30 m | 28.1 % | 0.9 % | 54.2 % | 5.9 % | 56.5 % | 13.8 % |
-| Time with nobody within 60 m of the player | 59.7 % | 25.5 % | 39.5 % | 4.4 % | 29.4 % | 5.8 % |
-| Nearest other at the finish, median | 2.48 s | 1.07 s | 1.01 s | 0.37 s | 0.67 s | 0.24 s |
-| The player in a top two within .5 s | 3.8 % | 20.0 % | 17.3 % | 52.1 % | 23.1 % | 55.8 % |
-| Another place at the line than 300 m before it | 2.7 % | 6.3 % | 16.7 % | 31.0 % | 21.0 % | 34.4 % |
+| Wins, novice / tour / club / line | 96.7 / 100.0 / 100.0 / 100.0 % | 87.5 / 94.2 / 100.0 / 100.0 % | 45.8 / 99.2 / 100.0 / 100.0 % | 45.8 / 65.0 / 90.0 / 95.8 % | 2.5 / 77.5 / 94.2 / 100.0 % | 5.8 / 54.2 / 76.7 / 91.7 % |
+| First to last computer driver | 1.8 s | 4.4 s | 1.0 s | 3.6 s | 1.0 s | 2.3 s |
+| Time with four of them within 30 m | 28.1 % | 1.3 % | 54.2 % | 6.0 % | 56.5 % | 13.8 % |
+| Time with nobody within 60 m of the player | 59.7 % | 25.4 % | 39.5 % | 4.4 % | 29.4 % | 5.8 % |
+| Nearest other at the finish, median | 2.48 s | 1.07 s | 1.01 s | 0.35 s | 0.67 s | 0.23 s |
+| The player in a top two within .5 s | 3.8 % | 22.3 % | 17.3 % | 54.8 % | 23.1 % | 55.2 % |
+| Another place at the line than 300 m before it | 2.7 % | 5.8 % | 16.7 % | 29.0 % | 21.0 % | 34.0 % |
 
-Nobody failed to finish in any of them. The last row compares two moments, so a place lost and won back is not in it. 120 races a strategy and class move a win rate by about 9 points by chance alone, so use `RUNS=24 CLASS=1` before changing a number. Full Fizz aims at a novice who wins a little under half, which was 44 % in 360 races.
+Nobody failed to finish in any of them. The rows about time leave out the first ten seconds of a race, where the grid is still together. The last row compares two moments, so a place lost and won back is not in it. 120 races a strategy and class move a win rate by about 9 points by chance alone, so use `RUNS=24 CLASS=1` before changing a number. Full Fizz aims at a novice who wins a little under half, which was 46 % in 360 races.
 
 ### Vehicle
 

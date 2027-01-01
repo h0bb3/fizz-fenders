@@ -40,13 +40,17 @@ function castField(){
  const field=cars.slice(seats),race=!chase&&!trial&&!pocketView
  for(const p of cars){p.part=0;p.temper=seatTempers[p.i];p.form={lift:0,hurry:0,push:0};p.place={lift:0,hurry:0,push:0};p.home=false;p.wide=p.painted=p.mood=0}
  if(!race)return
- const names=field.map(p=>p.id),again=state==='playing'||state==='paused',kept=(again||cup&&heat>0)&&lastRivals.every(id=>names.includes(id))?lastRivals:[]
+ const names=field.map(p=>p.id),again=state==='playing'||state==='paused'
  // The first number of a small seed in the address says next to nothing. Let it go.
  raceRandom()
- // Draw everybody in turn: the first ones drawn are the rivals.
- const order=[...kept]
- const rest=names.filter(id=>!kept.includes(id))
- while(rest.length)order.push(...rest.splice(Math.floor(raceRandom()*rest.length),1))
+ // Draw everybody in turn: the first ones drawn are the rivals, unless there are some to keep. Those are
+ // moved to the front after the draw, so that a seed gives the same race however it was started.
+ const order=[]
+ while(names.length)order.push(...names.splice(Math.floor(raceRandom()*names.length),1))
+ if((again||cup&&heat>0)&&lastRivals.every(id=>order.includes(id))){
+  order.sort((a,b)=>lastRivals.includes(b)-lastRivals.includes(a))
+  if(lastRivals.length>1&&order[0]!==lastRivals[0])[order[0],order[1]]=[order[1],order[0]]
+ }
  // With company on the road there is one rival: the players have each other.
  const rivals=seats===1?2:1
  lastRivals=order.slice(0,rivals)
@@ -68,7 +72,13 @@ const rivalOf=n=>cars.find(p=>p.part===n)
 const honest=250,moodSwing=16,fieldPlaces=[-35,-80,-125]
 function holdPlace(p,gap,dt){
  const d=p.temper,rules=raceClass(),form=p.form
- if(p.home||=max(p.s,p.s+gap)>=finishLine-honest)return form
+ // How far each has been counts: a Rewind Root can land in the very tick in which they get there.
+ if(!p.home){
+  let far=max(p.s,p.s+gap,p.highest)
+  for(let i=0;i<seats;i++)far=max(far,cars[i].highest)
+  p.home=far>=finishLine-honest
+ }
+ if(p.home)return form
  let lift,hurry,push
  if(p.part>2){
   // The rest mind their own race. They are only kept from driving out of it.
@@ -95,14 +105,31 @@ function slipUp(p,t,dt){
  p.slipIn-=dt
  if(p.slipIn<=0&&abs(t.k)>.012&&p.v>36&&!p.air&&!p.spin){p.wide=.85;p.slipIn=d.care*(.55+.9*raceRandom())}
 }
-// Is there room beside every player who is about here?
+// What a lane costs for a driver beside the players: room that is missing, and above all a player between
+// here and there. What it costs to go further decides between two that are free.
 const laneRoom=2.9
-function laneFree(p,x){
+function laneCost(p,x){
+ let room=laneRoom,cost=0
  for(let i=0;i<seats;i++){
   const o=cars[i],to=lapDistance(o.s-p.s)
-  if(!o.finish&&to>-5&&to<9&&abs(x-o.x)<laneRoom-.01)return false
+  if(o.finish||to<-5||to>9)continue
+  room=min(room,abs(x-o.x))
+  if(to>-3.5&&to<4.5&&(o.x-p.x)*(o.x-x)<0)cost+=1000
  }
- return true
+ return cost+(laneRoom-room)*50
+}
+function sideLane(p,x){
+ let best=x,cost=laneCost(p,x)
+ if(cost<1)return x
+ cost+=abs(x-p.x)
+ const look=lane=>{
+  if(abs(lane)>7)return
+  const c=laneCost(p,lane)+abs(lane-p.x)
+  if(c<cost){best=lane;cost=c}
+ }
+ look(clamp(p.x,-7,7))
+ for(let i=0;i<seats;i++)if(!cars[i].finish&&abs(lapDistance(cars[i].s-p.s))<9){look(cars[i].x-laneRoom);look(cars[i].x+laneRoom)}
+ return best
 }
 // Where a driver of this temper would rather be than on its usual line, in metres from the middle.
 function temperLine(p,t,x){
@@ -121,11 +148,8 @@ function temperLine(p,t,x){
  if(!o)return x
  // Shut the door on a player who comes up behind, and who can still go round.
  if(d.elbow&&p.part<3&&off<-8&&off>-22)x=mix(x,clamp(o.x,-5,5),.55*d.elbow)
- // Side by side, race wheel to wheel and not through each other: take the lane next door.
- else if(!laneFree(p,x)){
-  const side=p.x<o.x?-1:1
-  for(const d of [side,-side,2*side,-2*side])if(abs(o.x+d*laneRoom)<=7&&laneFree(p,o.x+d*laneRoom))return o.x+d*laneRoom
- }
+ // Side by side, race wheel to wheel and not through each other: take a lane next door.
+ else x=sideLane(p,x)
  return x
 }
 // Over the pink bubbles the next pop comes sooner. Each mark pays once.
