@@ -90,7 +90,7 @@ const clean = text => {
   }
   return out.trim()
 }
-let named = '', seatNumber = 0, nameSent = 0, nameTries = 0
+let named = '', seatNumber = 0, nameSent = -Infinity, nameTries = 0
 try { named = clean(localStorage.getItem('padName')) } catch {}
 setInterval(() => {
   $('away').hidden = !view || hosting || !phase || !heard || performance.now()-heard < 2500 || !$('end').hidden
@@ -100,7 +100,8 @@ function status({text,slot,mode,rtt,ended}) {
     reset()
     // A new pairing is a host this pad has not heard yet: it gets plain
     // keys until its first race event says that it reads levels.
-    if (text==='Pairing…') { phase = null; hostAxes = false; axes() }
+    // Another host: it has not heard this phone's name either.
+    if (text==='Pairing…') { phase = null; hostAxes = false; axes(); nameSent = -Infinity; nameTries = 0 }
   }
   if (!phase && slot !== undefined) {
     badge(slot+1)
@@ -111,6 +112,8 @@ function status({text,slot,mode,rtt,ended}) {
   $('quality').classList.toggle('good',!!mode && (rtt ?? 0)<100)
   if (ended) {
     lock?.release().catch(()=>{})
+    // The room is gone: the card for a name lies over this one.
+    naming(false)
     $('end').hidden = false
     $('end').querySelector('b').textContent = text
   }
@@ -337,7 +340,8 @@ function rename() {
   if (next !== named) {
     named = next
     try { localStorage.setItem('padName',named) } catch {}
-    nameSent = nameTries = 0
+    nameSent = -Infinity
+    nameTries = 0
     badge()
     tellName()
   }
@@ -488,14 +492,17 @@ async function invite(i) {
 }
 // A tap sends the way in to a chat: the phone's own share sheet where there is one, or else
 // the link is copied. Both need the tap, and a page on plain http has neither.
+let sharing = false
 async function shareInvite() {
   const url = inviteUrl, what = {title:'Fizz Fenders',text:'Join my race in Fizz Fenders',url}
-  if (!url) return
+  // One sheet at a time: a second tap while it is open is refused by the phone, and would copy.
+  if (!url || sharing) return
   if (navigator.share && (!navigator.canShare || navigator.canShare(what))) {
+    sharing = true
     try { await navigator.share(what); return } catch (error) {
       // Closed without a choice: nothing to say. Anything else: the copy below.
       if (error?.name === 'AbortError') return
-    }
+    } finally { sharing = false }
   }
   try { await navigator.clipboard.writeText(url); return toast('Link copied') } catch {}
   const field = document.createElement('textarea')
@@ -504,6 +511,8 @@ async function shareInvite() {
   field.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text'
   document.body.append(field)
   field.select()
+  // An iPhone selects nothing in a field by `select()` alone.
+  try { field.setSelectionRange(0,url.length) } catch {}
   let copied = false
   try { copied = document.execCommand('copy') } catch {}
   field.remove()
@@ -675,7 +684,8 @@ function gauges(g) {
     $('result').textContent = done ? 'Finished · '+g.place : finished ? g.place+' · '+g.driver : g.phase === 'paused' ? 'Paused' : view ? '' : 'On the big screen'
     $('goHome').hidden = $('next').hidden = done || !g.leader || g.phase === 'help'
     $('waiting').hidden = !done && (g.leader || g.phase === 'help')
-    $('waiting').textContent = !done ? 'Waiting for '+(typeof g.boss === 'string' && g.boss ? g.boss : 'P'+g.captain) : g.left > 0 ? 'The others have '+g.left+' s' : 'Waiting for the others'
+    // A name is another player's text, and on a phone alone so is the host's word for it.
+    $('waiting').textContent = !done ? 'Waiting for '+(clean(typeof g.boss === 'string' ? g.boss : '') || 'P'+g.captain) : g.left > 0 ? 'The others have '+g.left+' s' : 'Waiting for the others'
     $('next').textContent = finished ? g.next : 'Resume'
   } else {
     const color = Number.isInteger(g.color) ? '#'+(g.color&0xffffff).toString(16).padStart(6,'0') : ''

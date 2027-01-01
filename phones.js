@@ -180,7 +180,8 @@ function phoneAction({pad,action,phase}){
   const entry=phones[i],name=cleanName(action.slice(1))
   if(entry&&name!==(entry.name||'')){
    entry.name=name
-   if(state==='title')partyMenu()
+   // Also behind the tips, when they were opened from the garage.
+   if(garageOpenForPads())partyMenu()
    publishPhones()
   }
   return

@@ -392,6 +392,22 @@ async function play(transport){
   await inner(host,'holder=cars[1];lock=0')
   await until(guest,'holder===cars[1]')
   await shot(guest,'chase-guest')
+  // The table of the chase is built once a field: it has the names all the same.
+  for(const p of [host,guest])assert.deepEqual(await inner(p,'[...huds[ownSeat<0?0:ownSeat]("capTable").querySelectorAll("span")].slice(0,2).map(el=>el.textContent)'),['Tobias','Åsa'])
+  // The friend's page again, in the middle of the chase: the band stays off, as its owner left
+  // it, and the name comes with the phone.
+  await inner(host,'phones[1].name=""')
+  await guest.reload()
+  await enter(guest)
+  await until(guest,'pocketRole==="view"&&state==="playing"&&chase',90000)
+  await guest.locator('#gear').tap()
+  assert.equal(await guest.locator('#music').textContent(),'MusicOff')
+  assert.equal(await guest.locator('#rename').textContent(),'NameÅsa')
+  await guest.waitForTimeout(400)
+  await guest.locator('#done').tap()
+  await until(host,'seatName(1)==="Åsa"')
+  await until(guest,'seatName(1)==="Åsa"&&seatName(0)==="Tobias"')
+  assert.equal(await inner(guest,'_audio===null||_muted===true'),true,'the band played on a phone whose owner turned it off')
 
   // ---- The host goes: the others are told, and do not race on blind ----
   await host.close()

@@ -138,7 +138,8 @@ function chaseHUD(p,$){
  $('leftHUD').hidden=chase
  if(!chase)return
  const mine=holder===p
- const cast=cars.map(o=>o.id).join()+':'+seats
+ // The table is built once for a field, and for the names its players race under.
+ const cast=cars.map(o=>o.id).join()+':'+seats+':'+cars.slice(0,seats).map(o=>seatName(o.i)).join('\n')
  if(table.cast!==cast){
   table.cast=cast
   table.innerHTML='<header>TIME HELD</header>'+cars.map(o=>{
