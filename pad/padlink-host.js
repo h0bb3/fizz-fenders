@@ -68,8 +68,9 @@ export function host({signalUrl = defaultUrl, maxPads = 4, party = false, previe
         picture(bytes) { return peer.picture(bytes) },
         // A phone that draws its own view builds it on the thread its pad answers
         // from, and is silent meanwhile. That is no lost link: leave the direct
-        // one alone for so long, half a minute at most. Driving still stops with
-        // the input's age, as ever.
+        // one alone for so long, and for eight seconds past its last sign of life
+        // at most, so a link that did die is left within twelve. Driving still
+        // stops with the input's age, as ever.
         spare(ms) { grace = Math.max(grace,performance.now()+Math.min(30000,Math.max(0,+ms || 0))) },
         send(event) {
           const now = performance.now()
@@ -132,7 +133,10 @@ export function host({signalUrl = defaultUrl, maxPads = 4, party = false, previe
           Object.assign(pad.input,neutral(),{ready:pad.ready})
           emit('change',pad)
         }
-        if (peer.mode === 'rtc' && (now-Math.max(lastPong,grace) > 3000 || now-Math.max(pad.lastInput ?? started,grace) > 4000))
+        // The grace covers silence and no more: eight seconds past the last sign of life.
+        const input = pad.lastInput ?? started
+        if (peer.mode === 'rtc' && (now-Math.max(lastPong,Math.min(grace,lastPong+8000)) > 3000 ||
+            now-Math.max(input,Math.min(grace,input+8000)) > 4000))
           return peer.fallback()
         if (force || now-lastPing >= 750) {
           lastPing = now

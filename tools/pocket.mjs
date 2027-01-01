@@ -80,7 +80,11 @@ if(role){
      // A thing comes with what hangs under it, in one message: a view draws between two.
      const word=kind==='e'&&JSON.parse(data).pk,said=word?.u
      // A count is no clock: it is never sent with a rate to run on by.
-     for(const leaf of said||[])if(['item','lap','hitCount','hero'].includes(leaf[1]))assert(!leaf[3],'a count was sent as a clock: '+JSON.stringify(leaf))
+     for(const leaf of said||[]){
+      if(['item','lap','hitCount','hero'].includes(leaf[1]))assert(!leaf[3],'a count was sent as a clock: '+JSON.stringify(leaf))
+      // And a clock is never told on a whole number, which a view takes for a count and holds still.
+      assert(!leaf[3]||!Number.isInteger(leaf[2]),'a clock was told as a whole number: '+JSON.stringify(leaf))
+     }
      for(const e of word?.e||[])if(e[0]===1&&e[1]==='wall'&&e[2]===.37)split.shakes++
      for(const [car,path,v] of said||[])if(v?.$o&&path==='threat'){
       split.whole++
@@ -183,10 +187,13 @@ if(role){
    await settle(30)
    assert.deepEqual(seen.cars.map(p=>p.s),held,'a kart moved on a paused phone')
    for(const [i,p] of truth.at(-1).cars.entries())assert(Math.abs(p.s-held[i])<.01,'paused '+(p.s-held[i]).toFixed(2)+' m from the host')
-   host.send(['run',`show('playing')`])
+   // The clock goes on from a whole second: 1.95 s and three frames is 2.000.
+   host.send(['run',`time=score=1.95;show('playing')`])
    await settle(20)
    assert.equal(seen.state,'playing')
-   for(let i=0;i<60*3;i++)await frame()
+   for(let i=0;i<60*3;i++)await frame(false)
+   assert(lately(f=>+f.time.toFixed(1))&&seen.time>4,'the clock stood on the phone: '+seen.time+' against '+truth.at(-1).time)
+   for(let i=0;i<60;i++)await frame()
 
    // ---- The line: the same order and the same times, to the last digit ----
    host.send(['run','for(const p of cars){p.item=0;p.s=finishLine-40-p.i*7;p.lap=laps;p.highest=p.s}'])

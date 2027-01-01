@@ -179,7 +179,14 @@ function pocketTell(entry,seat,leaves,screen,now){
   // A thing and what hangs under it go in one message, however long: a view that drew a threat
   // before it knew who threw it would stop.
   if(!path.includes('.')&&size+cost>pocketCap-120&&!flush())return
-  batch.push([number?[car,path,still?v:+v.toFixed(4)]:leaf,r,text]);size+=cost
+  // A clock that is told on a whole second would look like a count to the view, which lets no
+  // whole number run: it stood at 2.000 there for the rest of the race. Tell it a hair off.
+  let say=v
+  if(number&&!still){
+   say=+v.toFixed(4)
+   if(r&&Number.isInteger(say))say+=1e-4
+  }
+  batch.push([number?[car,path,say]:leaf,r,text]);size+=cost
  }
  if(!flush())return
  // Each phone gets what was thrown up since it was last told, whichever batch that was.
@@ -261,7 +268,7 @@ const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
 // Numbers that name a drink are looked up in a list: only one that is there gets in.
 const pocketDrinkAt=poseKeys.map(key=>['usedDrink','hitDrink','laughDrink'].includes(key))
 const pocketDrinkIn=new Set(['item','threat.id'])
-const pocketIn={off:null,far:0,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
+const pocketIn={off:null,far:0,behind:0,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
  rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[]}
 function pocketHear(bytes){
  // The buffer comes from the pad page, another window: it is no ArrayBuffer of this one.
@@ -281,7 +288,11 @@ function pocketHear(bytes){
   for(const ring of net.rings)if(ring)ring.length=0
  }else{
   net.far=0
-  net.off+=min(.2,(lead-net.off)*.01)
+  // The clock is the fastest picture so far. When forty in a row come a third of a second
+  // after it, that one was wrong, stamped ahead of its time: take the clock from now.
+  net.behind=lead-net.off>300?net.behind+1:0
+  if(net.behind>=40){net.off=lead;net.behind=0}
+  else net.off+=min(.2,(lead-net.off)*.01)
  }
  net.heard=max(net.heard,t)
  net.jit=max(lead-net.off,net.jit*.985)
@@ -424,7 +435,7 @@ function pocketPut(car,path,v,r,t){
  // A seat is a whole number: "1" finds a kart as well, and "map" finds something every list has.
  if(typeof path!=='string'||path.length>40||car!==-1&&!pocketWhole(car,fieldSize))return
  if(car===-1){
-  const slot=pocketWorld()[path],kind=pocketKinds[path]??'number'
+  const slot=Object.hasOwn(pocketWorld(),path)?pocketWorld()[path]:null,kind=pocketKinds[path]??'number'
   if(!slot)return
   let value
   if(kind==='number'){if(typeof v!=='number'||!Number.isFinite(v))return;value=v}

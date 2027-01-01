@@ -129,7 +129,7 @@ export function connect({code, input, status, event, reset, picture}) {
     }
     lastPing = performance.now()
     watchdog = setInterval(() => {
-      const silence = performance.now()-Math.max(lastPing,grace)
+      const silence = performance.now()-Math.max(lastPing,Math.min(grace,lastPing+8000))
       if (silence > 6000 && mode === 'rtc') peer.fallback()
       else if (silence > 8000) open()
     },1000)
@@ -148,7 +148,8 @@ export function connect({code, input, status, event, reset, picture}) {
   const flush = () => send(true)
   flush.action = (action,phase) => peer?.send({action,phase})
   // This page is about to stand still, building the race it draws. What it does
-  // not hear meanwhile says nothing of its host: half a minute at most.
+  // not hear meanwhile says nothing of its host: for eight seconds past the
+  // last ping at most.
   flush.spare = ms => { grace = Math.max(grace,performance.now()+Math.min(30000,Math.max(0,+ms || 0))) }
   // Milliseconds since that frame left. A frame this pairing does not remember is too old to tell.
   flush.age = n => {
