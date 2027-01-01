@@ -68,7 +68,7 @@ if(role){
    await host.next();await view.next()
    // The view's clock is another phone's: it starts somewhere else.
    const skew=123456.5
-   let tick=1000,wire=[],truth=[],seen,where
+   let tick=1000,wire=[],truth=[],seen,where,extra=()=>0
    const worst={along:0,side:0,clock:0},sum={along:0,n:0},split={whole:0,shakes:0}
    const frame=async(check=true)=>{
     tick+=1000/60
@@ -92,7 +92,7 @@ if(role){
      }
      // The unreliable stream loses and reorders. The reliable one is only late, and keeps its order.
      if(kind==='p'&&random()<loss)continue
-     const at=tick+lag+random()*jitter
+     const at=tick+lag+random()*jitter+extra(kind)
      wire.push({at:kind==='e'?Math.max(at,wire.findLast(w=>w.kind==='e')?.at??0):at,kind,data})
     }
     wire.sort((a,b)=>a.at-b.at)
@@ -164,6 +164,21 @@ if(role){
    view.send(['p',late.toString('base64')])
    await frame(false)
    assert(Math.abs(where.T-clock-1000/60)<30,'the clock of the view jumped by '+(where.T-clock)+' ms')
+   // A link that grows slower, for every second picture or for all of them, never turns the
+   // clock of the view back, nor its own kart. A rule that took such pictures for a new clock
+   // after forty of them threw a phone 20 m back and forth.
+   for(const every of [2,1]){
+    let n=0,last=where.T,place=seen.cars[1].s
+    extra=kind=>kind==='p'&&n++%every?0:430
+    for(let i=0;i<300;i++){
+     await frame(false)
+     assert(where.T>last,'the clock of the view went back by '+(last-where.T).toFixed(1)+' ms on a link that grew slower')
+     assert(seen.cars[1].s>place-.5,'a kart went back by '+(place-seen.cars[1].s).toFixed(2)+' m on a link that grew slower')
+     last=where.T;place=seen.cars[1].s
+    }
+    extra=()=>0
+    await settle(240)
+   }
    // Much at once, more than one event holds: every throw still comes whole.
    for(let round=0;round<20;round++){
     host.send(['run',`for(const p of cars){p.threat={from:cars[(p.i+1+${round})%cars.length],id:1+(p.i+${round})%3,left:3,total:3}

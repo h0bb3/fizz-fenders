@@ -268,7 +268,7 @@ const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
 // Numbers that name a drink are looked up in a list: only one that is there gets in.
 const pocketDrinkAt=poseKeys.map(key=>['usedDrink','hitDrink','laughDrink'].includes(key))
 const pocketDrinkIn=new Set(['item','threat.id'])
-const pocketIn={off:null,far:0,behind:0,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
+const pocketIn={off:null,far:0,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
  rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[]}
 function pocketHear(bytes){
  // The buffer comes from the pad page, another window: it is no ArrayBuffer of this one.
@@ -287,12 +287,10 @@ function pocketHear(bytes){
   net.off=lead;net.far=0
   for(const ring of net.rings)if(ring)ring.length=0
  }else{
+  // Pictures that come later than the fastest one are a slower link, and the view waits
+  // longer for them (`jit`). They never set the clock back: that turns the race back.
   net.far=0
-  // The clock is the fastest picture so far. When forty in a row come a third of a second
-  // after it, that one was wrong, stamped ahead of its time: take the clock from now.
-  net.behind=lead-net.off>300?net.behind+1:0
-  if(net.behind>=40){net.off=lead;net.behind=0}
-  else net.off+=min(.2,(lead-net.off)*.01)
+  net.off+=min(.2,(lead-net.off)*.01)
  }
  net.heard=max(net.heard,t)
  net.jit=max(lead-net.off,net.jit*.985)
