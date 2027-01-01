@@ -38,7 +38,7 @@ const pocketKinds={time:'number',countdown:'number',finishTimer:'number',hero:'n
  freezeReady:'number',capResult:'cars',totals:'numbers'}
 
 // ---------------------------------------------------------------- the host
-const pocketOut={pictureAt:0,batchAt:0,turn:0,tick:0,events:[],seen:new Map(),shake:0}
+const pocketOut={pictureAt:0,batchAt:0,tick:0,events:[],serial:0,seen:new Map(),shake:0,moving:false,settle:0}
 // A leaf is [car or -1, path, value]. A kart in a leaf is {$c:seat} and a plain object {$o:1},
 // with its own leaves under it.
 function pocketLeaf(v){
@@ -130,7 +130,9 @@ function pocketTell(entry,seat,leaves,screen,now){
  const pad=entry.pad,mine=entry.pocket??={sent:new Map(),screen:'',cfg:'',via:pad.transport}
  // Words on their way when a phone changes from the direct link to the relay, or back, may be
  // lost with the way they went. Tell it everything again.
- if(mine.via!==pad.transport){mine.via=pad.transport;mine.sent.clear();mine.screen=''}
+ // The round's setup goes first then, as to a phone that is new: a view that has none takes it
+ // as a new round and forgets what it was told before it.
+ if(mine.via!==pad.transport){mine.via=pad.transport;mine.sent.clear();mine.screen=mine.cfg=''}
  const cfg=screen.round+JSON.stringify(screen.cfg),anew=cfg!==mine.cfg
  const key=JSON.stringify(screen)
  let said=false
@@ -168,7 +170,10 @@ function pocketTell(entry,seat,leaves,screen,now){
   // a finishing time is read to the thousandth.
   const still=number&&was?.v===v
   if(rec&&(number?typeof rec.v==='number'&&(still?rec.v===v&&!rec.r||!v&&pocketGuess(rec,now)===0:abs(v-pocketGuess(rec,now))<.03):rec.text===text))continue
-  const pace=number&&was&&typeof was.v==='number'&&now>was.t?(v-was.v)/(now-was.t)*1000:0
+  // Only a clock runs. A count that went up by one while the host stood still for a second is
+  // no clock, or a drink would be number 1.006 on the phones until the next word.
+  const clock=number&&was&&typeof was.v==='number'&&now>was.t&&now-was.t<250&&!(Number.isInteger(v)&&Number.isInteger(was.v))
+  const pace=clock?(v-was.v)/(now-was.t)*1000:0
   const r=abs(pace-1)<.2?1:abs(pace+1)<.2?-1:0
   const cost=id.length+text.length+(number?20:0)+10
   // A thing and what hangs under it go in one message, however long: a view that drew a threat
@@ -177,8 +182,9 @@ function pocketTell(entry,seat,leaves,screen,now){
   batch.push([number?[car,path,still?v:+v.toFixed(4)]:leaf,r,text]);size+=cost
  }
  if(!flush())return
- const events=pocketOut.events.filter(e=>e[0]===0||e[1]===seat).slice(-24).map(e=>e[0]?[1,e[2],e[3]]:e)
- if(events.length)pocketSend(pad,{t:now,e:events})
+ // Each phone gets what was thrown up since it was last told, whichever batch that was.
+ const events=pocketOut.events.filter(({n,e})=>n>(mine.told||0)&&(e[0]===0||e[1]===seat)).slice(-24).map(({e})=>e[0]?[1,e[2],e[3]]:e)
+ if(!events.length||pocketSend(pad,{t:now,e:events}))mine.told=pocketOut.serial
  scene()
 }
 // Once per frame on the host, after the simulation has moved.
@@ -195,16 +201,30 @@ function pocketPublish(){
  const racing=state==='playing'||state==='paused'||state==='won'||state==='over'||state==='help'&&_helpFrom!=='title'
  if(!pads.length){pocketOut.events.length=0;return}
  const moving=state==='playing'&&!countdown&&!reelBusy()
- if(state==='playing'||now-pocketOut.pictureAt>=200){
+ // The frame the race stops in, for a pause or at the line, is told at once and whole, and a few
+ // times over where a picture may be lost. A view that paused on an older picture moved when
+ // the next one came: 71 cm, in a reader's count, through the relay.
+ if(pocketOut.moving&&!moving)pocketOut.settle=6
+ pocketOut.moving=moving
+ const settling=pocketOut.settle>0,first=pocketOut.settle===6
+ // By the clock and not by the frame: a screen of 240 Hz would send four times as much, and
+ // through the relay the pictures alone would then use up all a phone may be told.
+ if(settling||now-pocketOut.pictureAt>=(state==='playing'?14:200)){
   pocketOut.pictureAt=now
-  const picture=pocketPicture(now,moving),turn=++pocketOut.turn
+  if(settling)pocketOut.settle--
+  const picture=pocketPicture(now,moving)
   let halves
   for(const [entry] of pads){
-   if(entry.pad.picture(picture.bytes)||entry.pad.transport!=='relay'||turn%2)continue
+   if(entry.pad.picture(picture.bytes)||entry.pad.transport!=='relay')continue
    // Through the relay a picture is an event of text, and events are counted (90 a second for
    // everything a phone is told): thirty a second, half the field at a time.
    halves??=pocketHalves(picture)
-   entry.pad.send({pp:halves[(turn>>1)%halves.length]})
+   if(first)for(const half of halves)entry.pad.send({pp:half})
+   else if(!settling&&now-(entry.textAt||0)>=32){
+    entry.half=(entry.half||0)+1
+    entry.pad.send({pp:halves[entry.half%halves.length]})
+   }else continue
+   entry.textAt=now
   }
  }
  if(now-pocketOut.batchAt<50)return
@@ -214,7 +234,8 @@ function pocketPublish(){
  for(const [entry,seat] of pads)if(even||entry.pad.transport!=='relay')pocketTell(entry,seat,leaves,screen,now)
  pocketOut.seen.clear()
  for(const [car,path,v] of leaves)pocketOut.seen.set(car+'.'+path,{v,t:now})
- pocketOut.events.length=0
+ // Through the relay a phone is told every second time: keep what it has not heard for a moment.
+ pocketOut.events=pocketOut.events.filter(event=>now-event.at<300)
 }
 // What shakes a lens belongs to that driver alone, on the host's own phone as on the others.
 const pocketJolts={wall:x=>.055+.052*x,bump:()=>.062,land:()=>.105,hit:()=>.084,pop:()=>.07,tab:()=>.07,strip:()=>.07,jump:()=>.07,link:()=>.07}
@@ -222,13 +243,13 @@ function pocketCue(name,p,x){
  if(!p||!Object.hasOwn(pocketJolts,name))return
  if(pocketHost){
   if(p.i===ownSeat)pocketOut.shake=max(pocketOut.shake,pocketJolts[name](+x||0))
-  if(p.human&&pocketOut.events.length<64)pocketOut.events.push([1,p.i,name,+(+x||0).toFixed(2)])
+  if(p.human&&pocketOut.events.length<64)pocketOut.events.push({n:++pocketOut.serial,at:performance.now(),e:[1,p.i,name,+(+x||0).toFixed(2)]})
  }
 }
 if(pocketHost){
  const spray=burst
  burst=function(p,c,n,x=p.x){
-  if(!settlingGrid&&typeof c==='number'&&pocketOut.events.length<64)pocketOut.events.push([0,p.i,c,n,+x.toFixed(2)])
+  if(!settlingGrid&&typeof c==='number'&&pocketOut.events.length<64)pocketOut.events.push({n:++pocketOut.serial,at:performance.now(),e:[0,p.i,c,n,+x.toFixed(2)]})
   spray(p,c,n,x)
  }
  // A phone that is put away stops drawing, and with it the race. Let nobody drive on blind.
@@ -240,7 +261,7 @@ const pocketWhole=(v,top)=>Number.isInteger(v)&&v>=0&&v<top
 // Numbers that name a drink are looked up in a list: only one that is there gets in.
 const pocketDrinkAt=poseKeys.map(key=>['usedDrink','hitDrink','laughDrink'].includes(key))
 const pocketDrinkIn=new Set(['item','threat.id'])
-const pocketIn={off:null,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
+const pocketIn={off:null,far:0,jit:0,gap:17,delay:60,heard:0,queue:[],parts:null,round:-1,cfg:'',me:-1,running:new Map(),
  rings:[],local:{steer:0,back:false},turn:0,shake:0,ready:false,last:[]}
 function pocketHear(bytes){
  // The buffer comes from the pad page, another window: it is no ArrayBuffer of this one.
@@ -251,8 +272,17 @@ function pocketHear(bytes){
  if(!Number.isFinite(t))return
  // The host's clock, as near as the fastest picture so far says. It may drift, slowly.
  const lead=now-t
- if(net.off===null||lead<net.off||abs(lead-net.off)>2000)net.off=lead
- else net.off+=min(.2,(lead-net.off)*.01)
+ if(net.off===null||lead<net.off){net.off=lead;net.far=0}
+ else if(lead-net.off>2000){
+  // One picture that comes seconds late says nothing of the host's clock, and is too old to
+  // draw. A dozen in a row do: the host's page was loaded again, and its clock began anew.
+  if(++net.far<12)return
+  net.off=lead;net.far=0
+  for(const ring of net.rings)if(ring)ring.length=0
+ }else{
+  net.far=0
+  net.off+=min(.2,(lead-net.off)*.01)
+ }
  net.heard=max(net.heard,t)
  net.jit=max(lead-net.off,net.jit*.985)
  net.at=now
@@ -314,7 +344,7 @@ function pocketBoard(){
 }
 // What a round is made of, as the host names it. Every part is an index into a list this page has too.
 function pocketFits(c,me){
- return !!c&&pocketWhole(c.seats-1,4)&&pocketWhole(me,c.seats)&&pocketWhole(c.mode,3)&&pocketWhole(c.cls,fizzClasses.length)&&
+ return !!c&&Number.isInteger(c.seats)&&pocketWhole(c.seats-1,4)&&pocketWhole(me,c.seats)&&pocketWhole(c.mode,3)&&pocketWhole(c.cls,fizzClasses.length)&&
   pocketWhole(c.course,circuits.length)&&pocketWhole(c.heat,cupIds.length)&&Array.isArray(c.crew)&&c.crew.length===fieldSize&&
   c.crew.every(id=>pocketWhole(id,roster.length))&&new Set(c.crew).size===fieldSize&&Array.isArray(c.kart)&&c.kart.length===4&&
   // Cap Chase may be held on any course. A race stays off the arenas.
@@ -391,7 +421,8 @@ function pocketDecode(v,was,nested){
 }
 function pocketPut(car,path,v,r,t){
  const net=pocketIn,id=car+'.'+path
- if(typeof path!=='string'||path.length>40)return
+ // A seat is a whole number: "1" finds a kart as well, and "map" finds something every list has.
+ if(typeof path!=='string'||path.length>40||car!==-1&&!pocketWhole(car,fieldSize))return
  if(car===-1){
   const slot=pocketWorld()[path],kind=pocketKinds[path]??'number'
   if(!slot)return
@@ -404,7 +435,7 @@ function pocketPut(car,path,v,r,t){
   }else{if(!Array.isArray(v)||!v.every(a=>typeof a==='number'))return;value=v}
   slot[1](value)
   net.running.delete(id)
-  if(r&&kind==='number')net.running.set(id,{put:slot[1],v,r:Math.sign(r),t})
+  if(r&&kind==='number'&&!Number.isInteger(v))net.running.set(id,{put:slot[1],v,r:Math.sign(r),t})
   return
  }
  const p=cars[car],keys=path.split('.')
@@ -422,7 +453,8 @@ function pocketPut(car,path,v,r,t){
  if(value===null||value!==o[key]&&typeof value==='object')for(const other of net.running.keys())if(other.startsWith(id+'.'))net.running.delete(other)
  o[key]=value
  net.running.delete(id)
- if(r&&typeof value==='number')net.running.set(id,{put:n=>{o[key]=n},v:value,r:Math.sign(r),t})
+ // Only a clock runs on: a count or a drink is a whole number and stays one.
+ if(r&&typeof value==='number'&&!Number.isInteger(value)&&!pocketDrinkIn.has(path))net.running.set(id,{put:n=>{o[key]=n},v:value,r:Math.sign(r),t})
 }
 // The same goes for a word it cannot draw: the next one may put it right, so the frames go on.
 const pocketGuard=run=>(...args)=>{

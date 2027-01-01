@@ -17,7 +17,7 @@ if(role){
   cars:cars.map(p=>({s:p.s,x:p.x,v:p.v,lap:p.lap,item:p.item,finish:p.finish||0,human:!!p.human,drift:p.drift,notice:p.noticeTime>0?p.notice:'',
    threat:p.threat?[p.threat.from.i,p.threat.id]:null,kept:p.kept,takes:p.takes,stuck:p.stuck>0})),
   order:sortedCars().map(p=>p.i),totals:[...totals],left:Math.ceil(finishTimer),
-  sane:Number.isFinite(shake)&&cars.every(p=>p.toString===Object.prototype.toString&&p.valueOf===Object.prototype.valueOf)})`
+  sane:Number.isFinite(shake)&&typeof seats==='number'&&Array.prototype.map.x===undefined&&cars.every(p=>p.toString===Object.prototype.toString&&p.valueOf===Object.prototype.valueOf)})`
  if(role==='host'){
   // Two phones: this one, and one that is told the race. What it is told goes to the parent.
   globalThis.told=[]
@@ -69,7 +69,7 @@ if(role){
    // The view's clock is another phone's: it starts somewhere else.
    const skew=123456.5
    let tick=1000,wire=[],truth=[],seen,where
-   const worst={along:0,side:0,clock:0},sum={along:0,n:0},split={whole:0}
+   const worst={along:0,side:0,clock:0},sum={along:0,n:0},split={whole:0,shakes:0}
    const frame=async(check=true)=>{
     tick+=1000/60
     host.send(['frame',tick])
@@ -78,7 +78,10 @@ if(role){
     if(truth.length>90)truth.shift()
     for(const [kind,data] of told){
      // A thing comes with what hangs under it, in one message: a view draws between two.
-     const said=kind==='e'&&JSON.parse(data).pk?.u
+     const word=kind==='e'&&JSON.parse(data).pk,said=word?.u
+     // A count is no clock: it is never sent with a rate to run on by.
+     for(const leaf of said||[])if(['item','lap','hitCount','hero'].includes(leaf[1]))assert(!leaf[3],'a count was sent as a clock: '+JSON.stringify(leaf))
+     for(const e of word?.e||[])if(e[0]===1&&e[1]==='wall'&&e[2]===.37)split.shakes++
      for(const [car,path,v] of said||[])if(v?.$o&&path==='threat'){
       split.whole++
       assert(said.some(leaf=>leaf[0]===car&&leaf[1]==='threat.from'),'a throw was told without its thrower')
@@ -109,6 +112,8 @@ if(role){
    const slack=Math.ceil((lag+jitter+260)*.06)
    const settle=async n=>{for(let i=0;i<n+slack;i++)await frame(false)}
    const both=async()=>{await settle(40);return [truth.at(-1),seen]}
+   // The view shows the host as it was a moment ago. What changes by itself is compared with that.
+   const lately=pick=>truth.slice(-30).some(f=>JSON.stringify(pick(f))===JSON.stringify(pick(seen)))
    host.send(['run',`mode='${mode}'`])
 
    // ---- The garage, then a race ----
@@ -134,26 +139,50 @@ if(role){
    host.send(['run','cars[0].threat=null'])
    ;[there,here]=await both()
    assert.equal(here.cars[0].threat,null)
+   // A host that stood still for a second: the drink it took meanwhile is a number and no clock.
+   host.send(['run','cars[1].item=0'])
+   await settle(20)
+   tick+=1000
+   host.send(['run','cars[1].item=1'])
+   ;[there,here]=await both()
+   assert.equal(there.cars[1].item,1);assert.equal(here.cars[1].item,1)
+   // What shakes a lens reaches its phone whichever batch it falls in: through the relay a
+   // phone is told every second time.
+   for(let k=0;k<4;k++){
+    host.send(['run',`pocketCue('wall',cars[1],.37)`])
+    for(let i=0;i<7+k;i++)await frame(false)
+   }
+   await settle(10)
+   assert.equal(split.shakes,4,'shakes told: '+split.shakes)
+   // One picture that comes two seconds late does not move the view's clock.
+   const clock=where.T,late=Buffer.alloc(12)
+   late[0]=70;late[2]=1;late.writeDoubleBE(clock-2100,4)
+   view.send(['p',late.toString('base64')])
+   await frame(false)
+   assert(Math.abs(where.T-clock-1000/60)<30,'the clock of the view jumped by '+(where.T-clock)+' ms')
    // Much at once, more than one event holds: every throw still comes whole.
    for(let round=0;round<20;round++){
     host.send(['run',`for(const p of cars){p.threat={from:cars[(p.i+1+${round})%cars.length],id:1+(p.i+${round})%3,left:3,total:3}
      p.notice='${'w'.repeat(round*2+1)}'+p.i;p.noticeTime=3}`])
-    ;[there,here]=await both()
-    assert.deepEqual(here.cars.map(p=>p.threat),there.cars.map(p=>p.threat))
+    await both()
+    assert(lately(f=>f.cars.map(p=>p.threat)),'throws: '+JSON.stringify(seen.cars.map(p=>p.threat)))
     host.send(['run','for(const p of cars)p.threat=null'])
-    ;[there,here]=await both()
+    await both()
     // The computer's drivers throw too, so compare with the host and not with nothing.
-    assert.deepEqual(here.cars.map(p=>p.threat),there.cars.map(p=>p.threat))
+    assert(lately(f=>f.cars.map(p=>p.threat)),'throws: '+JSON.stringify(seen.cars.map(p=>p.threat)))
    }
    assert(split.whole>=100,'throws told: '+split.whole)
 
    // ---- A pause holds the view still, and the race goes on from where it was ----
-   host.send(['run',`show('paused')`])
-   await settle(30)
+   // The karts have moved on since the last picture when the pause comes.
+   host.send(['run',`update(1/120);update(1/120);update(1/120);show('paused')`])
+   // From the frame the view is paused in, nothing on it moves: it has the host's last picture.
+   for(let i=0;i<120+slack&&seen.state!=='paused';i++)await frame(false)
    assert.equal(seen.state,'paused')
    const held=seen.cars.map(p=>p.s)
    await settle(30)
-   assert.deepEqual(seen.cars.map(p=>p.s),held)
+   assert.deepEqual(seen.cars.map(p=>p.s),held,'a kart moved on a paused phone')
+   for(const [i,p] of truth.at(-1).cars.entries())assert(Math.abs(p.s-held[i])<.01,'paused '+(p.s-held[i]).toFixed(2)+' m from the host')
    host.send(['run',`show('playing')`])
    await settle(20)
    assert.equal(seen.state,'playing')
@@ -213,6 +242,15 @@ if(role){
    ;[there,here]=await both()
    assert.equal(here.state,'playing');assert.equal(here.heat,1);assert.equal(here.course,there.course,'the second heat after a reload')
    assert.deepEqual(here.totals,there.totals);assert.notEqual(Math.max(...here.totals),0)
+   // The same page while its link changes its way: the setup still comes before the rest.
+   for(let i=0;i<60*7;i++)await frame(false)
+   view.send(['run',`show('title');heat=0;totals.fill(0);switchCircuit(cupIds[0]);Object.assign(pocketIn,{cfg:'',round:-1,ready:false,over:null})`])
+   host.send(['run',`mode='${mode==='rtc'?'relay':'rtc'}'`])
+   ;[there,here]=await both()
+   assert.equal(here.state,'playing');assert.equal(here.heat,1)
+   assert(there.time>2&&Math.abs(here.time-there.time)<.5,'the clock after a change of link: '+here.time+' against '+there.time)
+   host.send(['run',`mode='${mode}'`])
+   await settle(20)
 
    // ---- What the view refuses: a host is another player's phone ----
    const before=JSON.stringify(seen)
@@ -223,12 +261,17 @@ if(role){
     {pk:{t:0,u:[[1,'toString',1],[1,'valueOf',2],[0,'notice.hasOwnProperty',3]]}},{pk:{t:0,e:[[1,'constructor',1],[1,'toString',1],[0,'length',3,2,0],[0,-1,3,2,0]]}},
     {pc:[7,'length',1,'{}']},{pc:[8,-1,1,'{}']},{pc:[9,0,1e9,'{}']},
     // A drink that is in no list.
-    {pk:{t:0,u:[[0,'item',99],[1,'item',-1],[1,'item',1.5],[1,'item',true]]}}])view.send(['e',JSON.stringify(bad)])
+    {pk:{t:0,u:[[0,'item',99],[1,'item',-1],[1,'item',1.5],[1,'item',true]]}},
+    // A seat that is no whole number, and a round whose seats are text.
+    {pk:{t:0,u:[['1','lap',77],['map','x',1],[1.5,'lap',77],['length','lap',77]]}},
+    {pk:{t:0,s:{state:'playing',round:99,me:1,cfg:{seats:'2',crew:[0,1,2,3,4,5],kart:[0,0,0,0],mode:0,cls:0,course:0,heat:0}}}}])view.send(['e',JSON.stringify(bad)])
    view.send(['p',Buffer.from([70,0,1,0,0,0,0,0,0,0,0,0,200,255,255,255,255]).toString('base64')])
    view.send(['frame',tick+skew])
    const [,after]=await view.next()
    assert.equal(after.state,'playing');assert.equal(after.own,1);assert.equal(typeof after.cars[0].item,'number')
    assert(after.sane,'a host put a word where none belongs')
+   assert(after.cars.every(p=>p.lap!==77),'a seat that is no number found a kart')
+   assert.equal(after.mode,JSON.parse(before).mode,'a round with text for seats was taken')
    assert(after.cars.every(p=>Number.isInteger(p.item)&&p.item>=0&&p.item<8),'a drink that is none: '+after.cars.map(p=>p.item))
    assert.equal(JSON.stringify(after.cars.map(p=>p.human)),JSON.stringify(JSON.parse(before).cars.map(p=>p.human)))
    assert(worst.along<6&&worst.side<1.2&&worst.clock<.12,JSON.stringify(worst))

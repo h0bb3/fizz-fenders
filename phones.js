@@ -341,7 +341,7 @@ function pocketInvite(){
  // The garage's own button knows why there is no room. Say it in a phone's words.
  const text=$('openPhones').textContent
  if(room||opening||!/Retry|Join with|online/.test(text))return {note:'Opening a room…'}
- return /online/.test(text)?{note:'Friends join when you play on the website'}:{note:'No room · Tap to try again',retry:true}
+ return /online/.test(text)?{note:'Friends can join on the website'}:{note:'No room · Tap to try again',retry:true}
 }
 // The phones are told how the game stands fifteen times a second, with or without a room.
 let publishTimer

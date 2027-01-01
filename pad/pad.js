@@ -482,7 +482,8 @@ function gauges(g) {
   if (phase !== g.phase) {
     // Until the first screen arrives, Ready is a generic controller bit.
     // Carry an early tap into the garage once, as an ordered game action.
-    const earlyReady = !phase && input.ready && title && !g.ready
+    // Not where this phone draws the race itself: nobody is ready before their view has loaded.
+    const earlyReady = !phase && input.ready && title && !g.ready && !g.pocket
     input.ready = false
     // From the garage or a result, not a resume and not a phone that woke.
     const begun = live && (phase === 'title' || phase === 'results')

@@ -8,15 +8,19 @@ import {blockAnalytics,fakeSensor,pose,enter,stick} from './network.js'
 // the race under its own pad, another joins with the code and draws the same
 // race through its own driver's lens. Direct and forced relay, one Chromium.
 // SHOTS=folder keeps pictures of both phones. ONLY=rtc or relay runs one.
+// LIVE=1 plays it on the published game, through its own signalling, with the counter blocked.
 const port=Number(process.env.SOFA_PORT||8646)
-const root='http://127.0.0.1:'+port+'/'
+const live=process.env.LIVE==='1'
+const root=live?'https://h0bb3.github.io/fizz-fenders/':'http://127.0.0.1:'+port+'/'
 const shots=process.env.SHOTS, only=process.env.ONLY
-const server=createServer()
+const server=live?null:createServer()
 let browser
 const open={}
 try {
-  server.listen(port,'127.0.0.1')
-  await once(server,'listening')
+  if(server){
+    server.listen(port,'127.0.0.1')
+    await once(server,'listening')
+  }
   browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
     args:['--mute-audio','--disable-background-timer-throttling','--disable-renderer-backgrounding',
       '--enable-gpu','--use-gl=angle','--use-angle='+(process.env.ANGLE||'gl'),'--ignore-gpu-blocklist',
@@ -41,7 +45,7 @@ try {
   console.log('pocket ok')
 } finally {
   await browser?.close()
-  server.shutdown()
+  server?.shutdown()
 }
 
 async function play(transport){
