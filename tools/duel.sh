@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 browser(){ nice -n 19 env HZ=24 node tools/drive.mjs "$@"; }
 # The same CPU attack first hits the player, then gets blocked by a
 # physical drift release on the second run. Keep both linked banks.
-# One computer driver with a Quake is put behind the player, once the guard of the pop is gone, and throws by
+# One computer driver with a Quake is put behind the player, and throws by
 # itself. Not the one the player has just hit. Nobody else is near. The blow is then timed for the bends that follow.
 approach=(Enter:.1666666667 ArrowUp:4 ArrowUp+ArrowRight+Space:1.5 ArrowUp+KeyX:.75 ArrowUp:.4166666667
  '=for(const p of cars.slice(1))p.s-=300;Object.assign(cars[2],{s:191,x:player.x+5,v:player.v,item:1,itemWait:0});botReady=0;true'
