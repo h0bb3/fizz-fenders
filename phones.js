@@ -229,6 +229,11 @@ function publishPhones(){
    entry.hits=p.hitCount
    entry.pops=p.pops
   }
+  // When the kart's latest pop was first seen here, whoever is heard from: see the rumble below.
+  if(p.pops!==entry.seen){
+   entry.seen=p.pops
+   entry.since=now
+  }
   if(!fresh(pad)){
    releasePhone(i)
    if(!present(entry))entry.ready=false
@@ -282,14 +287,13 @@ function publishPhones(){
   // a hit, or in a message that could not be sent, gets its tick in the next one, and a hit
   // that could not be sent its rumble. The phone ends one rumble when it begins another, so
   // a hit and a pop at once are felt as one rumble about as long as the hit's. A late tick
-  // tells nothing: it is owed for a third of a second by the clock on the wall, since the
-  // race's own timers stand still for a kart that is stopped in time. `owed` is when no
-  // tick last was.
+  // tells nothing: it is owed for a third of a second from when the pop was seen (`since`),
+  // by the clock on the wall, since the race's own timers stand still for a kart that is
+  // stopped in time.
   const hit=knocked(p,entry)
   entry.hits=p.hitCount
-  if(!(p.pops>entry.pops))entry.owed=now
   const struck=hit&&!entry.hit
-  const popped=p.pops>entry.pops&&now-entry.owed<330
+  const popped=p.pops>entry.pops&&now-entry.since<330
   const rumble=struck?120:popped?55:0
   const data=JSON.stringify(race)
   const sent=(rumble||data!==entry.last||now-entry.sent>900)&&pad.send({race,rumble})

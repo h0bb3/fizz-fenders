@@ -800,7 +800,7 @@ async function drive(transport){
       // in the middle of the road first, so that nothing else happens to it;
       // should a rival knock it all the same, that is one more 120, and the
       // checks below count around it.
-      const told=async({hit,pop,refuse,pause,silent},ms=400)=>{
+      const told=async({hit,pop,refuse,pause,silent,again},ms=400)=>{
         // (Taking the kart off the rail lets a pop go that the rail held
         // back: that one is over, and told of, before anything is counted.)
         await tv.evaluate(()=>{ window.stoodStill=()=>{
@@ -811,7 +811,7 @@ async function drive(transport){
         await wait(()=>stoodStill())
         await own.waitForTimeout(150)
         await own.evaluate(()=>{ rumbles.length=0 })
-        await wait(({hit,pop,refuse,pause,silent})=>{
+        await wait(({hit,pop,refuse,pause,silent,again})=>{
           if(!stoodStill())return false
           const p=cars[0],entry=phones[0],pad=entry.pad
           const send=pad.send.bind(pad)
@@ -835,8 +835,10 @@ async function drive(transport){
             Object.defineProperty(pad,'age',age)
           }
           if(pause)show('paused')
+          // Another pop so much later.
+          if(again)setTimeout(()=>{ p.pops++; p.kick=.33 },again)
           return true
-        },{hit,pop,refuse,pause,silent})
+        },{hit,pop,refuse,pause,silent,again})
         await own.waitForTimeout(ms)
         await tv.evaluate(()=>unrefuse())
         return own.evaluate(()=>rumbles.join())
@@ -857,6 +859,31 @@ async function drive(transport){
       felt=await told({pop:true,refuse:'long'},900)
       assert.deepEqual([ticks(felt),await tv.evaluate(()=>cars[0].kick>0)],[0,true],'a pop that could not be told of for half a second: '+felt)
       await tv.evaluate(()=>{ cars[0].stuck=0 })
+      // The limit runs from each pop: one that comes 300 ms after a pop that
+      // could not be told of, while messages are still refused, gets its tick.
+      felt=await told({pop:true,refuse:'long',again:300},900)
+      assert.equal(ticks(felt),1,'a pop after one that could not be told of: '+felt)
+      // And from when the pop came, not from when the phone was last heard
+      // from: silent for 600 ms, then a pop as it is back.
+      await wait(()=>stoodStill())
+      await own.waitForTimeout(150)
+      await own.evaluate(()=>{ rumbles.length=0 })
+      await tv.evaluate(()=>{
+        const pad=phones[0].pad
+        window.ageWas=Object.getOwnPropertyDescriptor(pad,'age')
+        Object.defineProperty(pad,'age',{get:()=>1e9,configurable:true})
+      })
+      await own.waitForTimeout(600)
+      await tv.evaluate(()=>{
+        const p=cars[0]
+        Object.defineProperty(phones[0].pad,'age',ageWas)
+        p.pops++
+        p.kick=.33
+        publishPhones()
+      })
+      await own.waitForTimeout(300)
+      felt=await own.evaluate(()=>rumbles.join())
+      assert.equal(ticks(felt),1,'a pop as a phone is heard from again: '+felt)
       // The race is paused in the very turn: nothing is owed when it goes on.
       felt=await told({hit:true,pop:true,pause:true})
       await tv.evaluate(()=>show('playing'))
@@ -890,10 +917,13 @@ async function drive(transport){
         }))
         await own.locator('#done').tap()
         const before=await kept(),tried=[]
-        // The page tells a second tap that came too late for the test: the
-        // buttons rest for 350 ms after the sheet opens, and a tap later than
-        // 340 is one that may press. Any tap before that counts, so a rest
-        // that was made shorter is still found out.
+        // The page tells a second tap that came too late for the test. The
+        // buttons rest for 350 ms after the sheet opens, so a tap that comes
+        // down later than that (347 here, for the two clocks) may press, and
+        // says nothing. One that came down in time counts, whatever it does:
+        // if it came down on a button, the rest was too short, and it goes
+        // through to the end. If it came down on the resting sheet and is
+        // let go after the rest, its end goes nowhere: it says nothing more.
         await own.evaluate(()=>{
           if(window.lateTap!==undefined)return
           window.lateTap=0
@@ -901,8 +931,14 @@ async function drive(transport){
           const sheet=document.querySelector('#sheet')
           let opened=0
           new MutationObserver(()=>{ if(!sheet.hidden)opened=performance.now() }).observe(sheet,{attributes:true,attributeFilter:['hidden']})
+          let down=false,pressing=false
           for(const type of ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'])addEventListener(type,e=>{
-            if(!tapArmed||sheet.hidden||performance.now()-opened<=340)return
+            const late=performance.now()-opened>347
+            if(type==='pointerdown'){
+              down=tapArmed&&!sheet.hidden&&late
+              pressing=!!e.target.closest?.('#sheet button')
+            }
+            if(!tapArmed||sheet.hidden||!(down||late&&!pressing))return
             lateTap=performance.now()-opened
             e.stopImmediatePropagation()
             if(e.cancelable)e.preventDefault()
