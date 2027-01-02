@@ -14,3 +14,12 @@ nice -n 19 env HZ=12 node tools/drive.mjs \
  'assert=sent.slice(-4).map(e=>e.path).join()==="mode-cap-chase,pads-0,mode-time-trial,pads-0"' \
  '=window.goatcounter.count=()=>{throw Error("unavailable")};true' \
  KeyR:.1 ArrowUp:4 ArrowUp+ArrowRight+Space:.47 'assert=trial&&player.pressure>0&&player.v>40&&state==="playing"'
+
+# Stamp the real key presses with the test clock. Count both the host's starts
+# and the rounds the phones see, including a restart from pause.
+nice -n 19 env HZ=40 node tools/drive.mjs \
+ '=window.starts=[];window.goatcounter={count:e=>starts.push(e.path)}
+ addEventListener("keydown",e=>Object.defineProperty(e,"timeStamp",{value:performance.now()}),true)
+ true' Enter:.2 Escape:.1 KeyR:.025 :.025 KeyR:.025 :.025 KeyR:.025 \
+ 'assert=state==="playing"&&phoneRound===2&&starts.filter(s=>s==="mode-race").length===2' \
+ :.025 KeyR:.025 'assert=phoneRound===3&&starts.filter(s=>s==="mode-race").length===3'

@@ -358,6 +358,11 @@ function sheet(open) {
   else wheelpad.resume()
 }
 tap('gear', () => sheet($('sheet').hidden))
+// A touch that starts on the resting sheet can end over a button that
+// has since woken up. Suppress the click the browser makes on release.
+$('sheet').addEventListener('touchstart', e => {
+  if (e.target === $('sheet')) e.preventDefault()
+}, {passive:false})
 tap('done', () => sheet(false))
 $('volume').lastElementChild.textContent = volume()
 tap('volume', () => { $('volume').lastElementChild.textContent = nextVolume(); tune() })

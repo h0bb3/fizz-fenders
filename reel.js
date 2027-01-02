@@ -40,7 +40,11 @@ function raiseCurtain(){
 function runReel(dt){
  weaveGate()
  if(!reel.act)return false
- if(reelBusy()&&(_pressed.size||_clicks.size))skipReel()
+ if(reelBusy()&&(_pressed.size||_clicks.size)){
+  skipReel()
+  // The iris can start the round in this very frame. R just skipped it.
+  _pressed.delete('KeyR')
+ }
  reel.t+=dt
  if(reel.act==='shut'&&reel.t>=reelTimes.shut){
   const start=reel.then

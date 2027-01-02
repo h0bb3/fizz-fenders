@@ -60,9 +60,13 @@ function releasePhone(i){
  dropPad(i)
  clearDrive(cars[i])
 }
+const phoneImpact=p=>p.spin>0||p.bump>0||p.wall>0
 function readPhone(i){
  const entry=phones[i]
  if(!entry)return
+ // The first input after a pause and the next knock can both fall between
+ // two publications. Notice the quiet interval even on a silent phone.
+ if(entry.hit&&!phoneImpact(cars[i]))entry.hit=false
  const {pad}=entry
  if(!fresh(pad)){
   releasePhone(i)
@@ -245,23 +249,28 @@ function publishPhones(){
  const readyCount=players.filter(entry=>entry.ready).length
  const phase=phaseName()
  const gauges=players.length?padGauges():[]
- const knocked=(p,entry)=>p.spin>0||p.bump>0||p.wall>0||p.hitCount>entry.hits
  for(const [i,entry] of phones.entries()){
   if(!entry)continue
   const p=cars[i],pad=entry.pad
-  // No rumble is owed outside a race: what has happened by then counts as told. That goes for
-  // a phone that is heard from and for one that is not just then, or a pause it was silent
-  // through would leave a tick for when the race goes on.
-  if(phase!=='playing'){
-   entry.hit=knocked(p,entry)
+  // Follow both edges of an impact even while the phone is silent. A pause
+  // cancels the rumble but the same impact must not start again on resume.
+  // Still Soda and rewind stop the kart's timers, so each rumble expires
+  // by the clock on the wall, from when it was first seen here.
+  const hit=phoneImpact(p),until=now+330
+  if(hit&&!entry.hit)entry.hitUntil=until
+  if(!hit)entry.hitUntil=0
+  entry.hit=hit
+  // Landing a drink and popping are instants. Keep them through a refused
+  // send or a short silence. A counter going back to zero starts a new round.
+  if(p.hitCount!==entry.hits){
+   entry.scoreUntil=p.hitCount>entry.hits?until:0
    entry.hits=p.hitCount
+  }
+  if(p.pops!==entry.pops){
+   entry.popUntil=p.pops>entry.pops?until:0
    entry.pops=p.pops
   }
-  // When the kart's latest pop was first seen here, whoever is heard from: see the rumble below.
-  if(p.pops!==entry.seen){
-   entry.seen=p.pops
-   entry.since=now
-  }
+  if(phase!=='playing')entry.hitUntil=entry.scoreUntil=entry.popUntil=0
   if(!fresh(pad)){
    releasePhone(i)
    if(!present(entry))entry.ready=false
@@ -313,27 +322,18 @@ function publishPhones(){
   if(phase==='results')Object.assign(race,{
    film:!!tape.stamp,next:cup?heat<cupIds.length-1?'Next heat':'New cup':'Again!'
   })
-  // A hit rumbles as it begins and a pop ticks, one of the two in a message. The phone has
-  // been told of what went out to it and of nothing else: a pop that came with the start of
-  // a hit, or in a message that could not be sent, gets its tick in the next one, and a hit
-  // that could not be sent its rumble. The phone ends one rumble when it begins another, so
-  // a hit and a pop at once are felt as one rumble about as long as the hit's. A late tick
-  // tells nothing: it is owed for a third of a second from when the pop was seen (`since`),
-  // by the clock on the wall, since the race's own timers stand still for a kart that is
-  // stopped in time.
-  const hit=knocked(p,entry)
-  entry.hits=p.hitCount
-  const struck=hit&&!entry.hit
-  const popped=p.pops>entry.pops&&now-entry.since<330
-  const rumble=struck?120:popped?55:0
+  // One rumble per message. A pop that came with a hit gets the next
+  // message. A refused send pays neither.
+  const struck=now<entry.hitUntil||now<entry.scoreUntil
+  const rumble=struck?120:now<entry.popUntil?55:0
   const data=JSON.stringify(race)
   const sent=(rumble||data!==entry.last||now-entry.sent>900)&&pad.send({race,rumble})
   if(sent){
    entry.last=data
    entry.sent=now
+   if(struck)entry.hitUntil=entry.scoreUntil=0
+   else entry.popUntil=0
   }
-  if(!struck||sent)entry.hit=hit
-  if(!popped||sent&&!struck)entry.pops=p.pops
   $('peers').children[i].classList.toggle('ready',entry.ready)
  }
 }

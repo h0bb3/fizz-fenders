@@ -82,12 +82,20 @@ const ACTIONS = {
 };
 const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
 let _inStep = false;
+let _restartAt = -Infinity;
 const isHeld = action => ACTIONS[action].some(code => _held.has(code));
 const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
 addEventListener('keydown', event => {
   if (event.ctrlKey || event.altKey || event.metaKey || graphicsLost) return
   if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
-  if (!event.repeat) { _pressed.add(event.code); _stepPressed.add(event.code); }
+  if (!event.repeat) {
+    // Two taps of R within 100 ms are one request, even across a slow frame.
+    if (ACTIONS.restart.includes(event.code)) {
+      if (event.timeStamp - _restartAt <= 100) return
+      _restartAt = event.timeStamp
+    }
+    _pressed.add(event.code); _stepPressed.add(event.code);
+  }
   _held.add(event.code);
 });
 addEventListener('keyup', event => _held.delete(event.code));

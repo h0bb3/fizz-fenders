@@ -21,6 +21,10 @@ browser Enter:.1 KeyM:.1 ArrowUp:2 '=show("over");true' :.1 Enter:.1 'assert=ree
 # So does a double click on the button, which starts and counts one race.
 browser Enter:.1 KeyM:.1 ArrowUp:2 '=window.starts=0;const heard=onCue;onCue=(name,...rest)=>{if(name==="start")starts++;heard?.(name,...rest)};show("over");true' :.1 \
  '=$("again").click();true' :.1 'assert=reel.act==="shut"&&!starts' '=$("again").click();true' :1.2 'assert=state==="playing"&&starts===1'
+# R can hurry the card or the iris on, but must not also restart the round.
+browser Enter:1.1 'assert=reel.act==="card"&&phoneRound===1' KeyR:.1 \
+ 'assert=phoneRound===1&&reel.act==="open"' ArrowUp:2 '=show("over");true' :.1 Enter:.2 KeyR:.1 \
+ 'assert=state==="playing"&&phoneRound===2&&reel.act==="open"'
 # Four players share a card. Each switch works alone.
 browser Digit4:.1 Enter:1.2 'assert=reel.act==="card"&&reel.faces.length===4' .work/card4
 HASH='#seed=5&iris=0' browser Enter:.1 'assert=reel.act==="card"&&state==="playing"' :2.5 'assert=!reel.act&&countdown<1.86'

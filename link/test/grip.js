@@ -806,7 +806,8 @@ async function drive(transport){
         await tv.evaluate(()=>{ window.stoodStill=()=>{
           const p=cars[0],entry=phones[0]
           p.v=p.vx=p.x=p.spin=p.wall=p.bump=0
-          return state==='playing'&&fresh(entry?.pad)&&p.kick===0&&!entry.hit&&entry.pops===p.pops
+          return state==='playing'&&fresh(entry?.pad)&&p.kick===0&&!entry.hit&&entry.pops===p.pops&&
+            !(performance.now()<entry.popUntil||performance.now()<entry.scoreUntil)
         } })
         await wait(()=>stoodStill())
         await own.waitForTimeout(150)
@@ -820,19 +821,30 @@ async function drive(transport){
           // Refused so many times, or for half a second.
           const until=performance.now()+500
           if(refuse)pad.send=event=>(refuse==='long'?performance.now()<until:refused++<refuse)?false:send(event)
-          if(hit)p.bump=.33
+          if(hit==='score')p.hitCount++
+          else if(hit)p.bump=.33
           if(pop){ p.pops++; p.kick=.33 }
-          publishPhones()
+          if(silent!=='brief')publishPhones()
           if(silent){
-            // The phone is not heard from while the race is paused and goes
-            // on, all in this turn, and is back when the host next publishes.
+            // A missed publication, or a pause and resume, all in this turn.
             const age=Object.getOwnPropertyDescriptor(pad,'age')
             Object.defineProperty(pad,'age',{get:()=>1e9,configurable:true})
-            show('paused')
-            publishPhones()
-            show('playing')
-            publishPhones()
+            if(silent==='brief')publishPhones()
+            else{
+              show('paused')
+              publishPhones()
+              show('playing')
+              publishPhones()
+            }
             Object.defineProperty(pad,'age',age)
+            if(silent==='new hit'){
+              // Only the first input sees the old impact end. Another
+              // knock comes before the next publication, 67 ms later.
+              p.bump=0
+              readPhone(0)
+              p.bump=.33
+              publishPhones()
+            }
           }
           if(pause)show('paused')
           // Another pop so much later.
@@ -852,9 +864,19 @@ async function drive(transport){
       assert.equal(ticks(felt),1,'a pop whose message was refused: '+felt)
       felt=await told({hit:true,refuse:1})
       assert.ok(felt.startsWith('120')&&!ticks(felt),'a hit whose message was refused: '+felt)
-      // Refused for half a second: a tick that late tells nothing. The kart
+      // Landing a drink has no impact timer on the thrower. Keep rivals
+      // from bumping this kart while counting the thrower's rumbles.
+      await tv.evaluate(()=>{ cars[0].stuck=3 })
+      felt=await told({hit:'score',silent:'brief'},200)
+      assert.equal(felt,'120','a drink landed during a brief silence: '+felt)
+      felt=await told({hit:'score',refuse:1},200)
+      assert.equal(felt,'120','a drink landed when the message was refused: '+felt)
+      // Refused for half a second: a rumble that late tells nothing. The kart
       // is stopped in time meanwhile, as by a Still Soda, so that the race's
       // own timers stand still and only the clock on the wall runs.
+      await tv.evaluate(()=>{ cars[0].stuck=3 })
+      felt=await told({hit:true,refuse:'long'},900)
+      assert.deepEqual([felt,await tv.evaluate(()=>cars[0].bump>0)],['',true],'a frozen hit whose message was refused: '+felt)
       await tv.evaluate(()=>{ cars[0].stuck=3 })
       felt=await told({pop:true,refuse:'long'},900)
       assert.deepEqual([ticks(felt),await tv.evaluate(()=>cars[0].kick>0)],[0,true],'a pop that could not be told of for half a second: '+felt)
@@ -896,9 +918,11 @@ async function drive(transport){
       // at all is felt; looked at soon, before a rival can come by.
       felt=await told({hit:true,pop:true,refuse:1,silent:true},150)
       assert.equal(felt,'','a hit and a pop owed to a phone that was silent through a pause: '+felt)
+      felt=await told({hit:true,pop:true,refuse:1,silent:'new hit'},150)
+      assert.equal(felt,'120','only the new hit on return from a silent pause: '+felt)
       // A second tap right after ☰ lands on the sheet: it neither presses the
       // setting that appeared under the finger nor the Drink button beneath.
-      const tapAt=async box=>{ await hands('touchStart',[{id:0,x:box.x+box.width/2,y:box.y+box.height/2}]); await hands('touchEnd',[]) }
+      const downAt=box=>hands('touchStart',[{id:0,x:box.x+box.width/2,y:box.y+box.height/2}])
       const settings=()=>own.evaluate(()=>[...document.querySelectorAll('#sheet span')].map(s=>s.textContent).join())
       await tv.evaluate(()=>{ window.pressed=[0,0]; room.on('change',p=>{ if(p.input.item)pressed[0]++; if(p.input.drift)pressed[1]++ }) })
       // Everything a setting pressed by mistake would change.
@@ -917,31 +941,19 @@ async function drive(transport){
         }))
         await own.locator('#done').tap()
         const before=await kept(),tried=[]
-        // The page tells a second tap that came too late for the test. The
-        // buttons rest for 350 ms after the sheet opens, so a tap that comes
-        // down later than that (347 here, for the two clocks) may press, and
-        // says nothing. One that came down in time counts, whatever it does:
-        // if it came down on a button, the rest was too short, and it goes
-        // through to the end. If it came down on the resting sheet and is
-        // let go after the rest, its end goes nowhere: it says nothing more.
+        // Judge only the start. Cancel a late touch on a busy machine, but let
+        // an early one go all the way through to the browser's own click, even
+        // if the buttons have woken up in the meantime.
         await own.evaluate(()=>{
-          if(window.lateTap!==undefined)return
-          window.lateTap=0
-          window.tapArmed=false
+          if(window.tapDelay!==undefined)return
+          window.tapDelay=null
           const sheet=document.querySelector('#sheet')
           let opened=0
-          new MutationObserver(()=>{ if(!sheet.hidden)opened=performance.now() }).observe(sheet,{attributes:true,attributeFilter:['hidden']})
-          let down=false,pressing=false
-          for(const type of ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'])addEventListener(type,e=>{
-            const late=performance.now()-opened>347
-            if(type==='pointerdown'){
-              down=tapArmed&&!sheet.hidden&&late
-              pressing=!!e.target.closest?.('#sheet button')
-            }
-            if(!tapArmed||sheet.hidden||!(down||late&&!pressing))return
-            lateTap=performance.now()-opened
-            e.stopImmediatePropagation()
-            if(e.cancelable)e.preventDefault()
+          new MutationObserver(()=>{
+            if(!sheet.hidden){ opened=performance.now(); tapDelay=null }
+          }).observe(sheet,{attributes:true,attributeFilter:['hidden']})
+          addEventListener('pointerdown',()=>{
+            if(!sheet.hidden)tapDelay=performance.now()-opened
           },true)
         })
         // Every such setting, tapped where it lies over Drink, Drift or the stick.
@@ -950,28 +962,29 @@ async function drive(transport){
           const spots=lie.map(([name,l,t,r,b])=>[name,Math.max(l,box.x),Math.max(t,box.y),Math.min(r,box.x+box.width),Math.min(b,box.y+box.height)])
             .filter(([,l,t,r,b])=>r-l>24&&b-t>24)
           assert.ok(spots.length,'no setting lies over '+id)
-          for(const [name,l,t,r,b] of spots){
+          for(const [name,l,t,r,b] of spots)for(const held of [false,true]){
             const under={x:(l+r)/2,y:(t+b)/2,width:0,height:0}
-            // The second tap has to come while the buttons still rest, and on
-            // a busy machine it may not: the page then keeps it from going
-            // anywhere, and it is tried again. Such a tap says nothing.
             for(let tries=0;;tries++){
-              await own.evaluate(()=>{ lateTap=0; tapArmed=true })
-              await tapAt(gear)
+              await downAt(gear)
+              await hands('touchEnd',[])
               await own.waitForTimeout(60)
-              await tapAt(under)
-              await own.waitForTimeout(450)
-              const late=await own.evaluate(()=>{ tapArmed=false; return lateTap })
-              if(!late)break
-              assert.ok(tries<5,'the second tap came '+Math.round(late)+' ms after the sheet opened, six times over')
+              await downAt(under)
+              const delay=await own.evaluate(()=>tapDelay)
+              assert.notEqual(delay,null,'no second press on the open sheet')
+              if(delay<=347)break
+              await hands('touchCancel',[])
+              assert.ok(tries<5,'the second tap came '+Math.round(delay)+' ms after the sheet opened, six times over')
               await own.locator('#done').tap()
             }
+            if(held)await own.waitForTimeout(370)
+            await hands('touchEnd',[])
+            if(!held)await own.waitForTimeout(370)
             assert.ok(await own.locator('#sheet').isVisible(),'the tap on '+name+' over '+id+' closed or left the sheet')
             // That setting does lie there, can be pressed, and was not.
             assert.equal(await own.evaluate(([x,y])=>document.elementFromPoint(x,y).closest('#sheet button:enabled')?.id,[under.x,under.y]),name)
             assert.equal(await settings(),set)
             await own.locator('#done').tap()
-            assert.equal(await kept(),before,'the tap on '+name+' over '+id+' changed something')
+            assert.equal(await kept(),before,(held?'a held press':'a tap')+' on '+name+' over '+id+' changed something')
             tried.push(name)
           }
         }
@@ -982,6 +995,11 @@ async function drive(transport){
       // top row, Tilt and the thumb, lies above them since the settings have a third row, for the name.
       assert.equal(await quickTaps(),'done,full,rename,volume')
       await own.locator('#gear').tap()
+      // Fullscreen still works on a deliberate tap after the guard.
+      const filled=await own.evaluate(()=>fullscreens)
+      await own.waitForFunction(()=>!document.querySelector('#full').inert)
+      await own.locator('#full').tap()
+      assert.equal(await own.evaluate(()=>fullscreens),filled+1)
       // The other hand: the same pad mirrored, from the settings.
       await own.locator('#side',{hasText:'Right thumb'}).waitFor()
       await own.setViewportSize({width:568,height:320})
